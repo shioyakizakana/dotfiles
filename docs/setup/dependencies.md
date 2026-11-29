@@ -199,6 +199,43 @@ Homebrewと認証の自動実行は対象外。利用者から、pkg install pro
 
 Makefileの既定のchezmoiは`~/.local/bin/chezmoi`であり、Termuxパッケージの配置先とは異なる。後続のMake操作では`CHEZMOI_BIN="$PREFIX/bin/chezmoi"`をコマンド引数に指定する。例えば`make CHEZMOI_BIN="$PREFIX/bin/chezmoi" require`で確認できるが、pass-cli未準備なら失敗する。適用・認証のターゲットは別途確認してから実行する。
 
+### Termuxのフォント自動適用
+
+Termux本体で通常の`chezmoi apply`を実行すると、HackGen35 Console NF Regularを`~/.termux/font.ttf`へ配置して反映する。chezmoiの`termux`フラグがtrueの場合だけ対象とし、proot Ubuntuや他の環境では実行しない。
+
+使用するのは[HackGen公式リリースv2.10.0](https://github.com/yuru7/HackGen/releases/tag/v2.10.0)の`HackGen_NF_v2.10.0.zip`に含まれる`HackGen35ConsoleNF-Regular.ttf`。ZIPとフォント本体のSHA256は、公式配布物を取得して計算し、[導入スクリプト](../../home/.chezmoiscripts/run_after_install-termux-font.py.tmpl)に固定した。配布元が提示したチェックサムではない。最新版への自動追従は行わず、版を更新するときに配布物を再確認してURL・収録名・SHA256を一緒に変更する。
+
+既存bootstrapのPython 3.11以上と、Termux標準の`termux-reload-settings`を使い、追加パッケージは導入しない。Pythonの起動には`$PREFIX/bin/env`を使い、PREFIXが未設定・相対パスなら展開時に停止する。ZIPの取得・展開・検証はPython標準ライブラリで行う。初回やフォント変更時は約24MiBのZIPを取得し、作業用ファイルを`~/.termux/`内へ一時保存する。
+
+#### 適用と確認
+
+Termux本体でリポジトリルートから実行する。通常の適用処理も含むため、表示された差分と対象を確認する。
+
+```shell
+command -v python3 termux-reload-settings
+make CHEZMOI_BIN="$PREFIX/bin/chezmoi" apply
+sha256sum "$HOME/.termux/font.ttf"
+```
+
+フォント本体の期待値は`83c32fe20da5e5a8fd3c5624db872811282b6380774436b2011bfc42bba149c1`。続けて、日本語・英数字・プロンプトのNerd Fontアイコンを目視確認する。Termuxの再読み込み方法は[公式スクリプト](https://github.com/termux/termux-tools/blob/master/scripts/termux-reload-settings.in)を参照する。
+
+フォント本体が期待値と一致する場合は、ZIPの取得と差し替えを省き、再読み込みだけを実行する。`run_after_`なので、フォントの削除や変更後も次の適用で再確認する。差分表示だけではフォントの取得・配置・再読み込みを実行しない。
+
+#### 既存フォントの保護と復旧
+
+差し替え前のフォントは`~/.termux/font.ttf.bak.<元ファイルのSHA256>`へ退避する。TermuxのPythonで利用できないハードリンクは使わず、退避先を排他的に新規作成してコピーし、SHA256を確認する。同じ内容のバックアップは再利用し、上書きしない。コピーが失敗した場合は、今回作成した不完全な退避ファイルだけを削除し、元のフォントを維持する。現在のフォントが指定版と一致する場合は、差し替えも退避も不要となる。`.termux`・`font.ttf`・退避先がシンボリックリンクの場合は停止し、リンク先を変更しない。
+
+取得・展開・検証に失敗した場合は現在のフォントを維持し、一時領域を片付けて異常終了する。検証済みのフォントは同じファイルシステム内で一度に差し替える。再読み込みだけが失敗した場合は新しいフォントを残し、次の適用で再読み込みを再試行する。
+
+元へ戻す場合は、出力された退避先を選び、次の`<元ファイルのSHA256>`を実際の値へ置き換えて実行する。
+
+```shell
+cp -- "$HOME/.termux/font.ttf.bak.<元ファイルのSHA256>" "$HOME/.termux/font.ttf"
+termux-reload-settings
+```
+
+復旧後も次の通常適用では指定版へ戻る。フォントのバイナリとバックアップはGitへ追加しない。利用者が修正取り込み後のTermuxで自動ダウンロードと適用の成功を確認した。個々の文字の描画など、報告済みの範囲と残る確認項目は[Termuxチェックリスト](../testing/termux-checklist.md#nerd-fontの自動適用)を参照する。
+
 ### Neovim用ツールの一括導入
 
 Termux本体で `make bootstrap-neovim-tools` を実行すると、LSP・フォーマッター・リンターの不足分を導入できる。Termux公式のpkgでLua、Rust、Goなどのツールを用意し、npmでbasedpyright、Bash・Web系LSP、Prettierとprettierdを、Goでgolangci-lint-langserverとsqlsを補う。npm・Go・NimLSPの実行ファイルは `~/.local/bin` から使う。

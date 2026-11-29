@@ -24,6 +24,9 @@ python3 -B -m unittest discover -s tests -p test_mise_helpers.py -v
 # 初期bootstrapのTermux・Ubuntu判定、pkgの不足分導入と失敗、bash -c起動
 python3 -B -m unittest discover -s tests -p test_bootstrap_platforms.py -v
 
+# Termuxのフォント配置・バックアップ・失敗時の保護と再読込
+python3 -B -m unittest discover -s tests -p test_termux_font.py -v
+
 # Git hooksのstage差分、失敗伝播、Termux相当のシバン
 python3 -B -m unittest discover -s tests -p test_git_hooks.py -v
 
@@ -49,15 +52,17 @@ chezmoiがない場合、環境選択のテストは明示的にskipされる。
 
 miseの追加CLIのうちbtop・duf・procs・trippy・Playwright CLIは、ネイティブ・WSL・QEMUのUbuntuだけを導入対象とする。Termux・prootフラグが混在する場合も除外する。`test_environment_policy.py`はこの選択と、tlrcへの置き換え・npmツールの3日間保留を隔離展開で確認する。[追加CLIの環境別一覧と移行手順](../setup/dependencies.md#追加cliの導入対象)を参照する。
 
+フォントの適用後スクリプトは`termux`フラグがtrueの場合だけ対象となる。`test_environment_policy.py`でlinux・androidの両OS値とproot等の除外を確認する。`test_termux_font.py`は通信と`termux-reload-settings`をモック化し、一時領域だけで導入・再適用・既存フォントの保護を確認する。実機の描画は[別途確認する](termux-checklist.md#nerd-fontの自動適用)。
+
 APTはrootなら直接実行し、非rootならsudoを必要とする。導入済みなら権限確認と対話も省く。パッケージ一覧の更新が失敗した場合はinstallへ進まない。Homebrewはrootでの新規導入をスキップする。対応Ubuntuに既存brewがある場合の処理は維持し、実際のbrewの権限制約までは模擬しない。
 
 環境別の対象選択は、chezmoi経由の適用に対して働く。`.chezmoiscripts/`のスクリプトを直接起動すると除外設定を経由しないため、単体実行を環境判定の代わりに使わない。
 
 ## Termuxとprootを区別する条件
 
-- `.chezmoi.os`がlinuxでも、termuxフラグがtrueならTermuxとして除外する。
+- `.chezmoi.os`がlinuxでも、termuxフラグがtrueならTermuxとしてUbuntu用の導入処理から除外する。
 - Android版chezmoiを使うproot・QEMUも既存の初期設定が想定している。OS名だけでTermuxと判断せず、ゲスト環境のフラグを確認する。
-- termuxフラグがtrueの場合は、Ubuntuフラグが混在していても導入対象にしない。
+- termuxフラグがtrueの場合は、Ubuntuフラグが混在していてもUbuntu用の導入対象にしない。
 - prootへPREFIXが引き継がれていても、prootUbuntuフラグでAPT・miseを選ぶ。
 - Proot版UbuntuではBash・Zshの起動時とmise更新時に、既存の `~/.local/bin/mise` を優先する。更新時に実行可能なファイルがなければ、Termux側のmiseを使わず失敗として集計する。
 - TermuxではUbuntu用mise設定も対象外にする。既存のTermux側設定は取り込まず、上書きしない。独立したbootstrap-tools.shはTermux用pkgによる基礎導入に対応するが、chezmoi適用時の除外条件は維持する。
@@ -139,7 +144,7 @@ update_apps miseは確認・更新の両方に`--cd "$HOME"`を指定する。�
 
 ## 再適用と中止の扱い
 
-3本ともrun_afterを維持し、毎回ツール自身の導入状態を確認する。独自の完了ファイルやrun_once・run_onchangeによる実行済み記録は作らない。確認結果に不足がなければ、入力も導入も省く。構成変更で不足が生じた場合は次回に再評価する。
+APT・Homebrew・miseの3本ともrun_afterを維持し、毎回ツール自身の導入状態を確認する。独自の完了ファイルやrun_once・run_onchangeによる実行済み記録は作らない。確認結果に不足がなければ、入力も導入も省く。構成変更で不足が生じた場合は次回に再評価する。Termuxのフォント処理もrun_afterで毎回確認し、ハッシュが一致すれば取得を省いて再読み込みだけを行う。
 
 | 状態 | 終了と再試行 |
 | --- | --- |
