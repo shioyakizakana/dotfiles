@@ -51,10 +51,38 @@ update_mise() {
 
   mise --cd "$HOME" outdated || return "$?"
   mise --cd "$HOME" upgrade || return "$?"
-  for tool in codex oxlint tsc; do
+  for tool in codex oxlint tsc{{ if and (not (get . "termux")) (or (get . "nativeUbuntu") (get . "wslUbuntu") (get . "qemuUbuntu") (get . "prootUbuntu")) }} tideftp{{ end }}; do
     log "起動確認: $tool --version"
     MISE_AUTO_INSTALL=0 mise --cd "$HOME" exec -- "$tool" --version || return "$?"
   done
+}
+
+update_tideftp() {
+{{- if get . "termux" }}
+  if [[ ! -x "$HOME/.local/bin/install-termux-tideftp" ]]; then
+    log "Termux用のTideFTP導入コマンドがありません。先にchezmoi applyを実行してください。"
+    return 1
+  fi
+  "$HOME/.local/bin/install-termux-tideftp" --update
+{{- else if or (get . "nativeUbuntu") (get . "wslUbuntu") (get . "qemuUbuntu") (get . "prootUbuntu") }}
+{{- if get . "prootUbuntu" }}
+  local PATH="$HOME/.local/bin:$PATH"
+  if [[ ! -x "$HOME/.local/bin/mise" ]]; then
+    log "Proot版Ubuntu用のmiseが見つかりません: $HOME/.local/bin/mise"
+    return 1
+  fi
+{{- end }}
+  if ! command -v mise >/dev/null 2>&1; then
+    log "miseが見つかりません。先にchezmoi applyで開発ツールを導入してください。"
+    return 1
+  fi
+  mise --cd "$HOME" outdated github:allisonhere/TideFTP || return "$?"
+  mise --cd "$HOME" upgrade github:allisonhere/TideFTP || return "$?"
+  MISE_AUTO_INSTALL=0 mise --cd "$HOME" exec -- tideftp --version
+{{- else }}
+  log "TideFTPの更新対象はTermuxとUbuntu系環境です。"
+  return 1
+{{- end }}
 }
 
 run_update() {
@@ -76,7 +104,7 @@ main() {
   local failures=0
 
   if (($# == 0)); then
-    printf 'Usage: %s {apt|brew|mise|all} [...]\n' "$0" >&2
+    printf 'Usage: %s {apt|brew|mise|tideftp|all} [...]\n' "$0" >&2
     return 2
   fi
 
@@ -86,8 +114,11 @@ main() {
     case "$target" in
     all)
       targets+=(apt brew mise)
+{{- if get . "termux" }}
+      targets+=(tideftp)
+{{- end }}
       ;;
-    apt | brew | mise)
+    apt | brew | mise | tideftp)
       targets+=("$target")
       ;;
     *)

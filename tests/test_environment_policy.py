@@ -180,6 +180,23 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         default["tools"],
                     )
 
+    def test_tideftp_uses_linux_releases_only_in_ubuntu_environments(self):
+        for flags in ({"nativeUbuntu": True}, {"wslUbuntu": True}, {"qemuUbuntu": True},
+                      {"prootUbuntu": True}, {"termux": True},
+                      {"termux": True, "prootUbuntu": True}, {}):
+            with self.subTest(flags=flags):
+                tools = load_mise_config(flags)["tools"]
+                enabled = bool(flags) and not flags.get("termux", False)
+                self.assertEqual("github:allisonhere/TideFTP" in tools, enabled)
+                if enabled:
+                    self.assertEqual(tools["github:allisonhere/TideFTP"], {
+                        "version": "latest", "rename_exe": "tideftp", "os": ["linux"],
+                        "platforms": {
+                            "linux-arm64": {"asset_pattern": "tideftp-linux-aarch64.tar.gz"},
+                            "linux-x64": {"asset_pattern": "tideftp-linux-x86_64.tar.gz"},
+                        },
+                    })
+
     def test_mise_release_delays(self):
         for flags in ({}, {"prootUbuntu": True}, {"nativeUbuntu": True}):
             with self.subTest(flags=flags):
