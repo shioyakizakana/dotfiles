@@ -78,6 +78,15 @@ print("NVIM v0.12.6")
         return self.invoke("save", "--source", str(self.source), *args)
 
     def saved(self):
+        # 保存データの保護を検証するケースでは、無関係な版取得を固定する。
+        self.enterContext(patch.object(snapshot, "source_info", return_value={
+            "commit": COMMIT, "tracked_changes": False, "untracked_files": False,
+        }))
+        self.enterContext(patch.object(snapshot, "versions", return_value=(
+            {"path": str(self.bin / "nvim"), "version": "NVIM v0.12.6"},
+            {"path": str(self.home / ".local/share/nvim/lazy/lazy.nvim"), "commit": COMMIT, "reason": None},
+            [],
+        )))
         result = self.save()
         return result["id"], Path(result["path"])
 
@@ -88,7 +97,9 @@ print("NVIM v0.12.6")
         path.write_text(json.dumps(value))
 
     def test_save_preserves_original_and_records_versions_permissions_and_hash(self):
-        identifier, directory = self.saved()
+        # 版取得・外部コマンドとの連携は、この正常系と専用の異常系で実行する。
+        result = self.save()
+        identifier, directory = result["id"], Path(result["path"])
         self.assertEqual(self.lock.read_bytes(), RAW)
         self.assertEqual((directory / "lazy-lock.json").read_bytes(), RAW)
         metadata = self.invoke("show", identifier)

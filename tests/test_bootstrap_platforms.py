@@ -172,14 +172,15 @@ EOF
   *) exit 89 ;;
 esac
 ''')
-        result = self.run_script()
+        install_bats = 'check_environment; export PATH="${PREFIX}/bin:${BIN_DIR}:${PATH}"; install_termux_bats'
+        result = self.run_script(install_bats)
         self.assertEqual(result.returncode, 0, result.stderr)
         entry = self.home / ".local/bin/bats"
         first = entry.resolve(strict=True)
         self.assertEqual(self.trace.read_text().splitlines().count("shebang"), 2)
 
         self.trace.write_text("")
-        result = self.run_script()
+        result = self.run_script(install_bats)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text(), "")
         self.assertEqual(entry.resolve(strict=True), first)

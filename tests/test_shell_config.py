@@ -1,6 +1,7 @@
 """隔離HOMEとダミーツールでBash・Zshの起動設定を検証する。"""
 
 import os
+from functools import cache
 from pathlib import Path
 import re
 import shlex
@@ -17,6 +18,18 @@ BASH = shutil.which("bash")
 ZSH = shutil.which("zsh")
 CHEZMOI = shutil.which("chezmoi")
 MKDIR = shutil.which("mkdir")
+
+
+@cache
+def render_startup(proot, termux):
+    # 可変のHOME・PATHやファイルは共有せず、フラグだけに依存する展開本文を再利用する。
+    data = {"prootUbuntu": proot}
+    if termux is not None:
+        data["termux"] = termux
+    return (
+        render_template(ROOT / "home/dot_zshrc.tmpl", data),
+        render_template(ROOT / "home/dot_config/shell/env.sh.tmpl", data),
+    )
 
 
 @unittest.skipUnless(BASH and ZSH and CHEZMOI and MKDIR, "Bash・Zsh・chezmoi・mkdirが必要です")
@@ -52,12 +65,10 @@ class ShellConfigTests(unittest.TestCase):
         return path
 
     def write_startup_files(self, proot=False, termux=None):
-        data = {"prootUbuntu": proot}
-        if termux is not None:
-            data["termux"] = termux
+        zshrc, common_env = render_startup(proot, termux)
         for name, text in (
             (".bashrc", (ROOT / "home/dot_bashrc").read_text()),
-            (".zshrc", render_template(ROOT / "home/dot_zshrc.tmpl", data)),
+            (".zshrc", zshrc),
         ):
             # システム補完や固定パスのHomebrewを実行せず、起動設定全体を読む。
             for host_path in (
@@ -84,7 +95,7 @@ class ShellConfigTests(unittest.TestCase):
         shutil.copytree(common, self.home / ".config/shell", dirs_exist_ok=True)
         environment = self.home / ".config/shell/env.sh"
         # ホストのsnap内のコマンドも探索対象へ入れない。
-        environment.write_text(render_template(common / "env.sh.tmpl", data).replace(
+        environment.write_text(common_env.replace(
             "/snap/bin", str(self.base / "snap/bin")))
 
     def run_shell(self, shell, command, **environment):
@@ -153,7 +164,7 @@ class ShellConfigTests(unittest.TestCase):
             self.assertEqual(result.returncode, 127)
             self.assertIn("nvim-snapshot.py", result.stderr)
 
-    def test_snapshot_definition_is_repeatable_without_running_cli_or_changing_shell(self):
+    def test_repeated_snapshot_definition_has_no_side_effects(self):
         self.stub("python3", 'printf "UNEXPECTED\n" >> "$TRACE"\n')
         for shell in ("bash", "zsh"):
             with self.subTest(shell=shell):
@@ -173,14 +184,6 @@ class ShellConfigTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), "legacy")
                 self.assertIn("同名", result.stderr)
-
-    def test_snapshot_git_ignore_is_explicit_without_ignoring_cli(self):
-        git = shutil.which("git")
-        result = subprocess.run([git, "check-ignore", "--no-index", "--stdin"], cwd=ROOT,
-                                input="home/dot_config/nvim/lazy-lock.json\nhome/dot_local/bin/executable_nvim-snapshot.py\n",
-                                capture_output=True, text=True, timeout=5)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), ["home/dot_config/nvim/lazy-lock.json"])
 
     def test_missing_legacy_file_does_not_cause_startup_error(self):
         for shell in ("bash", "zsh"):
@@ -279,7 +282,7 @@ class ShellConfigTests(unittest.TestCase):
                 self.assertEqual(prefix, "unset")
                 self.assertNotIn("/bin", path.split(":"))
 
-    def test_explicit_npm_prefix_is_preserved_and_only_existing_absolute_bin_is_added(self):
+    def test_explicit_npm_prefix_and_bin_validation(self):
         prefix = self.base / "npm prefix with spaces"
         (prefix / "bin").mkdir(parents=True)
         # 存在する相対パスも候補にし、存在確認だけで追加されないことを確かめる。
@@ -435,6 +438,18 @@ class ShellConfigTests(unittest.TestCase):
                     capture_output=True, text=True, timeout=10,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
+
+
+@unittest.skipUnless(shutil.which("git"), "Gitが必要です")
+class ShellGitIgnoreTests(unittest.TestCase):
+    def test_snapshot_git_ignore_is_explicit_without_ignoring_cli(self):
+        result = subprocess.run(
+            [shutil.which("git"), "check-ignore", "--no-index", "--stdin"], cwd=ROOT,
+            input="home/dot_config/nvim/lazy-lock.json\nhome/dot_local/bin/executable_nvim-snapshot.py\n",
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["home/dot_config/nvim/lazy-lock.json"])
 
 
 if __name__ == "__main__":
