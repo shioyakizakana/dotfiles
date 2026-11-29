@@ -36,6 +36,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
         tideftp = self.source / "dot_local/bin/executable_tideftp-termux.tmpl"
         tideftp.parent.mkdir(parents=True)
         tideftp.write_text("raise SystemExit(99)\n")
+        tideftp.with_name("executable_tideftp").write_text("fixture binary; must not execute\n")
         mise = self.source / "dot_config/mise/config.toml.tmpl"
         mise.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_config/mise/config.toml.tmpl", mise)
@@ -123,6 +124,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         "dot_local/bin/executable_tideftp-termux.tmpl" in entries,
                         flags.get("termux", False),
                     )
+                    self.assertNotIn("dot_local/bin/executable_tideftp", entries)
 
     def test_termux_python_shebang_uses_prefix_env(self):
         for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",

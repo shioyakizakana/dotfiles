@@ -6,7 +6,7 @@ Termux本体でTideFTPを使う場合は、手動起動コマンド`tideftp-term
 2. 次回からも同じコマンドで起動し、同じキーリング用パスワードを入力する。
 3. キーリングのファイルとパスワードをGitへ追加しない。パスワードを忘れても、キーリングの削除や再作成で対処しない。
 
-初回は「準備」と「起動」を読み、「保存と再起動の確認」を実施する。エラーの原因と自動検証の範囲は後半を参照する。
+初回は「準備」と「起動」を読み、「保存と再起動の確認」を実施する。検証を終えて常用する場合は「本番運用への移行」を参照する。エラーの原因と自動検証の範囲は後半に記載する。
 
 ## 準備
 
@@ -36,8 +36,8 @@ make CHEZMOI_BIN="$PREFIX/bin/chezmoi" apply
 tideftp-termux /absolute/path/to/tideftp
 ```
 
-- `tideftp`がPATHにある場合は`tideftp-termux`だけで起動できる。
-- TideFTPへ引数を渡す場合は、実行ファイルの後ろに指定する。例：`tideftp-termux /absolute/path/to/tideftp --demo`。
+- `tideftp`という実行ファイルがPATHにある場合は`tideftp-termux`だけで起動できる。PATHの順に選び、シェルのエイリアスや関数は使わない。
+- TideFTPへ引数を渡す場合は、実行ファイルの後ろに指定する。PATHに配置した後の例：`tideftp-termux tideftp --demo`。
 - `XDG_CONFIG_HOME`など、TideFTPの既存の設定場所を選ぶ環境変数は引き継ぐ。検証時に設定場所を変えていた場合は、同じ変数を指定する。
 - 初回は保存場所の表示を確認して、キーリング用パスワードと確認入力を行う。入力文字は表示しない。
 - 既存の`login.keyring`がある場合は、そのキーリングのパスワードを1回入力する。解除できなければTideFTPを起動せず終了する。
@@ -57,11 +57,91 @@ TideFTPの終了時には、このコマンドが起動したデーモンとD-Bu
 
 この起動コマンドの複数同時実行は拒否する。ほかの起動方法で同じキーリングを同時に更新することも避ける。独立したD-Busは、同じOSユーザーで動く他のプロセスに対する秘密情報のアクセス隔離を保証しない。
 
+## 本番運用への移行
+
+### 動作確認済みバイナリの配置
+
+Termuxでビルド・検証した実行ファイルを、開発用ディレクトリから常用の`~/.local/bin/tideftp`へコピーする。版やビルド条件を変えずに移行するため、ここでは再ビルドしない。
+
+1. 起動中のTideFTPを終了する。
+2. 次の`/absolute/path/to/tested/tideftp`を、動作確認済みバイナリのパスへ置き換えてTermux本体で実行する。配置先がすでに存在する場合は上書きせず停止する。
+
+   ```sh
+   (
+     set -eu
+     tideftp_source='/absolute/path/to/tested/tideftp'
+     tideftp_destination="$HOME/.local/bin/tideftp"
+     test -x "$tideftp_source"
+     if test -e "$tideftp_destination" || test -L "$tideftp_destination"; then
+       printf '%s\n' '配置先にtideftpがあります。既存ファイルを確認してください。' >&2
+       exit 1
+     fi
+     mkdir -p -- "$HOME/.local/bin"
+     install -m 755 -- "$tideftp_source" "$tideftp_destination"
+     cmp -s -- "$tideftp_source" "$tideftp_destination"
+   )
+   ```
+
+3. PATHの探索結果を確認する。
+
+   ```sh
+   hash -r
+   command -v tideftp
+   tideftp --version
+   ```
+
+- `command -v tideftp`が`$HOME/.local/bin/tideftp`を示すことを確認する。dotfilesの共通シェル設定は`~/.local/bin`をPATHへ追加する。
+- 別の場所が選ばれる場合は、同名のインストールを確認してから使用する版を選ぶ。PATH全体の変更や既存バイナリの削除は、この移行手順では行わない。
+- 検証時のビルドが`dev`表示なら、コピー後も`dev`のままとなる。
+- バイナリは手動配置とし、chezmoiの管理対象から除外する。dotfilesには起動コマンドと手順書を置く。
+
+### プロファイルとキーリングの引き継ぎ
+
+- 通常の設定ファイルは`${XDG_CONFIG_HOME:-$HOME/.config}/tideftp/config.toml`。すでにこの場所で保存・再接続できている場合はコピー不要。
+- 起動時だけ`XDG_CONFIG_HOME`を検証用ディレクトリへ変えていた場合は、検証時の`tideftp/config.toml`を常用環境の同じ相対パスへコピーする。
+- プロファイルは設定ファイルに、パスワードはキーリングに保存する。バイナリや設定ファイルの配置場所を変えても、プロトコル・ホスト・ポート・ユーザーが同じなら、同じパスワードを検索する。[設定パス](https://github.com/allisonhere/TideFTP/blob/v0.4.5/internal/config/paths.go)・[資格情報の対応付け](https://github.com/allisonhere/TideFTP/blob/v0.4.5/internal/credstore/credstore.go)
+- `XDG_DATA_HOME`は検証時と同じ値を維持し、既存のキーリング用パスワードで解除する。キーリングの移動・削除・作り直しは行わない。
+
+検証用の設定をコピーする場合だけ、常用時のシェル環境で次を実行する。`/absolute/path/to/trial/config/tideftp/config.toml`を実際の設定ファイルへ置き換える。コピー先の設定がすでにある場合は、既存プロファイルを上書きしないよう停止する。
+
+```sh
+(
+  set -eu
+  umask 077
+  tideftp_config_source='/absolute/path/to/trial/config/tideftp/config.toml'
+  tideftp_config_directory="${XDG_CONFIG_HOME:-$HOME/.config}/tideftp"
+  tideftp_config_destination="$tideftp_config_directory/config.toml"
+  test -f "$tideftp_config_source"
+  if test -e "$tideftp_config_destination" || test -L "$tideftp_config_destination"; then
+    printf '%s\n' 'コピー先に設定があります。既存プロファイルを確認してください。' >&2
+    exit 1
+  fi
+  mkdir -p -- "$tideftp_config_directory"
+  install -m 600 -- "$tideftp_config_source" "$tideftp_config_destination"
+  cmp -s -- "$tideftp_config_source" "$tideftp_config_destination"
+)
+```
+
+### 引数なしでの起動と更新
+
+```sh
+tideftp-termux
+```
+
+1. 同じキーリング用パスワードで起動し、保存済みプロファイルから再接続する。
+2. 終了・再起動後も再接続できることを確認する。
+3. 確認が終わるまで検証用ディレクトリを残す。独自CAやCLI引数で指定したファイルがある場合は、常用環境でも参照できる場所へ配置する。検証時の`XDG_DATA_HOME`にキーリングを置いていた場合も、その保存領域を残す。
+
+- 更新時はTermuxで新しい版をビルド・検証してから、旧バイナリを別名で保持して配置する。アプリ内更新によるLinux用配布物への置き換えは避ける。
+- 接続に問題がある場合は、残してある旧バイナリを絶対パスで`tideftp-termux`へ渡し、元と同じ設定で確認する。
+- 接続先・ユーザー名を含む設定とキーリングはローカルで管理し、Gitへ追加しない。
+
 ## エラーが出た場合
 
 | 症状 | 対処 |
 | --- | --- |
 | `TideFTPの実行ファイルを指定するか…` | 実行権限のあるTermux用バイナリの絶対パスを指定する |
+| 引数なしでは起動できない | `command -v tideftp`で探索結果を確認し、常用バイナリをPATH上へ配置する。エイリアスだけでは探索されない |
 | `導入手順を確認してください` | 表示されたTermux用実行ファイルの有無を確認する。不足パッケージは自動導入しない |
 | `端末で入力してください` | Termuxの対話端末から起動する。パスワードをパイプや環境変数へ設定しない |
 | `パスワードが一致しません` | 初回の入力をやり直す。この時点ではキーリングを作成していない |
@@ -80,7 +160,11 @@ TideFTP v0.4.5の`go-keyring` v0.2.8は`login`、なければ`default`エイリ�
 
 作成した起動コマンドも、proot内で一時HOMEと疑似端末を用意し、Termux版Python 3.14・D-Bus・GNOME Keyringで実行した。ダミー資格情報の保存・再取得・削除、誤入力時の起動拒否、パスワードが端末に表示されないこと、終了後の一時領域の削除が成功した。TideFTPの代わりに、上記のGoクライアントを起動した結果である。
 
-自動テストは`tests/test_tideftp_termux.py`と`tests/test_environment_policy.py`で、キーリング用パスワードを引数・環境変数へ渡さないこと、既存ファイルの保持、同時起動の拒否、異常時の停止、環境別の配置を確認する。共通の確認コマンドは`make check`。実際のTermuxの対話端末で、この起動コマンドからTideFTPを起動して保存・再取得する確認は利用者が行う。
+自動テストは`tests/test_tideftp_termux.py`と`tests/test_environment_policy.py`で、キーリング用パスワードを引数・環境変数へ渡さないこと、既存ファイルの保持、同時起動の拒否、異常時の停止、環境別の配置を確認する。引数なしでPATH上の`tideftp`を選ぶことと、見つからなければパスワード入力前に停止することも確認する。共通の確認コマンドは`make check`。
+
+利用者はTermux本体へ適用し、キーリング用パスワードの入力後、プロファイルの保存が成功したと報告した。起動中のパスワード再要求はなく、TideFTPを終了してから同じパスワードで再起動し、保存済みプロファイルからサーバーへ再接続できた。この報告により、キーリングの作成・解除から、TideFTPでの保存・再取得までの実機確認を完了とする。PATH上の常用バイナリによる引数なし起動と、この移行手順の実施は未確認である。
+
+保存後に表示された`Password can be left blank to fall back to the environment variable.`は、エラーがない場合に接続フォームへ表示される補足説明である。環境変数へパスワードを保存する必要はない。[接続フォームの描画](https://github.com/allisonhere/TideFTP/blob/v0.4.5/internal/ui/view.go)
 
 | 用語 | 意味 |
 | --- | --- |

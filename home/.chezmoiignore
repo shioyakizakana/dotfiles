@@ -13,6 +13,7 @@ AGENTS.md
 .local/bin/chezmoi
 .local/bin/mise
 .local/bin/pass-cli
+.local/bin/tideftp
 
 {{ if not (get . "termux") }}
 # Termux本体専用のフォントと手動起動コマンド。

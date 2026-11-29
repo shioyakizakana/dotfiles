@@ -55,6 +55,26 @@ class TideftpTermuxTests(unittest.TestCase):
         self.assertEqual(self.password.call_count, 2)
         self.assertNotIn("dummy-password", self.error.getvalue())
 
+    def test_no_arguments_resolve_tideftp_from_path(self):
+        tools = self.base / "tools with spaces"
+        tools.mkdir()
+        binary = tools / "tideftp"
+        binary.write_text("fixture selected from PATH; must not execute\n")
+        binary.chmod(0o700)
+        with mock.patch.dict(os.environ, {"PATH": str(tools) + os.pathsep + str(self.bin)}):
+            with mock.patch.object(self.module, "launch", return_value=0) as launch:
+                self.assertEqual(self.module.main([]), 0)
+        launch.assert_called_once_with([str(binary)], b"dummy-password")
+
+    def test_missing_tideftp_stops_before_password(self):
+        (self.bin / "tideftp").unlink()
+        with mock.patch.object(self.module, "launch") as launch:
+            with self.assertRaisesRegex(RuntimeError, "PATH"):
+                self.module.main([])
+        launch.assert_not_called()
+        self.password.assert_not_called()
+        self.assertFalse((self.home / ".local").exists())
+
     def test_existing_keyring_is_not_replaced(self):
         data = self.home / "other data"
         keyring = data / "keyrings/login.keyring"
