@@ -86,6 +86,36 @@ class TermuxFontTests(unittest.TestCase):
             self.assert_cleaned()
             self.font.write_bytes(b"previous font\n")
 
+    def test_replacement_works_without_hardlink_support(self):
+        backup = self.existing_font()
+        with mock.patch.object(Path, "hardlink_to", side_effect=NotImplementedError("hardlink unsupported")):
+            font_installer.install_font(self.directory)
+        self.assertEqual(self.font.read_bytes(), self.content)
+        self.assertEqual(backup.read_bytes(), b"previous font\n")
+        self.reload.assert_called_once()
+        self.assert_cleaned()
+
+    def test_partial_backup_failure_preserves_font_and_allows_retry(self):
+        backup = self.existing_font()
+        copyfileobj = font_installer.shutil.copyfileobj
+
+        def fail_backup_copy(source, target):
+            if target.name == str(backup):
+                target.write(b"partial backup")
+                raise OSError("mock backup write failure")
+            return copyfileobj(source, target)
+
+        with mock.patch.object(font_installer.shutil, "copyfileobj", side_effect=fail_backup_copy):
+            with self.assertRaisesRegex(OSError, "backup write failure"):
+                font_installer.install_font(self.directory)
+        self.assertEqual(self.font.read_bytes(), b"previous font\n")
+        self.assertFalse(backup.exists())
+        self.reload.assert_not_called()
+        self.assert_cleaned()
+        font_installer.install_font(self.directory)
+        self.assertEqual(self.font.read_bytes(), self.content)
+        self.assertEqual(backup.read_bytes(), b"previous font\n")
+
     def test_download_and_validation_failures_preserve_font(self):
         backup = self.existing_font()
         for kind in ("network", "archive_hash", "font_hash", "invalid_zip", "missing_member"):

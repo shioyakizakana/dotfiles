@@ -61,11 +61,21 @@ def install_font(directory):
                 previous_sha256 = sha256(previous)
                 backup = directory / f"font.ttf.bak.{previous_sha256}"
                 check_regular(backup)
+                # TermuxのPythonはハードリンクに非対応のため、排他的に作成してコピーする。
                 try:
-                    backup.hardlink_to(previous)
+                    backup_stream = backup.open("xb")
                 except FileExistsError:
-                    if sha256(backup) != previous_sha256:
-                        raise ValueError(f"既存バックアップのSHA256が一致しません: {backup}")
+                    pass
+                else:
+                    try:
+                        with backup_stream as target, previous.open("rb") as source:
+                            shutil.copyfileobj(source, target)
+                        shutil.copystat(previous, backup)
+                    except BaseException:
+                        backup.unlink(missing_ok=True)
+                        raise
+                if sha256(backup) != previous_sha256:
+                    raise ValueError(f"既存バックアップのSHA256が一致しません: {backup}")
                 print(f"==> 既存フォントの退避先: {backup}", flush=True)
             staged.chmod(0o644)
             staged.replace(font)
