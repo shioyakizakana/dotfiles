@@ -18,6 +18,7 @@ AGENTS.md
 {{ if not (get . "termux") }}
 # Termux本体専用のフォントと手動起動コマンド。
 .chezmoiscripts/install-termux-font.py
+.chezmoiscripts/install-termux-tideftp.py
 .local/bin/tideftp-termux
 {{ end }}
 

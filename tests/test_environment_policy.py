@@ -33,6 +33,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
                 "#!/usr/bin/env bash\nexit 99\n"
             )
         (scripts / "run_after_install-termux-font.py.tmpl").write_text("raise SystemExit(99)\n")
+        (scripts / "run_after_install-termux-tideftp.py.tmpl").write_text("raise SystemExit(99)\n")
         tideftp = self.source / "dot_local/bin/executable_tideftp-termux.tmpl"
         tideftp.parent.mkdir(parents=True)
         tideftp.write_text("raise SystemExit(99)\n")
@@ -121,6 +122,10 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         flags.get("termux", False),
                     )
                     self.assertEqual(
+                        ".chezmoiscripts/run_after_install-termux-tideftp.py.tmpl" in entries,
+                        flags.get("termux", False),
+                    )
+                    self.assertEqual(
                         "dot_local/bin/executable_tideftp-termux.tmpl" in entries,
                         flags.get("termux", False),
                     )
@@ -128,6 +133,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
 
     def test_termux_python_shebang_uses_prefix_env(self):
         for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
+                     "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
                      "home/dot_local/bin/executable_tideftp-termux.tmpl"):
             template = (ROOT / name).read_text()
             for os_name in ("linux", "android"):

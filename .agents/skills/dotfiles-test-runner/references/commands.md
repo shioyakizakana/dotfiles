@@ -15,6 +15,7 @@
 | YaziのTOML互換性・キー定義・公開依存manifestの固定と対応 | `tests/test_yazi_config.py` |
 | 基礎ツールbootstrap | `tests/test_bootstrap_tools.py` |
 | Termux用TideFTPの手動起動・キーリングへの受け渡し・停止 | `tests/test_tideftp_termux.py`、配置は`tests/test_environment_policy.py` |
+| Termux版TideFTPの公式ソース検証・Goビルド・旧版退避 | `tests/test_install_termux_tideftp.py`、環境別の対象は`tests/test_environment_policy.py` |
 | bootstrapのTermux・Ubuntu判定、pkg導入、リモート起動形式 | `tests/test_bootstrap_platforms.py` |
 | 検証コマンドの依存不足・skip・失敗判定 | `tests/test_quality_gate.py` |
 | lefthook定義・stage差分・失敗伝播・生成hook | `tests/test_git_hooks.py` |
