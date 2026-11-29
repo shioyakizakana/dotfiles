@@ -36,16 +36,16 @@ lefthook 2.2.2と検証ツールを準備する。生成hookのシバン補正�
 lefthook version
 lefthook validate
 lefthook run pre-commit
-lefthook run pre-push --force
+lefthook run pre-push --force </dev/null
 ```
 
-空stageのpre-commitはskipしてもよいが、差分検証の成功とは数えない。pre-pushは`make check`を実行するため時間がかかる。`--force`はこのジョブを実行させる指定で、Gitの強制pushではない。
+空stageのpre-commitが成功しても、変更したソースの静的検証を実施したことにはならない。上記のpre-push手動実行はGitの入力がないため`make test`を実行し、時間がかかる。通常のpushで文書だけの場合に全テストを省く条件は[Git hooksの説明](git-hooks.md#文書変更だけのpush)を参照する。`--force`はこのジョブを実行させる指定で、Gitの強制pushではない。
 
 上記はlefthookの直接起動であり、Gitが生成hookを起動した証拠とは分ける。次回の通常のcommit・pushでhookが動くことを確認し、対応するPR番号と結果を記録する。確認のためだけに空コミットやpushは行わない。
 
 ## 3. 共通テスト
 
-pre-pushで`make check`が実行済みなら、その結果を再利用する。未実行なら[必要なツール](checks.md)を確認してから`make check`を実行する。依存不足をテストのskipや成功として処理しない。
+pre-pushで`make test`が実行済みなら、`make lint`で残る静的検証を行い、テスト結果を再利用する。テストが未実行なら[必要なツール](checks.md)を確認してから`make check`を実行する。依存不足をテストのskipや成功として処理しない。
 
 合格条件は静的検証・unittest・Batsの成功。任意skipはYazi実起動の1件だけで、識別子と理由を記録する。ホストLinuxでの成功とTermuxでの成功は別に記録する。失敗時は、秘密情報を除いた失敗テスト名・終了状態・ツールの版だけを共有する。
 

@@ -25,7 +25,7 @@ PROTON_PASS_PROJECT_SETUP := $(HOME)/.local/bin/setup-proton-pass-project
 PROTON_PASS_PROFILE ?= global
 
 .PHONY: help diff apply status require require-bootstrap wrapper bootstrap
-.PHONY: check test test-unit test-smoke lint
+.PHONY: check check-commit check-push test test-unit test-smoke lint
 .PHONY: bootstrap-tools bootstrap-neovim-tools update-bats update-resvg
 
 # ========================================
@@ -45,6 +45,8 @@ help:
 		'  update-bats  : TermuxのBatsをリポジトリ指定版に更新' \
 		'  update-resvg : Termuxのresvgをリポジトリ指定版に導入・更新' \
 		'  check       : 静的検査・単体テスト・配置テストを実行' \
+		'  check-commit : ステージ済み差分の空白・対象ソースの静的検査を実行' \
+		'  check-push  : Gitの送信コミットに応じて文書確認または全テストを実行' \
 		'  test        : 単体テストと配置テストを実行' \
 		'  test-unit   : 必須依存とskipを確認してunittestを実行' \
 		'  test-smoke  : Batsの配置テストを実行' \
@@ -52,6 +54,12 @@ help:
 
 # 設定適用・認証用のrequireには依存させない。
 check: lint test
+
+check-commit:
+	@"$(TEST_PYTHON)" -B "$(REPO_ROOT)/tests/check.py" commit
+
+check-push:
+	@"$(TEST_PYTHON)" -B "$(REPO_ROOT)/tests/check.py" push
 
 test: test-unit test-smoke
 

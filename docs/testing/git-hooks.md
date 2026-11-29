@@ -4,10 +4,37 @@
 
 | hook | 実行内容 |
 | --- | --- |
-| pre-commit | `git diff --cached --check`でステージ済み差分の空白エラーを確認 |
-| pre-push | `make check`で静的検証・unittest・Batsを実行 |
+| pre-commit | `make check-commit`でステージ済み差分の空白と対象ソースを静的検証 |
+| pre-push | `make check-push`で送信コミットを判定し、文書のみなら差分の空白確認、それ以外は`make test`を実行 |
+| CI・手動確認 | `make check`でテンプレート展開・規約チェック・静的検証と全テストを実行 |
 
-自動整形やstage_fixedは設定しない。部分stage時にはlefthookが未stage差分を一時退避する場合があるため、正常終了後もその差分が保持されることを回帰テストで確認する。pre-pushの検証対象は現在の作業ツリーであり、未コミット変更や別refのpush対象とは一致しない場合がある。PRの必須CIも引き続き利用する。
+自動整形やstage_fixedは設定しない。文書限定の判定と空白確認には送信するGitオブジェクトを使う。動作テストの実行対象は現在の作業ツリーであり、未コミット変更や別refのpush対象とは一致しない場合がある。PRの必須CIも引き続き利用する。
+
+## ステージ済みソースの確認
+
+`make check-commit`は空白確認の後、追加・変更された対象ファイルの内容をindexから読み、一時ファイルまたはメモリ上で検証する。未ステージ差分やindexは書き換えず、`GIT_INDEX_FILE`も継承する。削除済みファイルは内容を読まない。
+
+| 対象 | 検証 |
+| --- | --- |
+| `tests/check.py`の`BASH_FILES` | Bash構文・ShellCheck・shfmt。全体検証と同じファイル別の例外を維持 |
+| `home/dot_bashrc`・`home/dot_bash_aliases` | Bash構文 |
+| `home/dot_zsh/`の`.zsh`と`completions/_proton-pass` | Zsh構文 |
+| `tests/`・`home/`配下の`.py` | Python構文 |
+| `home/dot_config/yazi/`直下の`.toml` | TOML解析 |
+
+通常の文書変更はPythonとGitで確認する。Go templateを含むファイルは直接構文検証へ渡さず、展開後の静的検証は`make lint`とCIで行う。全ファイルを対象にした規約チェックやlefthook設定の検証も同じ扱いとする。pre-commitを省略した操作や別環境からのコミットもあるため、PRでは全体検証の成功を確認する。
+
+単体テストや結合テストはpre-commitへ移さない。認証・復旧・外部コマンド連携を含む動作検証はpre-pushでまとめて実行し、コミットごとの待ち時間を抑える。
+
+## 文書変更だけのpush
+
+`README.md`と`docs/`配下の通常の`.md`ファイルだけを変更した場合、全テストを省き、送信する差分へ`git diff --check`を実行する。日本語文書のnatural-japanese・textlintによる確認は、従来どおり文書変更時に別途行う。
+
+Gitが標準入力へ渡す全refを調べ、送信範囲の全コミットに含まれるファイルを確認する。最後のコミットだけが文書でも、途中にコード変更があれば全テストを実行する。リネームは削除と追加の両方を確認する。`AGENTS.md`・`AGENTS.override.md`・`SKILL.md`、リンクや実行属性を持つMarkdownは文書限定の対象にしない。
+
+初回pushはローカルの`origin/main`との共通祖先を基点にする。追跡参照がない、履歴やオブジェクトを確認できない、non-fast-forward、タグや削除を含む場合は全テストを実行する。判定のためのfetchや依存の導入は行わない。
+
+標準入力の伝達にはlefthookの[`use_stdin: true`](https://lefthook.dev/configuration/use_stdin/)を指定し、受信するジョブは1つにまとめる。候補ファイルのない場合にも判定処理を起動するため、script形式で`.lefthook/pre-push/check.sh`から`make check-push`を実行する。入力なしの手動実行も全テストを実行する。文書限定でも、空白エラーは失敗として伝える。GitHub Actionsは変更内容にかかわらず`make check`を実行する。
 
 ## 共通の導入手順
 
@@ -69,11 +96,11 @@ GitをGUIや非ログインシェルから起動する場合も、lefthookと検
 ```shell
 lefthook validate
 lefthook run pre-commit
-lefthook run pre-push --force
+lefthook run pre-push --force </dev/null
 ```
 
-送信対象のないpre-push単体実行などはlefthookの判断でskipされる場合がある。検証時の`--force`はジョブを実行させる指定であり、インストール時の`--force`とは異なる。実commit・pushを行わずに確認できるが、pre-pushは全テストを実行するため時間がかかる。
+検証時の`--force`はジョブを実行させる指定であり、インストール時の`--force`とは異なる。手動実行では`/dev/null`から入力し、Gitの入力待ちを避ける。この場合は全テストを実行するため時間がかかる。
 
-`tests/test_git_hooks.py`は一時リポジトリとダミーmakeを使い、設定の検証、ステージ済み差分、部分stageの保持、失敗伝播、lefthook不足時の停止、Termux相当パスのシバンを確認する。ダミーHEAD用のGitオブジェクトだけを用意し、実リポジトリの履歴やindexは変更しない。CIでも同じlefthook 2.2.2を取得し、このテストを実行する。
+`tests/test_git_hooks.py`は一時リポジトリで設定・生成hook・ステージ済み差分を確認する。pre-commitは実際の検証処理を実行し、部分stageと別indexの保持も確認する。pre-pushのmakeはダミーを使い、標準入力と失敗の伝播を確認する。lefthook不足時の停止とTermux相当パスのシバンも検証する。`tests/test_push_scope.py`は送信範囲・初回push・複数ref・規約ファイルの除外・空白エラーをテスト用Gitオブジェクトで確認する。実リポジトリの履歴やindexは変更しない。CIでも同じlefthook 2.2.2を取得して実行する。
 
 利用者がTermux本体でlefthook 2.2.2の直接起動と、通常commit・pushからの生成hook起動を確認した。[実機結果](termux-checklist.md#結果の記録欄)を参照する。この結果をBionic上の全動作やWSL・ネイティブLinuxの確認へ一般化しない。hookを使わない操作も可能なので、main-ciの必須チェックとPR必須の設定は維持する。

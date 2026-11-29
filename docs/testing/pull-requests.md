@@ -45,7 +45,7 @@ gh pr create --base main --template .github/pull_request_template.md
 
 `docs/example.md`とコミットメッセージも実際の変更に合わせる。PRの説明には、テンプレートに沿って変更理由・影響範囲・検証結果・適用操作を書く。`--fill`はコミットから説明を生成するため、テンプレートを使う手順では指定しない。[gh pr createの公式説明](https://cli.github.com/manual/gh_pr_create)
 
-pre-commitはステージ済み差分の空白エラーを確認し、pre-pushは`make check`を実行する。失敗した場合は出力を確認して修正する。作業ブランチへのpushだけでは、このリポジトリのPR用CIは開始されない。PR作成後にGitHub Actionsが実行される。
+pre-commitは`make check-commit`でステージ済み差分の空白と対象ソースを静的検証する。pre-pushは`make check-push`で送信範囲を判定し、通常の文書変更だけなら差分を確認し、それ以外は`make test`を実行する。[対象と例外](git-hooks.md)を参照する。失敗した場合は出力を確認して修正する。作業ブランチへのpushだけでは、このリポジトリのPR用CIは開始されない。PR作成後にGitHub Actionsが`make check`で全体検証を実行する。
 
 ## 差分・チェックを確認する
 

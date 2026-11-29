@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -59,9 +60,12 @@ class QualityGateTests(unittest.TestCase):
             self.assertEqual(self.status(self.result([case])), 1)
 
     def test_main_returns_failure_when_validator_fails(self):
-        with mock.patch.object(check, "run_lint", side_effect=subprocess.CalledProcessError(7, ["shellcheck"])), \
-             contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(check.main(["lint"]), 1)
+        for error in (subprocess.CalledProcessError(7, ["shellcheck"]),
+                      subprocess.TimeoutExpired(["git"], 15)):
+            with self.subTest(error=type(error).__name__), \
+                 mock.patch.object(check, "run_lint", side_effect=error), \
+                 contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(check.main(["lint"]), 1)
 
     def test_failed_test_is_not_accepted_with_optional_skip(self):
         result = self.result([self.case(skipped=True)])
@@ -88,6 +92,44 @@ class QualityGateTests(unittest.TestCase):
             for argument in arguments[1:]:
                 self.assertFalse(str(argument).endswith(".tmpl"), arguments)
 
+    def test_staged_bash_checks_keep_file_specific_exceptions(self):
+        for name in ("bootstrap/setup-proton-pass.sh", "home/dot_local/bin/executable_update-agent-skills",
+                     ".lefthook/pre-commit/check.sh"):
+            with self.subTest(name=name), mock.patch.object(check, "require_tools"), \
+                 mock.patch.object(check, "run_command") as command, \
+                 mock.patch.object(check.subprocess, "run", side_effect=[
+                     subprocess.CompletedProcess([], 0, stdout=name.encode() + b"\0"),
+                     subprocess.CompletedProcess([], 0, stdout=b"#!/usr/bin/env bash\nprintf ok\n"),
+                 ]), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(check.run_commit(), 0)
+                calls = [call.args[0] for call in command.call_args_list]
+                shellcheck = next(args for args in calls if args[0] == "shellcheck")
+                self.assertEqual("--exclude=SC2059" in shellcheck, name == "bootstrap/setup-proton-pass.sh")
+                self.assertEqual(any(args[0] == "shfmt" for args in calls),
+                                 name != "home/dot_local/bin/executable_update-agent-skills")
+
+    def test_staged_source_validation(self):
+        cases = (
+            ("tests/example.py", b"value = 1\n", False, None),
+            ("tests/example.py", b"if :\n", True, None),
+            ("home/dot_config/yazi/example.toml", b"value = 1\n", False, None),
+            ("home/dot_config/yazi/example.toml", b"value = [\n", True, None),
+            ("home/dot_zsh/path.zsh", b"typeset value=1\n", False, "zsh"),
+            ("home/dot_bashrc", b"printf ok\n", False, "bash"),
+        )
+        for name, content, fails, shell in cases:
+            with self.subTest(name=name, fails=fails), mock.patch.object(check, "require_tools"), \
+                 mock.patch.object(check, "run_command") as command, \
+                 mock.patch.object(check.subprocess, "run", side_effect=[
+                     subprocess.CompletedProcess([], 0, stdout=name.encode() + b"\0"),
+                     subprocess.CompletedProcess([], 0, stdout=content),
+                 ]), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(check.main(["commit"]), int(fails))
+                self.assertEqual(len(command.call_args_list), 2 if shell else 1)
+                if shell:
+                    self.assertEqual(command.call_args.args[0][:-1],
+                                     ["bash", "-n"] if shell == "bash" else ["zsh", "-dfn"])
+
     @unittest.skipUnless(shutil.which("make"), "makeが必要です")
     def test_make_verification_targets_only_dispatch_to_checker(self):
         result = subprocess.run(
@@ -100,6 +142,25 @@ class QualityGateTests(unittest.TestCase):
         for line, mode in zip(lines, ("lint", "unit", "smoke")):
             self.assertIn("tests/check.py", line)
             self.assertTrue(line.endswith(" " + mode), line)
+
+    @unittest.skipUnless(shutil.which("make"), "makeが必要です")
+    def test_make_hook_targets_dispatch_without_setup(self):
+        with tempfile.TemporaryDirectory(prefix="make push ") as directory:
+            root = Path(directory)
+            shutil.copyfile(Path(__file__).resolve().parents[1] / "Makefile", root / "Makefile")
+            (root / "tests").mkdir()
+            (root / "tests/check.py").write_text(
+                'import sys\nprint(sys.argv[1])\nprint(sys.stdin.read(), end="")\n'
+            )
+            for mode in ("commit", "push"):
+                with self.subTest(mode=mode):
+                    result = subprocess.run(
+                        [shutil.which("make"), "--no-print-directory", "-C", str(root),
+                         f"check-{mode}", f"TEST_PYTHON={sys.executable}"], input="git hook input\n",
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, f"{mode}\ngit hook input\n")
 
 
 if __name__ == "__main__":
