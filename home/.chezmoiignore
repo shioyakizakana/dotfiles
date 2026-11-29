@@ -14,6 +14,11 @@ AGENTS.md
 .local/bin/mise
 .local/bin/pass-cli
 
+{{ if not (get . "termux") }}
+# 表示を担当するTermux本体だけにフォントを適用する。
+.chezmoiscripts/install-termux-font.py
+{{ end }}
+
 {{ $ubuntuFlags := or (get . "nativeUbuntu") (get . "wslUbuntu") (get . "qemuUbuntu") (get . "prootUbuntu") }}
 # Android版chezmoiをUbuntuゲスト内から使う構成も、環境フラグで区別する。
 {{ $androidGuest := and (eq .chezmoi.os "android") (or (get . "qemuUbuntu") (get . "prootUbuntu")) }}

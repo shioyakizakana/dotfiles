@@ -351,19 +351,22 @@ make -C "$HOME/.local/share/chezmoi" apply
 
 ### 6.2 ツール類のインストール
 
-管理ファイルを展開した後、対象環境の`home/.chezmoiscripts/`を実行する。現在の3本はいずれも`run_after_`であり、適用ごとに導入状況を確認する。
+管理ファイルを展開した後、対象環境の`home/.chezmoiscripts/`を実行する。いずれも`run_after_`であり、適用ごとに導入状況を確認する。
 
 | スクリプト| 処理内容 |
 | --- | --- |
 | `run_after_install-apt.sh` | 不足パッケージがある場合に確認し、一覧更新後に`--no-upgrade`で不足分を導入 |
 | `run_after_install-brew.sh` | Homebrewの導入を確認し、`~/.Brewfile`の不足依存を`--no-upgrade`で導入 |
 | `run_after_install-mise.sh` | `~/.config/mise/config.toml`に従い不足ツールを`mise install`で導入。Codex・Oxlint・TypeScriptの起動と、Rust・LuaRocks・nimlspの補助依存も確認 |
+| `run_after_install-termux-font.py.tmpl` | Termux限定。HackGen35 Console NF Regularの固定版を検証し、既存フォントを退避して配置・再読み込み |
 
 | 環境 | APT | Homebrew | mise一括導入・管理設定 |
 | --- | --- | --- | --- |
 | ネイティブ・WSL・QEMUのUbuntu | 対象 | 対象 | 対象 |
 | proot Ubuntu | 対象 | 既存Bundleも含めて対象外 | 対象 |
 | Termux・未指定・未対応環境 | 対象外 | 対象外 | 対象外 |
+
+Termux本体では、通常の適用時にフォントのダウンロードから反映までを自動実行する。導入済みならダウンロードを省く。既存フォントの退避と復旧方法は[フォントの自動適用](docs/setup/dependencies.md#termuxのフォント自動適用)を参照する。
 
 不足導入を辞退した場合は次回の適用で再確認する。確認入力の取得失敗や導入失敗はエラーとして終了し、再適用で再試行できる。
 通常適用では既存ツールの一括更新を行わない。更新は7.1節の`update_apps`で指定する。

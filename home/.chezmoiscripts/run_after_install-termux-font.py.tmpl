@@ -1,0 +1,87 @@
+#!{{ if get . "termux" }}{{ $prefix := env "PREFIX" }}{{ if not (hasPrefix "/" $prefix) }}{{ fail "TermuxのPREFIXには絶対パスが必要です" }}{{ end }}{{ joinPath $prefix "bin/env" }}{{ else }}/usr/bin/env{{ end }} python3
+"""Termuxへ検証済みのHackGen35 Console NFを配置し、設定を再読込する。"""
+
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+
+VERSION = "2.10.0"
+URL = f"https://github.com/yuru7/HackGen/releases/download/v{VERSION}/HackGen_NF_v{VERSION}.zip"
+MEMBER = f"HackGen_NF_v{VERSION}/HackGen35ConsoleNF-Regular.ttf"
+# 公式リリースのZIPと、その中のRegularを取得して計算したSHA256。
+ARCHIVE_SHA256 = "f8abd483d5edfad88a78ed511978f43c83b43c48e364aa29ebe4a68217474428"
+FONT_SHA256 = "83c32fe20da5e5a8fd3c5624db872811282b6380774436b2011bfc42bba149c1"
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_regular(path):
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError(f"通常ファイルではないため変更しません: {path}")
+
+
+def install_font(directory):
+    reload_settings = shutil.which("termux-reload-settings")
+    if reload_settings is None:
+        raise ValueError("termux-reload-settingsが必要です。Termux本体で実行してください")
+    if directory.is_symlink():
+        raise ValueError(f"リンク先を変更しないため停止します: {directory}")
+    directory.mkdir(parents=True, exist_ok=True)
+    font = directory / "font.ttf"
+    check_regular(font)
+    if not font.exists() or sha256(font) != FONT_SHA256:
+        # 同じファイルシステムで検証を終えてから、font.ttfを一度に差し替える。
+        with tempfile.TemporaryDirectory(prefix=".hackgen-", dir=directory) as temporary:
+            work = Path(temporary)
+            archive = work / "font.zip"
+            print(f"==> HackGen35 Console NF {VERSION}を取得します", flush=True)
+            with urllib.request.urlopen(URL, timeout=60) as response, archive.open("wb") as target:
+                shutil.copyfileobj(response, target)
+            if sha256(archive) != ARCHIVE_SHA256:
+                raise ValueError("配布ZIPのSHA256が一致しません")
+            staged = work / "font.ttf"
+            with zipfile.ZipFile(archive) as contents:
+                with contents.open(MEMBER) as source, staged.open("wb") as target:
+                    shutil.copyfileobj(source, target)
+            if sha256(staged) != FONT_SHA256:
+                raise ValueError("フォントのSHA256が一致しません")
+            check_regular(font)
+            if font.exists():
+                previous = work / "previous.ttf"
+                shutil.copy2(font, previous)
+                previous_sha256 = sha256(previous)
+                backup = directory / f"font.ttf.bak.{previous_sha256}"
+                check_regular(backup)
+                try:
+                    backup.hardlink_to(previous)
+                except FileExistsError:
+                    if sha256(backup) != previous_sha256:
+                        raise ValueError(f"既存バックアップのSHA256が一致しません: {backup}")
+                print(f"==> 既存フォントの退避先: {backup}", flush=True)
+            staged.chmod(0o644)
+            staged.replace(font)
+    # 前回の再読込が失敗した場合も、再適用でダウンロードせずに再試行する。
+    subprocess.run([reload_settings], check=True)
+    print(f"==> HackGen35 Console NF {VERSION}を適用しました", flush=True)
+
+
+def main():
+    try:
+        install_font(Path.home() / ".termux")
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+        print(f"ERROR: Termuxフォントの適用に失敗しました: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
