@@ -1,8 +1,10 @@
 """通信・コンパイラ・版取得をモック化し、Termux版TideFTPの導入と旧版の保護を確認する。"""
 
 import contextlib
+from datetime import datetime, timedelta, timezone
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -15,13 +17,15 @@ import zipfile
 from chezmoi_template import render_template
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl"
+SOURCE = Path(__file__).resolve().parents[1] / "home/dot_local/bin/executable_install-termux-tideftp.tmpl"
 
 
 class TermuxTideftpInstallTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = render_template(SOURCE)
+        cls.wrapper = SOURCE.parents[2] / ".chezmoiscripts/run_after_install-termux-tideftp.py.tmpl"
+        cls.wrapper_source = render_template(cls.wrapper)
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="termux tideftp ")
@@ -31,7 +35,7 @@ class TermuxTideftpInstallTests(unittest.TestCase):
         self.binary = self.directory / "tideftp"
         self.prefix = self.base / "prefix"
         (self.prefix / "bin").mkdir(parents=True)
-        for name in ("go", "clang"):
+        for name in ("go", "clang", "git"):
             path = self.prefix / "bin" / name
             path.write_text("fixture; must not execute\n")
             path.chmod(0o700)
@@ -44,9 +48,13 @@ class TermuxTideftpInstallTests(unittest.TestCase):
         self.build_error = None
         self.during_build = None
         self.builds = []
+        self.git_calls = []
+        self.git_commit = self.module.COMMIT
+        self.git_error = None
+        self.github = {}
         self.set_archive([(f"TideFTP-{self.module.COMMIT}/go.mod", b"module tideftp\n")])
         self.download = self.enterContext(mock.patch.object(
-            self.module.urllib.request, "urlopen", side_effect=lambda *args, **kwargs: io.BytesIO(self.archive)))
+            self.module.urllib.request, "urlopen", side_effect=self.urlopen))
         self.process = self.enterContext(mock.patch.object(self.module.subprocess, "run", side_effect=self.run_command))
         self.enterContext(mock.patch.dict(os.environ, {"HOME": str(self.base / "home"), "PATH": str(self.prefix / "bin")}, clear=True))
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
@@ -59,7 +67,32 @@ class TermuxTideftpInstallTests(unittest.TestCase):
         self.archive = stream.getvalue()
         self.module.SOURCE_SHA256 = hashlib.sha256(self.archive).hexdigest()
 
+    def urlopen(self, request, **options):
+        if isinstance(request, str):
+            self.assertEqual(request, self.module.URL)
+            return io.BytesIO(self.archive)
+        self.assertTrue(request.full_url.startswith(self.module.API_URL))
+        path = request.full_url.removeprefix(self.module.API_URL)
+        return io.BytesIO(json.dumps(self.github[path]).encode())
+
+    def set_release(self, version="v0.5.0", age=25):
+        published = datetime.now(timezone.utc) - timedelta(hours=age)
+        release = {"tag_name": version, "draft": False, "prerelease": False,
+                   "published_at": published.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        self.github["/releases?per_page=100"] = [release]
+        self.github["/git/ref/tags/" + version] = {"object": {"type": "commit", "sha": self.module.COMMIT}}
+        self.versions[self.built] = version
+        return release
+
     def run_command(self, arguments, **options):
+        if Path(arguments[0]).name == "git":
+            self.git_calls.append((arguments, options))
+            if "init" in arguments:
+                Path(arguments[-1]).mkdir()
+            if "fetch" in arguments and self.git_error:
+                raise self.git_error
+            output = self.git_commit + "\n" if "rev-parse" in arguments else ""
+            return subprocess.CompletedProcess(arguments, 0, output, "")
         if arguments[1:] == ["env", "GOHOSTOS", "GOHOSTARCH"]:
             return subprocess.CompletedProcess(arguments, 0, self.host_os + "\narm64\n", "")
         if arguments[1] == "build":
@@ -81,8 +114,8 @@ class TermuxTideftpInstallTests(unittest.TestCase):
         self.binary.chmod(0o755)
         return self.directory / ("tideftp.bak." + hashlib.sha256(self.original).hexdigest())
 
-    def install(self):
-        self.module.install_tideftp(self.directory, self.prefix)
+    def install(self, *, update=False):
+        self.module.install_tideftp(self.directory, self.prefix, update=update)
 
     def assert_no_work(self):
         self.assertEqual(list(self.directory.glob(".tideftp-*")), [])
@@ -243,3 +276,128 @@ class TermuxTideftpInstallTests(unittest.TestCase):
         self.assertEqual(self.binary.read_bytes(), self.original)
         self.assertEqual(backup.read_bytes(), self.original)
         self.assert_no_work()
+
+    def test_explicit_update_resolves_tag_and_preserves_previous_release(self):
+        backup = self.existing_binary()
+        self.versions[self.original] = self.module.VERSION
+        self.set_release()
+        tag_sha = "a" * 40
+        self.github["/git/ref/tags/v0.5.0"] = {"object": {"type": "tag", "sha": tag_sha}}
+        self.github["/git/tags/" + tag_sha] = {"object": {"type": "commit", "sha": self.module.COMMIT}}
+        with mock.patch.dict(os.environ, {"GIT_DIR": "fixture-other-repo", "GIT_CONFIG_COUNT": "9",
+                                         "GIT_CONFIG_GLOBAL": "fixture-config"}):
+            self.install(update=True)
+        self.assertEqual(self.binary.read_bytes(), self.built)
+        self.assertEqual(backup.read_bytes(), self.original)
+        self.assertIn("-ldflags=-s -w -X main.version=v0.5.0", self.builds[0][0])
+        for arguments, options in self.git_calls:
+            self.assertEqual(arguments[0], str(self.prefix / "bin/git"))
+            self.assertIn("core.hooksPath=" + os.devnull, arguments)
+            self.assertEqual({key: value for key, value in options["env"].items() if key.startswith("GIT_")}, {
+                "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_TERMINAL_PROMPT": "0",
+            })
+        count = self.download.call_count
+        self.install()
+        self.assertEqual(self.download.call_count, count)
+        self.assertEqual(len(self.builds), 1)
+        self.assert_no_work()
+
+    def test_update_waits_24_hours_and_ignores_draft_prerelease_and_invalid_tags(self):
+        self.existing_binary()
+        older = dict(self.set_release("v0.4.4"))
+        newer = dict(self.set_release("v0.5.0", age=23))
+        self.github["/releases?per_page=100"] = [
+            {**older, "tag_name": "v99.0.0", "prerelease": True},
+            {**older, "tag_name": "v98.0.0", "draft": True},
+            {**older, "tag_name": "../invalid"}, newer, older,
+        ]
+        self.assertEqual(self.module.latest_release(), "v0.4.4")
+        self.versions[self.original] = self.module.VERSION
+        self.install(update=True)
+        self.assertEqual(self.binary.read_bytes(), self.original)
+        self.assertEqual(self.builds, [])
+        self.assertEqual(self.git_calls, [])
+        self.github["/releases?per_page=100"] = [newer]
+        self.install(update=True)
+        self.assertEqual(self.builds, [])
+
+    def test_update_requires_existing_installation_before_network(self):
+        with self.assertRaisesRegex(ValueError, "未導入"):
+            self.install(update=True)
+        self.download.assert_not_called()
+        self.assertEqual(self.builds, [])
+
+    def test_update_metadata_and_tag_failures_preserve_binary(self):
+        backup = self.existing_binary()
+        release = self.set_release()
+        for releases in ({}, [None], [{**release, "published_at": None}],
+                         [{**release, "published_at": "invalid"}]):
+            with self.subTest(releases=releases):
+                self.github["/releases?per_page=100"] = releases
+                with self.assertRaises(ValueError):
+                    self.install(update=True)
+        self.set_release()
+        for reference in ({}, [], {"object": {"type": "commit", "sha": "invalid"}},
+                          {"object": {"type": "commit", "sha": int("1" * 40)}},
+                          {"object": {"type": "tree", "sha": "a" * 40}}):
+            with self.subTest(reference=reference):
+                self.github["/git/ref/tags/v0.5.0"] = reference
+                with self.assertRaises(ValueError):
+                    self.install(update=True)
+        self.assertEqual(self.binary.read_bytes(), self.original)
+        self.assertFalse(backup.exists())
+        self.assertEqual(self.builds, [])
+
+    def test_update_checks_commit_before_checkout_and_build(self):
+        backup = self.existing_binary()
+        self.set_release()
+        self.git_commit = "b" * 40
+        with self.assertRaisesRegex(ValueError, "コミットが公開タグと一致"):
+            self.install(update=True)
+        self.assertFalse(any("checkout" in arguments for arguments, _ in self.git_calls))
+        self.assertEqual(self.binary.read_bytes(), self.original)
+        self.assertFalse(backup.exists())
+        self.assertEqual(self.builds, [])
+        self.assert_no_work()
+
+    def test_update_without_native_git_preserves_binary(self):
+        backup = self.existing_binary()
+        self.set_release()
+        (self.prefix / "bin/git").chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "Termuxのgit"):
+            self.install(update=True)
+        self.assertEqual(self.binary.read_bytes(), self.original)
+        self.assertFalse(backup.exists())
+        self.assertEqual(self.git_calls, [])
+        self.assertEqual(self.builds, [])
+        self.assert_no_work()
+
+    def test_update_fetch_and_build_failures_allow_retry(self):
+        backup = self.existing_binary()
+        self.set_release()
+        self.git_error = subprocess.CalledProcessError(1, "fixture-git")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.install(update=True)
+        self.git_error = None
+        self.build_error = subprocess.CalledProcessError(1, "fixture-go")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.install(update=True)
+        self.assertEqual(self.binary.read_bytes(), self.original)
+        self.assertFalse(backup.exists())
+        self.assert_no_work()
+        self.build_error = None
+        self.install(update=True)
+        self.assertEqual(self.binary.read_bytes(), self.built)
+        self.assertEqual(backup.read_bytes(), self.original)
+
+    def test_apply_delegates_to_shared_installer_without_update(self):
+        installer = str(Path.home() / ".local/bin/install-termux-tideftp")
+        with mock.patch.object(os, "execv") as execute:
+            exec(compile(self.wrapper_source, str(self.wrapper), "exec"), {"__name__": "fixture"})
+        execute.assert_called_once_with(installer, [installer])
+
+    def test_update_option_reaches_shared_installation(self):
+        with mock.patch.object(self.module.sys, "argv", ["fixture", "--update"]), \
+                mock.patch.object(self.module, "install_tideftp") as install:
+            self.assertEqual(self.module.main(), 0)
+        install.assert_called_once_with(Path.home() / ".local/bin", self.module.TERMUX_PREFIX, update=True)
