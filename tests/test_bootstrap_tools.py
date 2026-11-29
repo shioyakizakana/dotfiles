@@ -90,7 +90,7 @@ class BootstrapInstallerTests(unittest.TestCase):
         self.assertIn("--install", result.stdout)
         self.assertFalse(self.download_path.exists())
 
-    def test_check_mode_reports_manual_dependencies_without_creating_home_files(self):
+    def test_check_reports_manual_dependencies_without_writes(self):
         home = self.workspace / "empty home"
         home.mkdir()
         result = self.run_shell(CHECK_PRELUDE + '''
