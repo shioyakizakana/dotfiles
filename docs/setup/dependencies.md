@@ -234,7 +234,7 @@ cp -- "$HOME/.termux/font.ttf.bak.<元ファイルのSHA256>" "$HOME/.termux/fon
 termux-reload-settings
 ```
 
-復旧後も次の通常適用では指定版へ戻る。フォントのバイナリとバックアップはGitへ追加しない。実機での自動導入・描画確認は[Termuxチェックリスト](../testing/termux-checklist.md#nerd-fontの自動適用)に沿って別途行う。
+復旧後も次の通常適用では指定版へ戻る。フォントのバイナリとバックアップはGitへ追加しない。利用者が修正取り込み後のTermuxで自動ダウンロードと適用の成功を確認した。個々の文字の描画など、報告済みの範囲と残る確認項目は[Termuxチェックリスト](../testing/termux-checklist.md#nerd-fontの自動適用)を参照する。
 
 ### Neovim用ツールの一括導入
 
