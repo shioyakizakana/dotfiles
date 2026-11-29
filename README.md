@@ -45,6 +45,10 @@ chezmoiを中心に、Linux環境の設定ファイル、開発ツール、初�
 │   ├── bootstrap-tools.sh
 │   └── setup-proton-pass.sh
 ├── docs/
+│   ├── development-directory/
+│   │   ├── common.md
+│   │   ├── linux.md
+│   │   └── windows.md
 │   ├── reviews/dotfiles-audit.md
 │   ├── setup/proton-pass.md
 │   └── testing/
@@ -113,6 +117,14 @@ reload、プロンプト、補完、キー操作、mise・zoxide・atuinなど�
 
 旧構成の`~/scripts/shell/funciton.sh`は、読み取り可能な場合だけ任意拡張として読み込む。既存端末の手動配置を引き続き利用できるが、その内容はリポジトリで管理・検証していない。
 共通モジュールは管理対象なので、適用時は`env.sh`・`aliases.sh`・`functions.sh`と読み込み側のBash・Zsh設定をまとめて反映する。`.bashrc`や`.zshrc`だけを先に反映すると共通ファイルを読み込めない。
+
+### 2.2 開発ディレクトリの運用
+
+開発資産の分類・命名・Git管理・整理は[OS共通規約](docs/development-directory/common.md)を参照する。具体的な配置と操作例は[Linux規約](docs/development-directory/linux.md)・[Windows規約](docs/development-directory/windows.md)にまとめている。WSLはLinux規約、Termuxは適用できる範囲でLinux規約を準用する。
+
+3文書は`docs/`でGit管理する運用資料であり、記載した初期化やghq設定のコマンドは手動実行用の例とする。このdotfilesの管理ソースは`~/.local/share/chezmoi`を維持し、`~/repo`への移動対象から除く。ghqの管理ルートは`~/repo`とする。
+
+共通シェル設定では、`TMPDIR`が未設定または空の場合だけ`~/tmp`を既定値として補う。詳細は[Linux規約の一時ディレクトリ](docs/development-directory/linux.md#6-一時ディレクトリ)を参照する。
 
 ## 3. セットアップ前の準備
 
