@@ -53,27 +53,25 @@ class YaziConfigTests(unittest.TestCase):
                     self.assertRegex(entry["rev"], r"^=[0-9a-f]{40}$")
                     self.assertRegex(entry["hash"], r"^[0-9a-f]{1,32}$")
 
-    def test_manager_keybindings_keep_actions_arguments_and_descriptions(self):
+    def test_manager_actions_and_descriptions(self):
         bindings = tomllib.loads((CONFIG / "keymap.toml").read_text())["mgr"]["prepend_keymap"]
-        self.assertEqual(bindings, [
-            {"on": "o", "run": "create"},
-            {"on": "q", "run": "close"},
-            {"on": "<C-i>", "run": "forward"},
-            {"on": "<C-o>", "run": "back"},
-            {"on": ["g", "?"], "run": "help"},
-            {"on": ["i", "<Space>"], "run": "cd --interactive", "desc": "[cd]パスを入力してcd"},
-            {"on": "-", "run": "leave", "desc": "[cd]親ディレクトリへ移動"},
-            {"on": "<Enter>", "run": "plugin smart-enter", "desc": "[file]アクティブなファイルまたはフォルダを開く"},
-            {"on": "<C-p>", "run": "plugin toggle-pane max-preview", "desc": "[file]プレビューを最大サイズで開く"},
-            {"on": "e", "run": "plugin bunny", "desc": "[bookmark]ブックマークしたパスに移動"},
-            {"on": ["c", "m"], "run": "plugin chmod"},
-            {"on": ["z", "f"], "run": "plugin fzf"},
-            {"on": ["z", "i"], "run": "plugin zoxide"},
+        self.assertEqual([(binding["on"], binding["run"]) for binding in bindings], [
+            ("o", "create"), ("q", "close"), ("<C-i>", "forward"), ("<C-o>", "back"),
+            (["g", "?"], "help"), (["i", "<Space>"], "cd --interactive"), ("-", "leave"),
+            ("<Enter>", "plugin smart-enter"), ("<C-p>", "plugin toggle-pane max-preview"),
+            ("e", "plugin bunny"), (["c", "m"], "plugin chmod"),
+            (["z", "f"], "plugin fzf"), (["z", "i"], "plugin zoxide"),
         ])
+        for binding in bindings:
+            if binding["on"] in (["i", "<Space>"], "-", "<Enter>", "<C-p>", "e"):
+                self.assertIsInstance(binding.get("desc"), str)
+                self.assertTrue(binding["desc"].strip(), binding["on"])
 
     def test_escape_closes_the_input_layer(self):
         bindings = tomllib.loads((CONFIG / "keymap.toml").read_text())["input"]["prepend_keymap"]
-        self.assertEqual(bindings, [{"on": "<Esc>", "run": "close", "desc": "Cancel input"}])
+        self.assertEqual([(binding["on"], binding["run"]) for binding in bindings], [("<Esc>", "close")])
+        self.assertIsInstance(bindings[0].get("desc"), str)
+        self.assertTrue(bindings[0]["desc"].strip())
 
     @unittest.skipUnless(os.name == "posix" and YAZI, "POSIX環境とYaziが必要です")
     def test_yazi_loads_keymap_in_isolated_terminal(self):

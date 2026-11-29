@@ -628,7 +628,7 @@ make lint        # 静的検査のみ
 
 GitHub ActionsもUbuntu 24.04上で同じ`make check`を実行する。検証用依存の導入はCIジョブの準備段階だけで行い、ローカルの検証ターゲットからは実行しない。GitHub上での初回実行結果と、必須チェックへの登録は別途確認する。
 
-Git hooksはルートの`lefthook.yml`で管理し、pre-commitでステージ済み差分の空白エラー、pre-pushで`make check`を実行する。lefthook 2.2.2を使い、既存hookとcore.hooksPathを確認した後、各作業コピーで`lefthook install pre-commit pre-push`を実行する。Termuxのシバン補正とPATH、個別確認の手順は[Git hooksの説明](docs/testing/git-hooks.md)を参照する。
+Git hooksはルートの`lefthook.yml`で管理する。pre-commitは`make check-commit`でステージ済み差分の空白と対象ソースの静的検証を行う。pre-pushは`make check-push`で送信するコミットを判定し、通常のMarkdown文書だけなら差分の空白確認、それ以外は`make test`を実行する。テンプレート展開を含む全体検証は、CIと手動の`make check`で行う。lefthook 2.2.2を使い、既存hookとcore.hooksPathを確認した後、各作業コピーで`lefthook install pre-commit pre-push`を実行する。対象の詳細、Termuxのシバン補正とPATH、個別確認の手順は[Git hooksの説明](docs/testing/git-hooks.md)を参照する。
 
 ### PR・規約・改善記録
 

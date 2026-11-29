@@ -36,16 +36,16 @@ lefthook 2.2.2と検証ツールを準備する。生成hookのシバン補正�
 lefthook version
 lefthook validate
 lefthook run pre-commit
-lefthook run pre-push --force
+lefthook run pre-push --force </dev/null
 ```
 
-空stageのpre-commitはskipしてもよいが、差分検証の成功とは数えない。pre-pushは`make check`を実行するため時間がかかる。`--force`はこのジョブを実行させる指定で、Gitの強制pushではない。
+空stageのpre-commitが成功しても、変更したソースの静的検証を実施したことにはならない。上記のpre-push手動実行はGitの入力がないため`make test`を実行し、時間がかかる。通常のpushで文書だけの場合に全テストを省く条件は[Git hooksの説明](git-hooks.md#文書変更だけのpush)を参照する。`--force`はこのジョブを実行させる指定で、Gitの強制pushではない。
 
 上記はlefthookの直接起動であり、Gitが生成hookを起動した証拠とは分ける。次回の通常のcommit・pushでhookが動くことを確認し、対応するPR番号と結果を記録する。確認のためだけに空コミットやpushは行わない。
 
 ## 3. 共通テスト
 
-pre-pushで`make check`が実行済みなら、その結果を再利用する。未実行なら[必要なツール](checks.md)を確認してから`make check`を実行する。依存不足をテストのskipや成功として処理しない。
+pre-pushで`make test`が実行済みなら、`make lint`で残る静的検証を行い、テスト結果を再利用する。テストが未実行なら[必要なツール](checks.md)を確認してから`make check`を実行する。依存不足をテストのskipや成功として処理しない。
 
 合格条件は静的検証・unittest・Batsの成功。任意skipはYazi実起動の1件だけで、識別子と理由を記録する。ホストLinuxでの成功とTermuxでの成功は別に記録する。失敗時は、秘密情報を除いた失敗テスト名・終了状態・ツールの版だけを共有する。
 
@@ -103,6 +103,20 @@ Termux本体では、Androidが管理する親ディレクトリの権限が従�
 設定上の追加対象はsd・dust・xh・doggo・hyperfine・navi・moor・glowの8ツール。対象外のツールと、tealdeerを維持する方針は[環境別一覧](../setup/dependencies.md#追加cliの導入対象)を参照する。
 
 今回の報告により、追加CLIの導入と除外の確認を完了とする。実行日時・対象コミットSHA・端末やツールの版・個々の機能の結果は未記録。Codexによる実機での再実行や、下記の共通テストをTermuxで再実行した結果とは区別する。
+
+## フック見直し後のTermux検証（2026-11-29）
+
+利用者が`make lint`の成功を確認した。その後の`make check`では、unittest 427件のうちProton Passの復旧テスト6件が共通の準備処理で失敗した。skipは0件。ソケットパスが長すぎるというエラーであり、Batsは単体テストの失敗により未実施。
+
+Termux標準の一時ディレクトリと同じ長さの隔離環境で、Codexが同じ失敗を再現した。テスト用HOMEに追加した`home space`の階層が、Unixソケットの107バイト制限を超える原因だった。最初の修正`635dfb6`では、一時ディレクトリそのものをHOMEに使い、名前の接頭辞に空白を入れた。Linux上の同じ長さの私有一時領域では、復旧6件と鍵キャッシュ32件が成功し、skipは0件だった。
+
+その後のTermux実機での再実行では、unittest 427件のうち同じ6件が`PermissionError: [Errno 13]`で起動に失敗した。skipは0件で、Batsは未実施。空白を入れた一時パスがテスト用PREFIXにも含まれ、Termux用シバンのインタープリターのパスを正しく解釈できなくなっていた。Linux側の検証ではTermux用シバンを実行しておらず、この不備を検出できていなかった。
+
+今回の修正では、一時ディレクトリとPREFIXから空白を除き、HOMEだけに短い`h s`という名前を使う。既存の復旧6件はLinuxでもTermux用シバンを展開・実行する形に変更した。製品側の長さ制限と、空白を含むHOMEの検証は維持している。
+
+今回の修正後は、Linux上でTermux相当の長い一時パスとTermux用シバンを同時に使い、関連38件が成功した。skipは0件。
+
+その後、利用者がTermux本体で修正後の`make check`を実行し、すべて成功したことを確認した。静的検証・unittest・Batsの成功を、Linux側の検証とは別の実機結果として記録する。通常のcommit・pushからの新しいフックの起動と待ち時間は未確認。
 
 ## 結果の記録欄
 

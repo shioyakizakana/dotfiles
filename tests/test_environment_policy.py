@@ -153,7 +153,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         default["tools"],
                     )
 
-    def test_mise_holds_node_and_npm_tools_for_three_days_and_other_tools_for_one_day(self):
+    def test_mise_release_delays(self):
         for flags in ({}, {"prootUbuntu": True}, {"nativeUbuntu": True}):
             with self.subTest(flags=flags):
                 config = load_mise_config(flags)

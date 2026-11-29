@@ -23,11 +23,11 @@ BASH = shutil.which("bash")
 @unittest.skipUnless(CHEZMOI and BASH, "chezmoi・Bashが必要です")
 class ProtonPassRecoveryTests(unittest.TestCase):
     def setUp(self):
-        # Termuxでもプロジェクト用Unixソケットの107バイト制限に収める。
+        # シバンに使うPREFIXには空白を入れず、短いHOMEでソケット長と空白の両方を検証する。
         directory = tempfile.TemporaryDirectory(prefix="")
         self.addCleanup(directory.cleanup)
         self.base = Path(directory.name)
-        self.home = self.base / "home space"
+        self.home = self.base / "h s"
         self.bin = self.home / ".local/bin"
         self.bin.mkdir(parents=True)
         self.source = self.base / "source"
@@ -54,7 +54,8 @@ class ProtonPassRecoveryTests(unittest.TestCase):
         (self.bin / "python3").symlink_to(sys.executable)
         self.config = self.base / "config.json"
         self.config.write_text(json.dumps({"data": {
-            "protonPassProvider": "env", "termux": sys.platform == "android",
+            # LinuxでもTermux用シバンを実行し、テスト用PREFIXの不備を検出する。
+            "protonPassProvider": "env", "termux": True,
         }}))
         self.helper = self.render("private_executable_proton-pass-key-cache.py.tmpl",
                                   "proton-pass-key-cache.py")

@@ -7,6 +7,8 @@
 | コマンド | 内容 | 必須ツール |
 | --- | --- | --- |
 | `make check` | 静的検証と全テスト | 以下の全ツール |
+| `make check-commit` | ステージ済み差分の空白と対象ソースの静的検証 | Python 3.11以上、Git。変更対象に応じてBash・Zsh・ShellCheck・shfmt |
+| `make check-push` | Gitのpre-push入力に応じた差分確認または全テスト | Python 3.11以上、Git。全テスト時は`make test`のツール |
 | `make test` | unittestとBats | 下記2行のツール |
 | `make test-unit` | 依存確認とskip判定を含むunittest | Python 3.11以上、Bash、Zsh、chezmoi、Lua、make、mkdir、cat、chmod、dirname、Git、lefthook |
 | `make test-smoke` | ファイル配置のBatsテスト | Python 3.11以上、Bats、Bash、cat |
@@ -15,6 +17,8 @@
 通常のPOSIX基本コマンドも必要になる。検証中に依存を自動導入する処理はなく、不足時は失敗する。Pythonを変える場合は`make TEST_PYTHON=/path/to/python3 check`と指定する。設定適用用の`CHEZMOI_BIN`とは独立して、テストはPATH上のchezmoiを使う。
 
 個別テストの調査には従来の`python3 -B -m unittest discover -s tests -p test_対象.py -v`も使える。ただし、直接実行した場合は、Makeターゲットで行う必須依存確認とskip判定を省く。最終確認にはMakeの検証ターゲットを使う。
+
+`make check-commit`と`make check-push`はGit hook用。ステージ済みソースの対象と、文書限定の判定条件は[Git hooksの説明](git-hooks.md)を参照する。pre-pushは静的検証を重ねず、動作テストを担当する。通常の全体確認とCIでは引き続き`make check`を使う。hookを省略したコミットや別環境で作ったコミットの静的検証は、手動の`make lint`またはCIで確認する。
 
 ## skipと終了状態
 
@@ -27,6 +31,22 @@ test_environment_policy.pyは、本文を直接評価する検証に加え、.ch
 検証用の環境に実PAT・age秘密鍵・Proton Passのセッションは不要。既存テストはダミーと隔離HOMEを使う。Batsは配置確認だけを行い、実際のchezmoi適用、実認証、パッケージ操作、update_appsは検証から呼ばない。
 
 プロジェクト別PATの関連テストは`test_proton_pass_setup.py`、`test_proton_pass_key_cache.py`、`test_proton_pass_completion.py`、`test_proton_pass_recovery.py`。認証対象の分離、TTL・所有者判定、初期登録コマンド、Bash・Zsh補完をダミーで確認する。recoveryテストは偽age・偽CLIと実プロセス・Unixソケットで、更新・復旧・同時利用・期限後の停止を確認する。実機成功報告と未確認範囲は[Proton Pass手順書](../setup/proton-pass.md#現在の状態)を参照する。
+
+テストの準備では、確認対象と無関係な外部コマンド起動を減らしている。スナップショットのデータ保護を検証するfixtureは版情報を固定し、版取得・コマンド連携は正常系と専用の異常系で実行する。Bats更新の個別テストはBatsの処理を直接呼び、一括導入は別のテストで確認する。シェル設定は環境フラグだけに依存する展開本文を再利用し、可変のHOME・PATH・ファイルはテストごとに作る。認証の結合テストとBatsの配置確認は維持する。
+
+2026-11-29のLinux作業環境では、次の時間を計測した。変更前はcProfile付きの全件実行、変更後は対象テスト群の通常実行なので参考値とし、短縮率を厳密に比較するものではない。各群の検証項目と成功・skipの扱いは維持している。
+
+| 対象 | 件数 | 変更前 | 変更後 |
+| --- | --- | --- | --- |
+| スナップショット | 32件 | 約29.4秒 | 約13.6秒 |
+| シェル設定 | 26件 | 約20.4秒 | 約13.2秒 |
+| 環境別bootstrap | 16件 | 約34.9秒 | 約28.8秒 |
+
+文書限定の確認は、一時リポジトリの生成hookから実際のMake・判定処理まで通して約1.35秒で成功した。この計測では実pushは行っていない。Termux本体での時間と、新しい範囲選択を通常のpushから実行した結果は未確認。
+
+Termux本体でも、修正後の`make check`がすべて成功したと利用者から報告を受けた。復旧テストの修正と実機結果は[Termuxの検証記録](termux-checklist.md#フック見直し後のtermux検証2026-11-29)を参照する。
+
+28ファイル・423件を対象にした命名・重複の調査結果は、[単体テストの見直し記録](../reviews/test-suite-audit.md)を参照する。認証やデータ保護の検証を維持し、冗長な名前とYaziの説明文に依存する期待値を整理した。Batsの配置確認は、統合候補として記録し、今回は維持した。
 
 ## 静的検証の対象と例外
 

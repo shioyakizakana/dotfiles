@@ -7,10 +7,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 from chezmoi_template import render_template
 from mise_config import load_mise_config
+import push_scope
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +21,8 @@ OPTIONAL_SKIPS = {
     "test_yazi_config.YaziConfigTests.test_yazi_loads_keymap_in_isolated_terminal",
 }
 BASH_FILES = (
+    ".lefthook/pre-commit/check.sh",
+    ".lefthook/pre-push/check.sh",
     "bootstrap/bootstrap-tools.sh",
     "bootstrap/install-termux-nimlsp.sh",
     "bootstrap/setup-proton-pass.sh",
@@ -74,9 +78,82 @@ def run_smoke():
     return 0
 
 
-def run_lint():
-    import tomllib
+def run_push():
+    require_tools(("git",))
+    try:
+        text = "" if sys.stdin.isatty() else sys.stdin.read()
+        ranges = push_scope.document_ranges(text, ROOT)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        ranges = None
+    if ranges is None:
+        print("文書限定と確認できないため、全テストを実行します", flush=True)
+        run_command(["make", "test"])
+    else:
+        print("送信コミットは通常のMarkdown文書のみです。差分の空白を確認します", flush=True)
+        for base, tip in ranges:
+            try:
+                push_scope.git(ROOT, "diff", "--check", "--no-ext-diff", "--no-textconv", base, tip, "--")
+            except subprocess.CalledProcessError as error:
+                print(error.stdout.decode(errors="replace"), end="", flush=True)
+                raise
+    return 0
 
+
+def lint_bash(name, path):
+    require_tools(("shellcheck",))
+    arguments = ["shellcheck"]
+    if name == "bootstrap/setup-proton-pass.sh":
+        # ログ関数が受け取る固定の書式をprintfへ渡す仕様のため、このファイルだけ除外する。
+        arguments.append("--exclude=SC2059")
+    run_command([*arguments, str(path)])
+    if name != "home/dot_local/bin/executable_update-agent-skills":
+        # 既存の整形差分は別途扱い、実行される処理は変更しない。
+        require_tools(("shfmt",))
+        run_command(["shfmt", "-i", "2", "-d", str(path)])
+
+
+def run_commit():
+    require_tools(("git",))
+    git = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false"]
+    run_command([*git, "diff", "--cached", "--check", "--no-ext-diff", "--no-textconv"])
+    names = subprocess.run(
+        [*git, "diff", "--cached", "--name-only", "--no-renames", "--no-ext-diff",
+         "--no-textconv", "--diff-filter=ACM", "-z", "--"],
+        cwd=ROOT, capture_output=True, check=True, timeout=15,
+    ).stdout.split(b"\0")
+    with tempfile.TemporaryDirectory(prefix="staged lint ") as directory:
+        for raw_name in names:
+            name = raw_name.decode("utf-8", errors="surrogateescape")
+            path = Path(name)
+            bash = name in (*BASH_FILES, "home/dot_bashrc", "home/dot_bash_aliases")
+            zsh = (path.is_relative_to("home/dot_zsh") and path.suffix == ".zsh"
+                   or name == "home/dot_zsh/completions/_proton-pass")
+            python = path.suffix == ".py" and path.parts[0] in ("tests", "home")
+            toml = path.parent == Path("home/dot_config/yazi") and path.suffix == ".toml"
+            if not (bash or zsh or python or toml):
+                continue
+            # GIT_INDEX_FILEを継承し、部分stageやgit commit -aの対象をそのまま読む。
+            content = subprocess.run(
+                [*git, "show", "--no-ext-diff", "--no-textconv", f":{name}"],
+                cwd=ROOT, capture_output=True, check=True, timeout=15,
+            ).stdout
+            print(f"ステージ済みファイル: {name}", flush=True)
+            if python:
+                ast.parse(content, filename=name)
+            elif toml:
+                tomllib.loads(content.decode("utf-8"))
+            else:
+                temporary = Path(directory) / path.name
+                temporary.write_bytes(content)
+                shell = "bash" if bash else "zsh"
+                require_tools((shell,))
+                run_command([shell, "-n" if bash else "-dfn", str(temporary)])
+                if bash and name in BASH_FILES:
+                    lint_bash(name, temporary)
+    return 0
+
+
+def run_lint():
     require_tools(("bash", "zsh", "chezmoi", "shellcheck", "shfmt", "git", "lefthook"))
     run_command([sys.executable, "-B", "tests/check_instruction_budget.py", "--global-source"])
     run_command(["lefthook", "validate"])
@@ -86,14 +163,7 @@ def run_lint():
         run_command(["zsh", "-dfn", str(path.relative_to(ROOT))])
     run_command(["zsh", "-dfn", "home/dot_zsh/completions/_proton-pass"])
     for name in BASH_FILES:
-        arguments = ["shellcheck"]
-        if name == "bootstrap/setup-proton-pass.sh":
-            # ログ関数が受け取る固定の書式をprintfへ渡す仕様のため、このファイルだけ除外する。
-            arguments.append("--exclude=SC2059")
-        run_command([*arguments, name])
-        if name != "home/dot_local/bin/executable_update-agent-skills":
-            # 既存の整形差分は別途扱い、実行される処理は変更しない。
-            run_command(["shfmt", "-i", "2", "-d", name])
+        lint_bash(name, name)
     with tempfile.TemporaryDirectory(prefix="shell lint ") as directory:
         for proot in (False, True):
             base = Path(directory) / str(proot)
@@ -119,14 +189,15 @@ def run_lint():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("unit", "smoke", "lint"))
+    parser.add_argument("mode", choices=("unit", "smoke", "lint", "commit", "push"))
     arguments = parser.parse_args(argv)
     if sys.version_info < (3, 11):
         print("Python 3.11以上が必要です", file=sys.stderr)
         return 1
     try:
-        return {"unit": run_unit, "smoke": run_smoke, "lint": run_lint}[arguments.mode]()
-    except (RuntimeError, OSError, subprocess.CalledProcessError, ValueError, SyntaxError) as error:
+        return {"unit": run_unit, "smoke": run_smoke, "lint": run_lint,
+                "commit": run_commit, "push": run_push}[arguments.mode]()
+    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, SyntaxError) as error:
         print(f"検証失敗: {error}", file=sys.stderr)
         return 1
 

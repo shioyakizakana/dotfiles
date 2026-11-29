@@ -5,10 +5,14 @@ lefthook: lefthook
 
 pre-commit:
   jobs:
-    - name: staged-whitespace
-      run: git diff --cached --check
+    - name: staged-check
+      script: check.sh
+      runner: bash
 
 pre-push:
   jobs:
     - name: dotfiles-check
-      run: make check
+      # command形式の候補ファイルによる省略を避け、送信範囲の判定を必ず実行する。
+      script: check.sh
+      runner: bash
+      use_stdin: true
