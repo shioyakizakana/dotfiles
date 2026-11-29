@@ -1,0 +1,235 @@
+#!{{ if get . "termux" }}{{ $prefix := env "PREFIX" }}{{ if not (hasPrefix "/" $prefix) }}{{ fail "TermuxのPREFIXには絶対パスが必要です" }}{{ end }}{{ joinPath $prefix "bin/env" }}{{ else }}/usr/bin/env{{ end }} python3
+"""公式タグのTideFTPをTermux用にビルドし、旧版を退避して配置する。"""
+
+import argparse
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+
+VERSION = "v0.4.5"
+COMMIT = "2ef198bce772387c2dc83008f735b790427da794"
+URL = f"https://codeload.github.com/allisonhere/TideFTP/zip/{COMMIT}"
+# v0.4.5のコミットを指定した公式ZIPを取得して計算したSHA256。
+SOURCE_SHA256 = "18d4f33b1baebb5bc98e13c3c17651ee485d5d6cc1073d619d670217cd700836"
+API_URL = "https://api.github.com/repos/allisonhere/TideFTP"
+TERMUX_PREFIX = Path({{ env "PREFIX" | toJson }})
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_regular(path):
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError(f"通常ファイルではないため変更しません: {path}")
+
+
+def binary_version(path):
+    result = subprocess.run([str(path), "--version"], check=True,
+                            capture_output=True, text=True, timeout=15)
+    match = re.fullmatch(r"tideftp (dev|v?\d+\.\d+\.\d+)", result.stdout.strip())
+    if not match:
+        raise ValueError("TideFTPの版を判定できないため、既存ファイルを変更しません")
+    return match[1]
+
+
+def release_number(version):
+    return tuple(int(part) for part in version.removeprefix("v").split("."))
+
+
+def build_environment(prefix):
+    go = prefix / "bin/go"
+    clang = prefix / "bin/clang"
+    for path in (go, clang):
+        if not os.access(path, os.X_OK):
+            raise ValueError(f"Termuxのgolangとclangが必要です: {path}")
+    environment = dict(os.environ)
+    environment.update(GOROOT=str(prefix / "lib/go"), GOTOOLCHAIN="local",
+                       GOENV="off", GOWORK="off", GOFLAGS="",
+                       PATH=str(prefix / "bin") + os.pathsep + os.environ.get("PATH", os.defpath))
+    for name in ("PROTON_PASS_PERSONAL_ACCESS_TOKEN", "PROTON_PASS_ENCRYPTION_KEY"):
+        environment.pop(name, None)
+    result = subprocess.run([str(go), "env", "GOHOSTOS", "GOHOSTARCH"], env=environment,
+                            check=True, capture_output=True, text=True, timeout=15)
+    host = result.stdout.splitlines()
+    if len(host) != 2 or host[0] != "android":
+        raise ValueError("Termux版Goが必要です。UbuntuやLinux版Goではビルドしません")
+    environment.update(GOOS="android", GOARCH=host[1], CGO_ENABLED="1", CC=str(clang))
+    return go, environment
+
+
+def backup_binary(binary, backup, expected_sha256):
+    check_regular(backup)
+    try:
+        stream = backup.open("xb")
+    except FileExistsError:
+        pass
+    else:
+        try:
+            with stream as target, binary.open("rb") as source:
+                shutil.copyfileobj(source, target)
+            shutil.copystat(binary, backup)
+        except BaseException:
+            backup.unlink(missing_ok=True)
+            raise
+    if sha256(backup) != expected_sha256:
+        raise ValueError(f"既存バックアップのSHA256が一致しません: {backup}")
+
+
+def github_json(path):
+    request = urllib.request.Request(API_URL + path, headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "dotfiles-tideftp-updater",
+    })
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def latest_release():
+    releases = github_json("/releases?per_page=100")
+    if not isinstance(releases, list):
+        raise ValueError("TideFTPのリリース一覧を判定できません")
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    eligible = []
+    for release in releases:
+        if not isinstance(release, dict):
+            raise ValueError("TideFTPのリリース情報が不正です")
+        version = release.get("tag_name", "")
+        if (release.get("draft") is not False or release.get("prerelease") is not False
+                or not isinstance(version, str) or not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", version)):
+            continue
+        published_at = release.get("published_at")
+        if not isinstance(published_at, str):
+            raise ValueError("TideFTPのリリース公開日時を判定できません")
+        published = datetime.strptime(published_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        if published <= cutoff:
+            eligible.append(version)
+    return max(eligible, key=release_number) if eligible else None
+
+
+def release_commit(version):
+    reference = github_json("/git/ref/tags/" + version)
+    for _ in range(5):
+        obj = reference.get("object") if isinstance(reference, dict) else None
+        commit = obj.get("sha") if isinstance(obj, dict) else None
+        if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise ValueError("TideFTPの公開タグのコミットを判定できません")
+        if obj.get("type") == "commit":
+            return commit
+        if obj.get("type") != "tag":
+            break
+        reference = github_json("/git/tags/" + commit)
+    raise ValueError("TideFTPの公開タグからコミットを解決できません")
+
+
+def checkout_source(work, prefix, commit, environment):
+    git = prefix / "bin/git"
+    if not os.access(git, os.X_OK):
+        raise ValueError(f"Termuxのgitが必要です: {git}")
+    git_environment = {name: value for name, value in environment.items() if not name.startswith("GIT_")}
+    git_environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
+    command = [str(git), "-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false"]
+    source = work / "source"
+    subprocess.run(command + ["-c", "init.templateDir=", "init", "--quiet", str(source)],
+                   env=git_environment, check=True, timeout=30)
+    command += ["-C", str(source)]
+    subprocess.run(command + ["fetch", "--quiet", "--depth=1", "https://github.com/allisonhere/TideFTP.git", commit],
+                   env=git_environment, check=True, timeout=180)
+    result = subprocess.run(command + ["rev-parse", "FETCH_HEAD"], env=git_environment,
+                            check=True, capture_output=True, text=True, timeout=15)
+    if result.stdout.strip() != commit:
+        raise ValueError("取得したTideFTPのコミットが公開タグと一致しません")
+    subprocess.run(command + ["checkout", "--quiet", "--detach", commit],
+                   env=git_environment, check=True, timeout=30)
+    return source
+
+
+def download_source(work):
+    archive = work / "source.zip"
+    with urllib.request.urlopen(URL, timeout=60) as source, archive.open("wb") as target:
+        shutil.copyfileobj(source, target)
+    if sha256(archive) != SOURCE_SHA256:
+        raise ValueError("TideFTPのソースZIPのSHA256が一致しません")
+    source_name = f"TideFTP-{COMMIT}"
+    with zipfile.ZipFile(archive) as contents:
+        for member in contents.infolist():
+            path = PurePosixPath(member.filename)
+            if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != source_name:
+                raise ValueError("ソースZIPに想定外のパスが含まれています")
+        contents.extractall(work)
+    return work / source_name
+
+
+def install_tideftp(directory, prefix, *, update=False):
+    if directory.is_symlink():
+        raise ValueError(f"リンク先を変更しないため停止します: {directory}")
+    binary = directory / "tideftp"
+    check_regular(binary)
+    previous_sha256 = sha256(binary) if binary.exists() else None
+    installed = binary_version(binary) if binary.exists() else None
+    version = VERSION
+    if update:
+        if installed is None:
+            raise ValueError("TideFTPが未導入です。先にchezmoi applyを実行してください")
+        version = latest_release()
+        if version is None:
+            print("==> 公開から24時間以上経過したTideFTPの正式リリースがありません", flush=True)
+            return
+    if installed and installed != "dev" and release_number(installed) >= release_number(version):
+        print(f"==> TideFTP {installed}は導入済みです", flush=True)
+        return
+    commit = release_commit(version) if update else COMMIT
+    go, environment = build_environment(prefix)
+    directory.mkdir(parents=True, exist_ok=True)
+    # 配置先と同じファイルシステムでビルド・起動確認を終えてから差し替える。
+    with tempfile.TemporaryDirectory(prefix=".tideftp-", dir=directory) as temporary:
+        work = Path(temporary)
+        print(f"==> TideFTP {version}の公式ソースを取得します", flush=True)
+        source = checkout_source(work, prefix, commit, environment) if update else download_source(work)
+        staged = work / "tideftp"
+        print(f"==> Termux用TideFTP {version}をビルドします", flush=True)
+        subprocess.run(
+            [str(go), "build", "-p=2", "-mod=readonly", "-trimpath", "-buildvcs=false",
+             f"-ldflags=-s -w -X main.version={version}", "-o", str(staged), "./cmd/tideftp"],
+            cwd=source, env=environment, check=True, timeout=900,
+        )
+        check_regular(staged)
+        staged.chmod(0o755)
+        if binary_version(staged) != version:
+            raise ValueError("ビルドしたTideFTPのバージョンが一致しません")
+        check_regular(binary)
+        current_sha256 = sha256(binary) if binary.exists() else None
+        if current_sha256 != previous_sha256:
+            raise ValueError("ビルド中に配置先が変更されたため、差し替えません")
+        if previous_sha256 is not None:
+            backup = directory / f"tideftp.bak.{previous_sha256}"
+            backup_binary(binary, backup, previous_sha256)
+            print(f"==> 既存TideFTPの退避先: {backup}", flush=True)
+        staged.replace(binary)
+    print(f"==> TideFTP {version}を配置しました: {binary}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--update", action="store_true", help="公開から24時間経過した最新の正式版へ更新する")
+    arguments = parser.parse_args()
+    try:
+        install_tideftp(Path.home() / ".local/bin", TERMUX_PREFIX, update=arguments.update)
+    except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
+        print(f"ERROR: Termux版TideFTPの導入に失敗しました: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

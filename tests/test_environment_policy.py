@@ -33,6 +33,12 @@ class EnvironmentPolicyTests(unittest.TestCase):
                 "#!/usr/bin/env bash\nexit 99\n"
             )
         (scripts / "run_after_install-termux-font.py.tmpl").write_text("raise SystemExit(99)\n")
+        (scripts / "run_after_install-termux-tideftp.py.tmpl").write_text("raise SystemExit(99)\n")
+        tideftp = self.source / "dot_local/bin/executable_tideftp-termux.tmpl"
+        tideftp.parent.mkdir(parents=True)
+        tideftp.write_text("raise SystemExit(99)\n")
+        tideftp.with_name("executable_install-termux-tideftp.tmpl").write_text("raise SystemExit(99)\n")
+        tideftp.with_name("executable_tideftp").write_text("fixture binary; must not execute\n")
         mise = self.source / "dot_config/mise/config.toml.tmpl"
         mise.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_config/mise/config.toml.tmpl", mise)
@@ -105,7 +111,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
                 self.assertEqual(self.installer_names(entries), set())
                 self.assertNotIn("dot_config/mise/config.toml.tmpl", entries)
 
-    def test_termux_font_is_only_managed_for_termux_flag(self):
+    def test_termux_helpers_are_only_managed_for_termux_flag(self):
         for flags in ({"termux": True}, {"termux": True, "nativeUbuntu": True},
                       {"prootUbuntu": True}, {"qemuUbuntu": True},
                       {"nativeUbuntu": True}, {"wslUbuntu": True}, {}):
@@ -116,21 +122,42 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         ".chezmoiscripts/run_after_install-termux-font.py.tmpl" in entries,
                         flags.get("termux", False),
                     )
+                    self.assertEqual(
+                        ".chezmoiscripts/run_after_install-termux-tideftp.py.tmpl" in entries,
+                        flags.get("termux", False),
+                    )
+                    self.assertEqual(
+                        "dot_local/bin/executable_tideftp-termux.tmpl" in entries,
+                        flags.get("termux", False),
+                    )
+                    self.assertEqual(
+                        "dot_local/bin/executable_install-termux-tideftp.tmpl" in entries,
+                        flags.get("termux", False),
+                    )
+                    self.assertNotIn("dot_local/bin/executable_tideftp", entries)
 
-    def test_termux_font_shebang_uses_prefix_env(self):
-        template = (ROOT / "home/.chezmoiscripts/run_after_install-termux-font.py.tmpl").read_text()
-        for os_name in ("linux", "android"):
-            with self.subTest(os_name=os_name):
-                result = self.run_chezmoi(["execute-template"], {"termux": True}, os_name, template)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.splitlines()[0], f"#!{self.prefix}/bin/env python3")
-                compile(result.stdout, "termux-font.py", "exec")
-        for prefix in ("", "relative/path"):
-            with self.subTest(prefix=prefix):
-                self.environment["PREFIX"] = prefix
-                result = self.run_chezmoi(["execute-template"], {"termux": True}, "android", template)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("PREFIXには絶対パス", result.stderr)
+    def test_termux_python_shebang_uses_prefix_env(self):
+        for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
+                     "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
+                     "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
+                     "home/dot_local/bin/executable_tideftp-termux.tmpl"):
+            template = (ROOT / name).read_text()
+            for os_name in ("linux", "android"):
+                with self.subTest(name=name, os_name=os_name):
+                    result = self.run_chezmoi(["execute-template"], {"termux": True}, os_name, template)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.splitlines()[0], f"#!{self.prefix}/bin/env python3")
+                    compile(result.stdout, name, "exec")
+            for prefix in ("", "relative/path"):
+                with self.subTest(name=name, prefix=prefix):
+                    original = self.environment["PREFIX"]
+                    self.environment["PREFIX"] = prefix
+                    try:
+                        result = self.run_chezmoi(["execute-template"], {"termux": True}, "android", template)
+                    finally:
+                        self.environment["PREFIX"] = original
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("PREFIXには絶対パス", result.stderr)
 
     def test_mise_npm_settings_are_only_added_for_proot(self):
         default = load_mise_config()
@@ -152,6 +179,23 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         {name: config["tools"][name] for name in default["tools"]},
                         default["tools"],
                     )
+
+    def test_tideftp_uses_linux_releases_only_in_ubuntu_environments(self):
+        for flags in ({"nativeUbuntu": True}, {"wslUbuntu": True}, {"qemuUbuntu": True},
+                      {"prootUbuntu": True}, {"termux": True},
+                      {"termux": True, "prootUbuntu": True}, {}):
+            with self.subTest(flags=flags):
+                tools = load_mise_config(flags)["tools"]
+                enabled = bool(flags) and not flags.get("termux", False)
+                self.assertEqual("github:allisonhere/TideFTP" in tools, enabled)
+                if enabled:
+                    self.assertEqual(tools["github:allisonhere/TideFTP"], {
+                        "version": "latest", "rename_exe": "tideftp", "os": ["linux"],
+                        "platforms": {
+                            "linux-arm64": {"asset_pattern": "tideftp-linux-aarch64.tar.gz"},
+                            "linux-x64": {"asset_pattern": "tideftp-linux-x86_64.tar.gz"},
+                        },
+                    })
 
     def test_mise_release_delays(self):
         for flags in ({}, {"prootUbuntu": True}, {"nativeUbuntu": True}):

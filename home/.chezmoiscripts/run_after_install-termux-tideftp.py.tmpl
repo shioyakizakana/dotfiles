@@ -1,0 +1,8 @@
+#!{{ if get . "termux" }}{{ $prefix := env "PREFIX" }}{{ if not (hasPrefix "/" $prefix) }}{{ fail "TermuxのPREFIXには絶対パスが必要です" }}{{ end }}{{ joinPath $prefix "bin/env" }}{{ else }}/usr/bin/env{{ end }} python3
+"""Termux版TideFTPの導入処理を呼び出す。"""
+
+import os
+from pathlib import Path
+
+installer = str(Path.home() / ".local/bin/install-termux-tideftp")
+os.execv(installer, [installer])

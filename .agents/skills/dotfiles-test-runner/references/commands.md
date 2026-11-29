@@ -14,6 +14,8 @@
 | Zshプラグイン・Yazi初期化・textlintの任意依存 | `tests/test_optional_dependencies.py` |
 | YaziのTOML互換性・キー定義・公開依存manifestの固定と対応 | `tests/test_yazi_config.py` |
 | 基礎ツールbootstrap | `tests/test_bootstrap_tools.py` |
+| Termux用TideFTPの手動起動・キーリングへの受け渡し・停止 | `tests/test_tideftp_termux.py`、配置は`tests/test_environment_policy.py` |
+| Termux版TideFTPの公式ソース検証・公開版選択・Goビルド・旧版退避 | `tests/test_install_termux_tideftp.py`、環境別の対象は`tests/test_environment_policy.py` |
 | bootstrapのTermux・Ubuntu判定、pkg導入、リモート起動形式 | `tests/test_bootstrap_platforms.py` |
 | 検証コマンドの依存不足・skip・失敗判定 | `tests/test_quality_gate.py` |
 | lefthook定義・stage差分・失敗伝播・生成hook | `tests/test_git_hooks.py` |
@@ -25,7 +27,7 @@
 | PAT継承・鍵キャッシュ | `tests/test_proton_pass_key_cache.py` |
 | PAT更新・復旧・同時利用・実プロセスでのキャッシュ期限 | `tests/test_proton_pass_recovery.py` |
 | プロジェクト初期登録の専用コマンド・Bash/Zshの補完候補と認証を実行しない動作 | `tests/test_proton_pass_completion.py` |
-| 明示的なAPT更新・mise更新の対象・失敗集計 | `tests/test_update_apps.py` |
+| 明示的なAPT・mise・TideFTP更新の対象・失敗集計 | `tests/test_update_apps.py` |
 | NeovimのLSP導入定義・Masonなしの登録と旧フラグ互換・Nim探索・ハイライト・Vue連携・Go整形 | `tests/test_neovim_lsp.py` |
 | basedpyrightとRuffの担当・Pythonパス変更・import整理・保存時の処理順序 | `tests/test_python_lsp.py` |
 | Deno・Nodeのルート分岐・バッファごとのWeb整形・Biome起動パス | `tests/test_web_lsp.py` |

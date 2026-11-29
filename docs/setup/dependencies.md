@@ -51,6 +51,7 @@ miseの追加CLIは既存の`latest`指定と更新保留方針に従う。Termu
 | sd・dust・xh・doggo・hyperfine・navi・moor・glow | mise | mise | bootstrapのpkg導入 |
 | jnv・worktrunk・agent-deck・git-spice・ov | mise | mise | 自動導入しない |
 | btop・duf・procs・trippy・Playwright CLI | mise | 導入対象外 | 導入対象外 |
+| TideFTP | 公式Linux配布物をmiseで導入 | 公式Linux配布物をmiseで導入 | 正式タグからネイティブビルド。[専用手順](tideftp-termux.md)を参照 |
 | tldrクライアント | tlrcをmiseで導入 | tlrcをmiseで導入 | 既存のtealdeerをpkgで維持 |
 
 制約のある5ツールは`termux`・`prootUbuntu`が有効な場合に除外し、ネイティブ・WSL・QEMUのUbuntuフラグがある場合だけmiseの一覧へ含める。未指定・混在フラグでも、この除外を優先する。Windows専用のpsmuxは今回追加していない。

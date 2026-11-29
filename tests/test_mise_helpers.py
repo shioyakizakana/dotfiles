@@ -81,7 +81,7 @@ esac
         mise.chmod(0o755)
         self.mise_fixture = self.base / "mise-fixture"
         self.mise_fixture.write_text(mise.read_text())
-        for name in ("codex", "oxlint", "tsc"):
+        for name in ("codex", "oxlint", "tsc", "tideftp"):
             command = self.bin / name
             command.write_text(
                 f'#!{BASH}\n'
@@ -292,18 +292,18 @@ esac
         self.assertIn("nimble install -y nimlsp", trace)
         self.assertLess(trace.index(rocks[0]), trace.index("nimble install -y nimlsp"))
 
-    def test_bulk_installation_checks_npm_tools_before_supplementary_tools(self):
+    def test_tool_startup_before_supplementary_installation(self):
         result = self.run_main()
         self.assertEqual(result.returncode, 0, result.stderr)
         trace = self.trace.read_text().splitlines()
-        checks = [f"{tool} --version" for tool in ("codex", "oxlint", "tsc")]
+        checks = [f"{tool} --version" for tool in ("codex", "oxlint", "tsc", "tideftp")]
         self.assertEqual([line for line in trace if line in checks], checks)
         for line in checks:
             self.assertLess(trace.index(line), trace.index("rustup component list --installed"))
             self.assertGreater(trace.index(line), trace.index(f"mise --cd {self.base} install"))
 
-    def test_npm_tool_failure_stops_before_supplementary_work_even_with_output(self):
-        for tool in ("codex", "oxlint", "tsc"):
+    def test_tool_failure_stops_supplementary_installation(self):
+        for tool in ("codex", "oxlint", "tsc", "tideftp"):
             with self.subTest(tool=tool):
                 self.trace.write_text("")
                 result = self.run_main(FAIL_TOOL=tool)

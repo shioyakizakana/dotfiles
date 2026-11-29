@@ -26,7 +26,7 @@ confirm_install() {
 # rustupコンポーネントの導入
 install_rustup_component() {
   local component="$1"
-  local installed name details
+  local installed name _
 
   if ! command -v rustup >/dev/null 2>&1; then
     log "rustupが見つかりません。"
@@ -39,7 +39,7 @@ install_rustup_component() {
   fi
 
   # 一覧取得後に比較し、パイプの途中終了を未導入と取り違えない。
-  while read -r name details; do
+  while read -r name _; do
     if [[ "$name" == "$component" || "$name" == "$component"-* ]]; then
       log "${component} はインストール済みです。"
       return 0
@@ -55,7 +55,7 @@ install_rustup_component() {
 install_luarock() {
   local package="$1"
   local lua_version="${2:-5.1}"
-  local installed name details
+  local installed name _
 
   if ! command -v luarocks >/dev/null 2>&1; then
     log "luarocksが見つかりません。Lua 5.1向けの準備手順はdocs/setup/dependencies.mdを参照してください。"
@@ -67,7 +67,7 @@ install_luarock() {
     return 1
   fi
 
-  while read -r name details; do
+  while read -r name _; do
     if [[ "$name" == "$package" ]]; then
       log "${package} はインストール済みです。"
       return 0
@@ -108,13 +108,13 @@ check_nimlsp_version() {
 }
 
 install_nimlsp() {
-  local installed name details
+  local installed name _
   command -v nimble >/dev/null 2>&1 || {
     log "nimbleが見つかりません。" >&2
     return 1
   }
   installed="$(nimble list --installed)" || return "$?"
-  while read -r name details; do
+  while read -r name _; do
     if [[ "$name" == nimlsp ]]; then
       check_nimlsp_version
       return "$?"
@@ -160,7 +160,7 @@ $remaining" >&2
     fi
   fi
 
-  for tool in codex oxlint tsc; do
+  for tool in codex oxlint tsc tideftp; do
     log "起動確認: $tool --version"
     MISE_AUTO_INSTALL=0 mise --cd "$HOME" exec -- "$tool" --version || return "$?"
   done

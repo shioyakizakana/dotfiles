@@ -13,10 +13,14 @@ AGENTS.md
 .local/bin/chezmoi
 .local/bin/mise
 .local/bin/pass-cli
+.local/bin/tideftp
 
 {{ if not (get . "termux") }}
-# 表示を担当するTermux本体だけにフォントを適用する。
+# Termux本体専用のフォント・TideFTP導入・手動起動コマンド。
 .chezmoiscripts/install-termux-font.py
+.chezmoiscripts/install-termux-tideftp.py
+.local/bin/tideftp-termux
+.local/bin/install-termux-tideftp
 {{ end }}
 
 {{ $ubuntuFlags := or (get . "nativeUbuntu") (get . "wslUbuntu") (get . "qemuUbuntu") (get . "prootUbuntu") }}

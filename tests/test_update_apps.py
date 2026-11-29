@@ -1,4 +1,4 @@
-"""明示的なAPT・mise更新を、実際の更新なしで検証する。"""
+"""明示的なAPT・mise・TideFTP更新を、実際の更新なしで検証する。"""
 
 from pathlib import Path
 import shutil
@@ -60,7 +60,7 @@ esac
             "HOME": str(self.base), "PATH": str(self.bin),
             "TRACE": str(self.trace), "TEST_UID": "1000",
         }
-        for name in ("codex", "oxlint", "tsc"):
+        for name in ("codex", "oxlint", "tsc", "tideftp"):
             executable = self.bin / name
             executable.write_text(
                 f'#!{BASH}\n'
@@ -73,7 +73,7 @@ esac
 
     def run_command(self, *arguments, proot=False, termux=False, **environment):
         script = self.base / "update_apps"
-        script.write_text(render_template(SOURCE, {"prootUbuntu": proot, "termux": termux}))
+        script.write_text(render_template(SOURCE, {"nativeUbuntu": not proot and not termux, "prootUbuntu": proot, "termux": termux}))
         return subprocess.run(
             [BASH, str(script), *arguments], capture_output=True, text=True,
             env={**self.environment, **environment}, cwd=self.project, timeout=10,
@@ -94,7 +94,7 @@ esac
         result = self.run_command("mise")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text().splitlines(),
-                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc"))
+                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp"))
 
     def test_proot_uses_existing_local_mise_with_termux_mise_first_on_path(self):
         local_mise = self.base / ".local/bin/mise"
@@ -106,7 +106,7 @@ esac
         result = self.run_command("mise", proot=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text().splitlines(),
-                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc"))
+                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp"))
 
     def test_proot_without_executable_local_mise_fails_without_termux_fallback(self):
         local_mise = self.base / ".local/bin/mise"
@@ -140,10 +140,10 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("node 24.0.0 24.1.0", result.stdout)
         self.assertEqual(self.trace.read_text().splitlines(),
-                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc"))
+                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp"))
 
     def test_version_failure_after_upgrade_keeps_other_targets_and_final_failure(self):
-        tools = ("codex", "oxlint", "tsc")
+        tools = ("codex", "oxlint", "tsc", "tideftp")
         for index, tool in enumerate(tools):
             with self.subTest(tool=tool):
                 self.trace.write_text("")
@@ -197,6 +197,63 @@ esac
         result = self.run_command("mise")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text(), "")
+
+    def test_tideftp_update_selects_only_its_mise_tool(self):
+        for proot in (False, True):
+            with self.subTest(proot=proot):
+                self.trace.write_text("")
+                if proot:
+                    local_mise = self.base / ".local/bin/mise"
+                    local_mise.parent.mkdir(parents=True)
+                    shutil.copyfile(self.bin / "mise", local_mise)
+                    local_mise.chmod(0o755)
+                    (self.bin / "mise").write_text(f'#!{BASH}\nexit 91\n')
+                result = self.run_command("tideftp", proot=proot)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.trace.read_text().splitlines(),
+                                 self.mise_calls("outdated github:allisonhere/TideFTP",
+                                                 "upgrade github:allisonhere/TideFTP")
+                                 + self.version_calls("tideftp"))
+
+    def test_tideftp_failure_stops_its_remaining_steps(self):
+        steps = self.mise_calls("outdated github:allisonhere/TideFTP", "upgrade github:allisonhere/TideFTP")
+        for environment, expected in (({"OUTDATED_EXIT": "17"}, steps[:2]),
+                                      ({"UPGRADE_EXIT": "17"}, steps),
+                                      ({"FAIL_TOOL": "tideftp"}, steps + self.version_calls("tideftp"))):
+            with self.subTest(environment=environment):
+                self.trace.write_text("")
+                result = self.run_command("tideftp", **environment)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("FAILED: tideftp", result.stdout)
+                self.assertEqual(self.trace.read_text().splitlines(), expected)
+
+    def test_termux_tideftp_update_uses_shared_installer_and_all_runs_it_once(self):
+        helper = self.base / ".local/bin/install-termux-tideftp"
+        helper.parent.mkdir(parents=True)
+        helper.write_text(f'#!{BASH}\nprintf "tideftp-installer %s\\n" "$*" >> "$TRACE"\n'
+                          '[[ "$*" == --update ]] || exit 99\nexit "${TIDEFTP_EXIT:-0}"\n')
+        helper.chmod(0o755)
+        for target in ("tideftp", "all"):
+            with self.subTest(target=target):
+                self.trace.write_text("")
+                result = self.run_command(target, termux=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                trace = self.trace.read_text().splitlines()
+                self.assertEqual(trace.count("tideftp-installer --update"), 1)
+                self.assertNotIn("tideftp --version", trace)
+        self.trace.write_text("")
+        result = self.run_command("tideftp", "apt", termux=True, TIDEFTP_EXIT="17")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("FAILED: tideftp", result.stdout)
+        self.assertIn("SUCCESS: apt", result.stdout)
+
+    def test_tideftp_missing_installation_fails_without_fallback(self):
+        (self.bin / "mise").unlink()
+        for flags in ({}, {"proot": True}, {"termux": True}, {"proot": True, "termux": True}):
+            with self.subTest(flags=flags):
+                result = self.run_command("tideftp", **flags)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(self.trace.read_text(), "")
 
     def test_root_can_explicitly_update_without_sudo(self):
         (self.bin / "sudo").unlink()

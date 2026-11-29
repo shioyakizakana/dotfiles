@@ -258,8 +258,8 @@ set-option -g @plugin "tmux-plugins/tmux-resurrect"
 # セッション保存・復帰の自動化
 set-option -g @plugin "tmux-plugins/tmux-continuum"
 
-# resurrect-saveのデフォルトであるprefix+C-sを解除(誤爆防止)
-unbind-key -T prefix C-s
+# prefixを2回押すとCtrl+sをアプリへ送信
+bind-key -T prefix C-s send-prefix
 # prefix+Alt+sに変更 
 set-option -g @resurrect-save "M-s"
 

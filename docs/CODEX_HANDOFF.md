@@ -31,7 +31,8 @@ Proton Passの更新・復旧・同時利用・キャッシュ期限の検証追
 | 対象 | 確定済みの仕様と参照先 |
 | --- | --- |
 | 構築と環境制御 | 展開ソースは `home/`。Termuxは専用bootstrapとpkg、Ubuntu系はAPT・miseを使い、prootではHomebrewを除外する。[README](../README.md)・[環境別制御](testing/environment-matrix.md) |
-| miseと日常更新 | prootでは既存の `~/.local/bin/mise` を優先し、npmのpackage managerとshell-outを条件付きで設定する。導入・更新後にCodex・Oxlint・TypeScriptの起動を確認する。Nodeはlatestとし、npm関連20ツールを3日、その他を24時間保留する。[版管理方針](setup/tool-version-policy.md) |
+| miseと日常更新 | prootでは既存の `~/.local/bin/mise` を優先し、npmのpackage managerとshell-outを条件付きで設定する。Ubuntu系では導入・更新後にCodex・Oxlint・TypeScript・TideFTPの起動を確認する。Nodeはlatestとし、npm関連20ツールを3日、その他を24時間保留する。[版管理方針](setup/tool-version-policy.md) |
+| TideFTP | Ubuntu系4環境はmise、Termuxは正式タグからのビルドで導入する。個別更新は`upd tideftp`。Termux本体の正式版`v0.4.5`導入は利用者が確認済み。[導入・更新手順と検証範囲](setup/tideftp.md) |
 | Proton Pass | `--profile NAME` で明示選択し、指定なしはグローバル利用。プロジェクトごとにPAT暗号文・CLIセッション・暗号化鍵・鍵キャッシュを分離する。プロジェクト側はenv限定で、既存のPAT用identityを共有する。[仕様・実装記録](setup/proton-pass.md) |
 | 鍵キャッシュ | CLI暗号化鍵だけを保持し、PATとidentityはキャッシュしない。既定15分、15・30・45・60分を選択できる。[操作手順](setup/proton-pass.md#7-プロジェクト別patとキャッシュ期限の実装2026-11-18) |
 | Neovim | Mason依存の除去、DAP修正、NV-06の旧設定整理、scrollbar v2移行、キーマップの衝突修正とdescriptionの日本語化は対応済み。本体はlatestを維持する。[依存・検証記録](setup/neovim-dependencies.md)・[版管理方針](setup/tool-version-policy.md) |

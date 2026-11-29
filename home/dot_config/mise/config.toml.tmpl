@@ -109,7 +109,7 @@ glow = "latest"
 "aqua:noborus/ov" = "latest"
 "aqua:walles/moor" = "latest"
 
-# ネットワーク・コンテナー
+# ネットワーク・コンテナー（TideFTPの配布物指定は末尾）
 doggo = "latest"
 xh = "latest"
 lazydocker = "latest"
@@ -165,3 +165,17 @@ checksum = "sha256:eb5345c78c989859c6642463069c1a389f83f6dc790a2283ba5931867e94d
 [tools.nim.platforms.windows-x64]
 url = "https://github.com/nim-lang/nightlies/releases/download/2026-11-13-version-2-4-b27dcb4f70883978e984e427cc24b64eeb7c875f/nim-2.4.2-windows_x64.zip"
 checksum = "sha256:eb5345c78c989859c6642463069c1a389f83f6dc790a2283ba5931867e94daed"
+
+{{ if and (not (get . "termux")) (or (get . "nativeUbuntu") (get . "wslUbuntu") (get . "qemuUbuntu") (get . "prootUbuntu")) }}
+# FTP・FTPS・SFTPクライアント。Linux配布物内のCPU名付き実行ファイルを統一する。
+[tools."github:allisonhere/TideFTP"]
+version = "latest"
+rename_exe = "tideftp"
+os = ["linux"]
+
+[tools."github:allisonhere/TideFTP".platforms.linux-arm64]
+asset_pattern = "tideftp-linux-aarch64.tar.gz"
+
+[tools."github:allisonhere/TideFTP".platforms.linux-x64]
+asset_pattern = "tideftp-linux-x86_64.tar.gz"
+{{ end }}

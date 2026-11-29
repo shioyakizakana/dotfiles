@@ -17,6 +17,7 @@ DF-06の一覧集約は完了している。検証環境との一致と設定の
 | Neovim | `latest` | 現時点では固定せず、miseの一括更新時に他ツールとともに最新版へ更新する。プラグインの復旧には必要時のlockfileスナップショットを使う |
 | ShellCheck・shfmt・Bats | `latest` | CIとの版差を記録する。CI側はUbuntuのAPTを使うため、mise側だけ固定しても一致しない |
 | age・sopsなどの秘密管理関連 | `latest` | 固定による修正版の取り込み遅延も考慮する。実秘密情報を使わない回帰検証と提供元の変更内容で判断する |
+| TideFTP | Ubuntu系は`latest`、Termuxの初回は`v0.4.5` | Ubuntu系はmise、Termuxは正式タグのビルドで更新。明示更新は公開後24時間保留。Termuxでは通常適用で更新済みの版を古い版へ戻さない。[導入と更新](tideftp.md)を参照 |
 | その他のCLI・言語サーバー・ランタイム | 多くは`latest` | 当面維持。互換性の問題が確認されたツールから個別に固定を検討する |
 
 Pythonの`3.13`や`3.12`は完全な版固定ではない。同じ系列内でも導入時期によって版が変わる。Node.jsを含む`latest`指定も、現在の指定だけで全環境を同じ状態に再現できるとは扱わない。
@@ -29,7 +30,7 @@ Proot版Ubuntuでは、実行可能な `~/.local/bin/mise` がある場合、Bas
 
 mise設定はchezmoiの `prootUbuntu` フラグに従い、Proot版Ubuntuの場合だけ `npm.package_manager = "npm"` と `npm.shell_out = true` を追加する。npm CLIによる導入とバージョン情報の照会を使い、ほかのUbuntu環境にはこの追加設定を出さない。Termux本体へのmise設定の展開除外も維持する。
 
-通常導入・再適用と `update_apps mise` の更新成功後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version` を順に確認する。確認には `MISE_AUTO_INSTALL=0` を指定し、コマンド欠落や非0終了を検出した時点で停止する。導入処理は後続の補助ツール確認へ進まず、更新処理はmise対象を失敗として集計する。指定されたほかの更新対象の処理は継続し、最終終了コードは1になる。
+通常導入・再適用と `update_apps mise` の更新成功後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version`、`tideftp --version` を順に確認する。確認には `MISE_AUTO_INSTALL=0` を指定し、コマンド欠落や非0終了を検出した時点で停止する。導入処理は後続の補助ツール確認へ進まず、更新処理はmise対象を失敗として集計する。指定されたほかの更新対象の処理は継続し、最終終了コードは1になる。
 
 設定の適用だけで、既存の不完全な依存配置を修復したことにはならない。起動確認に失敗した場合は、エラーと対象版を確認し、必要な再導入を別途判断する。認証・秘密情報の取得や、自動での削除・再導入は行わない。
 
