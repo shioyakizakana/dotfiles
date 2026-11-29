@@ -15,8 +15,9 @@ AGENTS.md
 .local/bin/pass-cli
 
 {{ if not (get . "termux") }}
-# 表示を担当するTermux本体だけにフォントを適用する。
+# Termux本体専用のフォントと手動起動コマンド。
 .chezmoiscripts/install-termux-font.py
+.local/bin/tideftp-termux
 {{ end }}
 
 {{ $ubuntuFlags := or (get . "nativeUbuntu") (get . "wslUbuntu") (get . "qemuUbuntu") (get . "prootUbuntu") }}

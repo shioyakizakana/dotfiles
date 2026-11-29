@@ -176,8 +176,9 @@ def run_lint():
                 run_command(["shfmt", "-i", "2", "-d", str(path)])
     for path in sorted((ROOT / "tests").glob("*.py")):
         ast.parse(path.read_text(), filename=str(path))
-    font_script = ROOT / "home/.chezmoiscripts/run_after_install-termux-font.py.tmpl"
-    ast.parse(render_template(font_script), filename=str(font_script))
+    for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
+                 "home/dot_local/bin/executable_tideftp-termux.tmpl"):
+        ast.parse(render_template(ROOT / name), filename=name)
     load_mise_config()
     for path in sorted((ROOT / "home/dot_config/yazi").glob("*.toml")):
         tomllib.loads(path.read_text())

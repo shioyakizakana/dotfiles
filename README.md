@@ -380,6 +380,8 @@ make -C "$HOME/.local/share/chezmoi" apply
 
 Termux本体では、通常の適用時にフォントのダウンロードから反映までを自動実行する。導入済みならダウンロードを省く。既存フォントの退避と復旧方法は[フォントの自動適用](docs/setup/dependencies.md#termuxのフォント自動適用)を参照する。
 
+TermuxでTideFTPのパスワードを保存する場合は、手動起動コマンド`tideftp-termux`を使う。キーリングの初回作成・解除と確認方法は[TermuxでのTideFTP起動手順](docs/setup/tideftp-termux.md)を参照する。
+
 不足導入を辞退した場合は次回の適用で再確認する。確認入力の取得失敗や導入失敗はエラーとして終了し、再適用で再試行できる。
 通常適用では既存ツールの一括更新を行わない。更新は7.1節の`update_apps`で指定する。
 
