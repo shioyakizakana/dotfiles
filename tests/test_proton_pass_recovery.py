@@ -23,11 +23,11 @@ BASH = shutil.which("bash")
 @unittest.skipUnless(CHEZMOI and BASH, "chezmoi・Bashが必要です")
 class ProtonPassRecoveryTests(unittest.TestCase):
     def setUp(self):
-        # Termuxでもプロジェクト用Unixソケットの107バイト制限に収める。
-        directory = tempfile.TemporaryDirectory(prefix="")
+        # HOMEの階層を増やさず、Termuxのソケット長制限と空白を含むパスの検証を両立する。
+        directory = tempfile.TemporaryDirectory(prefix=" ")
         self.addCleanup(directory.cleanup)
         self.base = Path(directory.name)
-        self.home = self.base / "home space"
+        self.home = self.base
         self.bin = self.home / ".local/bin"
         self.bin.mkdir(parents=True)
         self.source = self.base / "source"
