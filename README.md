@@ -369,9 +369,9 @@ make -C "$HOME/.local/share/chezmoi" apply
 | --- | --- |
 | `run_after_install-apt.sh` | 不足パッケージがある場合に確認し、一覧更新後に`--no-upgrade`で不足分を導入 |
 | `run_after_install-brew.sh` | Homebrewの導入を確認し、`~/.Brewfile`の不足依存を`--no-upgrade`で導入 |
-| `run_after_install-mise.sh` | `~/.config/mise/config.toml`に従い不足ツールを`mise install`で導入。Codex・Oxlint・TypeScriptの起動と、Rust・LuaRocks・nimlspの補助依存も確認 |
+| `run_after_install-mise.sh` | `~/.config/mise/config.toml`に従い不足ツールを`mise install`で導入。Codex・Oxlint・TypeScript・TideFTPの起動と、Rust・LuaRocks・nimlspの補助依存も確認 |
 | `run_after_install-termux-font.py.tmpl` | Termux限定。HackGen35 Console NF Regularの固定版を検証し、既存フォントを退避して配置・再読み込み |
-| `run_after_install-termux-tideftp.py.tmpl` | Termux限定。公式タグのソースを検証し、バージョンを付けてネイティブビルド。旧版を退避して配置 |
+| `run_after_install-termux-tideftp.py.tmpl` | Termux限定。配置済みの`install-termux-tideftp`で公式タグを検証・ビルドし、旧版を退避して配置 |
 
 | 環境 | APT | Homebrew | mise一括導入・管理設定 |
 | --- | --- | --- | --- |
@@ -381,7 +381,9 @@ make -C "$HOME/.local/share/chezmoi" apply
 
 Termux本体では、通常の適用時にフォントのダウンロードから反映までを自動実行する。導入済みならダウンロードを省く。既存フォントの退避と復旧方法は[フォントの自動適用](docs/setup/dependencies.md#termuxのフォント自動適用)を参照する。
 
-TermuxのTideFTPは、通常適用時に公式タグ`v0.4.5`からネイティブビルドして導入する。同じ版か新しい正式版があれば再ビルドしない。パスワードを保存する場合は、手動起動コマンド`tideftp-termux`を使う。`dev`表示の意味と更新・キーリングの確認方法は[TermuxでのTideFTP導入・起動手順](docs/setup/tideftp-termux.md)を参照する。
+Ubuntu系4環境のTideFTPはmiseで公式Linux配布物を導入する。個別更新は`upd tideftp`、一括更新は`upd mise`を使う。[導入と更新の手順](docs/setup/tideftp.md)を参照する。
+
+TermuxのTideFTPは、通常適用時に公式タグ`v0.4.5`からネイティブビルドして導入する。同じ版か新しい正式版があれば再ビルドしない。更新は`upd tideftp`または`upd all`で行う。パスワードを保存する場合は、手動起動コマンド`tideftp-termux`を使う。`dev`表示の意味と更新・キーリングの確認方法は[TermuxでのTideFTP導入・起動手順](docs/setup/tideftp-termux.md)を参照する。
 
 不足導入を辞退した場合は次回の適用で再確認する。確認入力の取得失敗や導入失敗はエラーとして終了し、再適用で再試行できる。
 通常適用では既存ツールの一括更新を行わない。更新は7.1節の`update_apps`で指定する。
@@ -451,16 +453,19 @@ Proton Pass CLIに関わる各スクリプトの役割は次の通り。
 ```shell
 update_apps apt
 update_apps brew mise
+update_apps tideftp
 update_apps all
 ```
 
 APTは一覧更新・upgrade・autoremove・autoclean、Homebrewはupdate・upgrade・cleanup、miseはoutdatedの表示とupgradeを実行する。
 
 miseの確認・更新はHOMEを対象にする。outdatedが非0で終了した場合はupgradeへ進まず、更新失敗として集計する。HOME配下の追加設定や環境変数の上書きはmiseの仕様に従う。
-PATHに該当するパッケージマネージャーがなければ省略する。これはchezmoiの環境別除外とは独立した処理なので、`all`を指定する前に実行環境と対象を確認する。
+APT・Homebrew・miseは、PATHに該当するパッケージマネージャーがなければ省略する。これはchezmoiの環境別除外とは独立した処理なので、`all`を指定する前に実行環境と対象を確認する。
+`update_apps tideftp`はUbuntu系ではmiseのTideFTPだけを、Termuxでは共有のビルド処理で更新する。明示したTideFTPの更新に必要なコマンドがない場合はエラーになる。`all`はTermuxでこの更新も含め、Ubuntu系ではmiseの更新に含める。[環境別の手順](docs/setup/tideftp.md#更新)を参照する。
+
 miseのツール一覧は`home/dot_config/mise/config.toml.tmpl`で管理し、多くは`latest`を指定している。Proot版Ubuntuではnpm CLIで情報照会・導入する設定を追加する。全ツールのバージョンを厳密に固定した構成ではない。
 
-miseの通常導入・再適用と更新後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version` を確認する。失敗した場合は導入・更新を成功扱いにせず、チェック中の自動インストールも行わない。[環境別の設定と起動確認](docs/setup/tool-version-policy.md#proot版ubuntuのnpm導入と起動確認)を参照する。
+Ubuntu系のmiseの通常導入・再適用と更新後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version`、`tideftp --version` を確認する。失敗した場合は導入・更新を成功扱いにせず、チェック中の自動インストールも行わない。[環境別の設定と起動確認](docs/setup/tool-version-policy.md#proot版ubuntuのnpm導入と起動確認)を参照する。
 
 Proot版Ubuntuでは、Bash・Zshの起動時と `update_apps mise` で既存の `~/.local/bin/mise` を優先する。更新時にこのmiseが実行できなければ、エラーで停止する。共通シェル設定と更新スクリプトをまとめて適用し、新しいシェルで `mise --version` が `linux-arm64` を示すことを確認する。
 

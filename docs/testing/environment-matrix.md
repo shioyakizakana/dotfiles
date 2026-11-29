@@ -30,7 +30,7 @@ python3 -B -m unittest discover -s tests -p test_termux_font.py -v
 # Git hooksのstage差分、失敗伝播、Termux相当のシバン
 python3 -B -m unittest discover -s tests -p test_git_hooks.py -v
 
-# 明示的なAPT更新のroot・sudo処理、mise更新の対象・失敗集計
+# 明示的なAPT・mise・TideFTP更新の環境別処理と失敗集計
 python3 -B -m unittest discover -s tests -p test_update_apps.py -v
 
 # 上記と既存のPython回帰テスト
@@ -136,11 +136,14 @@ Homebrewのno-upgradeは明示的なupgradeを抑えるが、不足する依存�
 update_apps apt
 update_apps brew
 update_apps mise
+update_apps tideftp
 ```
 
 update_apps aptはrootならsudoを使わず、非rootならsudoを必要とする。既存のautoremove・autocleanも含むため、実行前に処理内容を確認する。
 
 update_apps miseは確認・更新の両方に`--cd "$HOME"`を指定する。確認が非0で終了した場合は更新へ進まず、失敗を最終結果へ反映する。テストではダミーmiseだけをPATHへ置き、実際の更新・通信は行わない。警告だけで終了コード0となる場合の制約は[更新方針](../setup/tool-version-policy.md)を参照する。
+
+TideFTPはUbuntu系4環境のARM64・x64でmiseを使い、Termux本体では正式タグからビルドする。`update_apps tideftp`で個別に更新できる。環境別の配置・配布物選択・更新失敗時の保持はモックで確認し、proot Ubuntuの公式Linux ARM64版は一時HOMEでの導入と`--version`も確認した。Termux本体では利用者が正式版`v0.4.5`の通常適用と版表示を確認済み。FTPS接続と将来の版への実更新はこの検証に含まない。[詳細と未確認の範囲](../setup/tideftp.md#確認済みの範囲)を参照する。
 
 ## 再適用と中止の扱い
 

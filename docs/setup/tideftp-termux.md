@@ -1,6 +1,6 @@
 # TermuxでTideFTPを導入・起動する
 
-Termux本体では、chezmoiの通常適用で正式タグのTideFTPを導入し、`tideftp-termux`から起動する。
+Termux本体では、chezmoiの通常適用で正式タグのTideFTPを導入し、`tideftp-termux`から起動する。Ubuntu系を含む導入対象と共通の更新操作は[TideFTPの導入と更新](tideftp.md)を参照する。
 
 1. キーリングがない場合は空でないキーリング用パスワードを決め、確認のため2回入力する。FTPSサーバーのパスワードとは別に管理する。
 2. 次回からも同じコマンドで起動し、同じキーリング用パスワードを入力する。
@@ -12,14 +12,14 @@ Termux本体では、chezmoiの通常適用で正式タグのTideFTPを導入し
 
 - 対象はTermux本体。proot Ubuntuや他の環境には、この起動コマンドを配置しない。
 - Python 3.11以上と、Termux版の`dbus`・`gnome-keyring`・`glib`を使う。今回の環境には導入済みで、bootstrapの導入対象は増やしていない。
-- ビルドにはTermux版Go 1.26.6以上とclangが必要。`golang`は既存の`make bootstrap-tools`の導入対象で、そのpkg依存にclangを含む。Goが不足・古すぎる場合は自動で別のGoをダウンロードせず停止する。
+- ビルドにはTermux版Go 1.26.6以上とclang、明示的な更新にはTermux版gitが必要。`golang`は既存の`make bootstrap-tools`の導入対象で、そのpkg依存にclangを含む。Goが不足・古すぎる場合は自動で別のGoをダウンロードせず停止する。
 - `XDG_DATA_HOME`を指定する場合は絶対パスを使う。GNOME Keyringの保存場所は`${XDG_DATA_HOME:-$HOME/.local/share}/keyrings`となる。
 
 必要な実行ファイルの有無を確認する。
 
 ```shell
 command -v python3
-ls "$PREFIX/bin/dbus-daemon" "$PREFIX/bin/gnome-keyring-daemon" "$PREFIX/bin/gdbus" "$PREFIX/bin/go" "$PREFIX/bin/clang"
+ls "$PREFIX/bin/dbus-daemon" "$PREFIX/bin/gnome-keyring-daemon" "$PREFIX/bin/gdbus" "$PREFIX/bin/go" "$PREFIX/bin/clang" "$PREFIX/bin/git"
 ```
 
 起動中のTideFTPを終了し、リポジトリの更新・差分確認後にTermux本体へ設定を適用する。適用時に起動コマンドの配置とTideFTP本体の導入を行う。キーリングの作成・解除は実行されない。
@@ -62,7 +62,7 @@ TideFTPの終了時には、このコマンドが起動したデーモンとD-Bu
 
 ### 正式タグ版の自動導入
 
-`run_after_install-termux-tideftp.py.tmpl`が、公式タグ`v0.4.5`のコミットを指定してソースZIPを取得し、SHA256を確認してからTermux版Goでビルドする。公式リリースと同じ`-X main.version=v0.4.5`を付け、Android向けの実行ファイルを`~/.local/bin/tideftp`へ配置する。
+`run_after_install-termux-tideftp.py.tmpl`が配置済みの`install-termux-tideftp`を呼び出す。このコマンドは、公式タグ`v0.4.5`のコミットを指定してソースZIPを取得し、SHA256を確認してからTermux版Goでビルドする。公式リリースと同じ`-X main.version=v0.4.5`を付け、Android向けの実行ファイルを`~/.local/bin/tideftp`へ配置する。
 
 1. 起動中のTideFTPを終了する。
 2. 「準備」の`make CHEZMOI_BIN="$PREFIX/bin/chezmoi" apply`を実行する。初回はソースとGoモジュールの取得・ビルドが発生する。
@@ -76,7 +76,7 @@ TideFTPの終了時には、このコマンドが起動したデーモンとD-Bu
 
 - `command -v tideftp`が`$HOME/.local/bin/tideftp`を示すことを確認する。dotfilesの共通シェル設定は`~/.local/bin`をPATHへ追加する。
 - 別の場所が選ばれる場合は、同名のインストールを確認してから使用する版を選ぶ。PATH全体の変更や既存バイナリの削除は、この移行手順では行わない。
-- 導入後の表示は`tideftp v0.4.5`。ビルド直後にも版を確認し、一致した実行ファイルだけを配置する。
+- 初回導入後の表示は`tideftp v0.4.5`。明示的に更新した場合は、その版を表示する。ビルド直後にも版を確認し、一致した実行ファイルだけを配置する。
 - 既存の`dev`版や古い正式版は`tideftp.bak.<旧ファイルのSHA256>`へ退避する。取得・ビルド・退避に失敗した場合は、既存の実行ファイルを置き換えない。
 - 同じ版か新しい正式版があれば、取得・ビルド・差し替えを省く。自動的に古い版へ戻すことはない。
 - シンボリックリンクや、版を判定できない既存ファイルは変更せず停止する。退避済みファイルがある場合も、その内容を検証してから再利用する。
@@ -88,8 +88,8 @@ TideFTPの終了時には、このコマンドが起動したデーモンとD-Bu
 
 正式なバージョンを付けても、現在のアプリ内更新はAndroidを対象としない。公式リリースの配布物はLinux・macOS向けで、Termuxでは正式タグのソースをネイティブビルドする。[公式ビルド定義](https://github.com/allisonhere/TideFTP/blob/v0.4.5/.github/workflows/release.yml)・[更新対象OS](https://github.com/allisonhere/TideFTP/blob/v0.4.5/internal/update/update.go)
 
-- 更新時は、導入スクリプトの`VERSION`・`COMMIT`・`SOURCE_SHA256`を、検証した新しい正式タグの値へそろえて変更する。その変更を取得して通常適用すると、古い版を退避して新しい版をビルドする。
-- 毎回の適用でGitHubの最新版を探して一括更新する処理は入れない。固定版が変わらなければ同じ実行ファイルを使い続ける。
+- 更新は、起動中のTideFTPを終了してから`upd tideftp`で実行する。公開から24時間以上経過した最新の正式リリースを選び、公開タグのコミットを取得・確認してTermux向けにビルドする。旧版の退避と版の確認は初回導入と共通。取得・ビルド・配置に失敗した場合は旧版を保持する。
+- 通常適用では固定版`v0.4.5`の導入条件を確認し、それ以上の版があれば取得・ビルドしない。最新版の選択は`upd tideftp`または`upd all`を実行した場合だけ行う。`upd mise`だけではTermux版TideFTPを更新しない。
 - アプリ内の更新確認を止めたい場合は、既存の`config.toml`の`[updates]`で`check_on_startup = false`にする。既存の設定を維持して統合し、同じTOML節を重複させない。導入スクリプトはこの設定を自動変更しない。
 
 ### プロファイルとキーリングの引き継ぎ
@@ -162,9 +162,9 @@ TideFTP v0.4.5の`go-keyring` v0.2.8は`login`、なければ`default`エイリ�
 
 利用者はTermux本体へ適用し、キーリング用パスワードの入力後、プロファイルの保存が成功したと報告した。起動中のパスワード再要求はなく、TideFTPを終了してから同じパスワードで再起動し、保存済みプロファイルからサーバーへ再接続できた。
 
-その後、動作確認済みバイナリを`~/.local/bin/tideftp`へコピーし、引数なしの`tideftp-termux`でも起動・サーバー接続に成功したと利用者から報告を受けた。これにより、キーリング連携とPATH上の常用バイナリによる起動の実機確認を完了とする。この時点の表示は`tideftp dev`であり、新しい正式タグ版の自動導入と、差し替え後のサーバー接続は別途確認する。
+その後、動作確認済みバイナリを`~/.local/bin/tideftp`へコピーし、引数なしの`tideftp-termux`でも起動・サーバー接続に成功したと利用者から報告を受けた。これにより、キーリング連携とPATH上の常用バイナリによる起動の実機確認を完了とする。この時点の表示は`tideftp dev`だった。その後、利用者は通常適用で既存版が退避され、正式版が導入されたことと`tideftp v0.4.5`の表示を確認した。正式版への差し替え後のサーバー接続は別途確認する。
 
-正式タグ版の導入処理は`tests/test_install_termux_tideftp.py`で、通信・Go・版取得をモックに置き換えて検証する。ソースのSHA256、Android向けのビルド条件、版の埋め込み、退避と再実行、失敗時の旧版保持を確認する。
+正式タグ版の導入処理は`tests/test_install_termux_tideftp.py`で、通信・Go・版取得をモックに置き換えて検証する。初回ソースのSHA256、Android向けのビルド条件、版の埋め込み、退避と再実行、失敗時の旧版保持を確認する。明示更新のリリース選択・24時間の保留・タグとコミットの確認、更新後の通常適用で旧版へ戻さないこともモックで検証する。
 
 Codexは、proot内の一時HOMEでTermux版Python・Go 1.27.4・clangを使い、新しい導入処理による公式タグ`v0.4.5`のビルドと起動確認にも成功した。ソースは検証済みZIP、依存モジュールは既存の公開キャッシュから一時領域へ取得し、ビルド結果の`--version`が`tideftp v0.4.5`、Goのメタデータが`GOOS=android`・`GOARCH=arm64`であることを確認した。実環境のバイナリ・プロファイル・キーリングは変更せず、一時領域は削除した。この確認はTermux本体からの通常適用とFTPS接続の代わりにはならない。
 
