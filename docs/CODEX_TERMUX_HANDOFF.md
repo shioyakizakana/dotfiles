@@ -1,25 +1,37 @@
 # Termux実環境のdotfiles検証：Codex引き継ぎ
 
-作成日：2026-11-19。最終更新：2026-11-28。対象はTermux本体で動くCodexとdotfilesの作業コピー。proot Ubuntuなどで再開する場合は[全体版の環境別手順](CODEX_HANDOFF.md#別環境で再開する手順)を参照する。
+作成日：2026-11-19。最終更新：2026-11-30。対象はTermux本体で動くCodexとdotfilesの作業コピー。proot Ubuntuなどで再開する場合は[全体版の環境別手順](CODEX_HANDOFF.md#別環境で再開する手順)を参照する。
 
 <a id="現在の到達点2026-11-22"></a>
 <a id="現在の到達点2026-11-23"></a>
 <a id="現在の到達点2026-11-27"></a>
+<a id="現在の到達点2026-11-28"></a>
 
-## 現在の到達点（2026-11-28）
+## 現在の到達点（2026-11-30）
 
-今回の引き継ぎ更新前に、PR #28を取り込んだ `main` の `de6f097` とクリーンな作業ツリーを確認した。利用者はPRの内容とGitHub Actionsの成功を確認してマージし、main更新と旧作業ブランチ `test/proton-pass-recovery` の削除を報告した。Proton Passの検証追加・手順整備・実機結果の整理は完了し、製品コード・依存・認証方式・保存配置は変更していない。
+文書更新の開始時に、PR #35を取り込んだ`main`の`30f85d4`とクリーンな作業ツリーを確認した。利用者はPRの内容とGitHub Actionsの成功を確認してマージし、ローカルのmain更新と作業ブランチ`fix/tideftp-proot-keyring`の削除を報告した。対象端末内のブランチ・HEAD・未コミット変更は再開時に確認する。
 
-引き継ぎ文書2種の更新用に `docs/refresh-handoff-after-proton-recovery` を作成した。再開セッションではREADME・docsの現状説明もコード・実機記録と比較し、古い未適用・未確認表記と操作手順を修正した。文書変更は未コミットで、次の開発タスクは未選択。別cloneへは未コミット文書が自動で共有されないため、対象端末内のブランチ・HEAD・変更状態と文書の版を確認する。commit・push・PR作成は行っていない。
+今回の依頼は引き継ぎ文書の更新。PR #29〜#35の実装と確認結果を現状欄へ反映し、後続のコード改善は未着手として記録する。2026-11-28の適用済み報告だけで別cloneや全端末の反映を判断せず、以下のTermux実機記録と各手順書を使う。
 
-利用者から、現時点の修正対応は現環境へ `chezmoi apply` で適用済みとの報告を受け、[監査一覧](reviews/dotfiles-audit.md#b-改善項目の一覧)へ反映した。この報告をTermuxの別cloneや全端末の適用済み確認に広げず、下記のTermux実機記録とも区別する。
+「作業履歴」と初版の記録に残る未適用・未確認やブランチ名は当時の状態。PR #24〜#28の完了記録も後述するが、現在の到達点には下記のPR #29〜#35の結果を優先する。操作承認は再開後の依頼とAGENTS.mdに従う。
 
-PR #24ではREADME・docsの現行仕様と過去記録を整理し、長いセクションを分割した。PR #25〜#27の完了内容は次節、PR #28はProton Pass検証欄を参照する。下記の基礎ツール・Neovimの実機結果は以前の記録を維持し、今回のProton Pass実機結果と区別する。
+- 基礎パッケージ導入、設定適用、lefthook 2.2.2とBats 1.13.0の動作を確認済み。PR #22の通常pushではpre-pushが起動し、当時のunittest 362件・Bats 18件が通過した。これはフック見直し前の記録であり、直近の共通テストは下記のPR #32を参照する。[実機チェックリスト](testing/termux-checklist.md)・[共通テスト](testing/checks.md)
+- 利用者は設定適用後にzenoのソケット不具合が再発していないことを確認した。展開済みの共通PATH設定はソースと一致し、隔離Bash・ZshのPATH回帰テストは5件成功した。tmuxのウィンドウ操作・ペイン分割、YaziのPNG・PDF・SVG表示と報告済みプラグイン操作も確認済み。TermuxのSVG表示にはImageMagickを使う。[実機チェックリスト](testing/termux-checklist.md)・[SVGプレビュー](setup/dependencies.md#termuxでのsvgプレビューと変換)
+- プロジェクト別Proton Passの切り替えと保管庫の参照範囲、NV-06適用後のNeovimでLSP・保存時整形・skkeluaの入力を確認済み。Svelte・Tailwindの起動パスも確認した。Proton Passの詳細は後述、Neovimは[実機確認記録](setup/neovim-dependencies.md#nv-06適用後のtermux実機確認)を参照する。
 
-- Termux本体で基礎パッケージ導入、設定適用、lefthook 2.2.2とBats 1.13.0の動作を確認した。PR #22の通常pushでpre-pushが起動し、静的検証・unittest 362件・Bats 18件が通過した。skipは0件。[実機チェックリスト](testing/termux-checklist.md)・[共通テストの手順](testing/checks.md)
-- 利用者が、設定適用後にzenoのソケット不具合が再発していないことを確認した。展開済みの共通PATH設定はソースと一致し、隔離Bash・ZshのPATH回帰テストは5件通過した。tmuxのウィンドウ操作・ペイン分割と、YaziのPNG・PDF・SVGプレビュー、報告済みのプラグイン操作も確認した。TermuxのSVG表示にはImageMagickを使う。[実機チェックリスト](testing/termux-checklist.md)・[SVGプレビューの手順](setup/dependencies.md#termuxでのsvgプレビューと変換)
-- 利用者がプロジェクト別PATを登録し、グローバル、テスト用プロファイル、グローバルの順に認証先を確認した。前後のグローバルの認証先は一致し、テスト用プロファイルでは許可した保管庫1件だけが表示された。[実機チェックリスト](testing/termux-checklist.md)
-- PR #22でNeovimの旧LSP・整形・SKK設定を整理した。適用後の通常起動でLSP接続・保存時整形・skkeluaによる日本語入力を確認した。Svelte・Tailwindの起動パスも確認済み。[NV-06の実機結果](setup/neovim-dependencies.md#nv-06適用後のtermux実機確認)
+### PR #29〜#35の完了内容とTermuxの確認
+
+| PR | 実装・文書とTermux実機の確認範囲 |
+| --- | --- |
+| #29 | README・docsと引き継ぎの整合を修正し、natural-japaneseの依存をuv経由で利用する手順を追加した。古い文書更新ブランチの未コミット状態は現在の状態ではない |
+| #30 | 追加CLIを環境別に導入。利用者は`make bootstrap-tools`でsd・dust・xh・doggo・hyperfine・navi・moor・glowの新規導入と、対象外ツールの除外を確認した。Termuxはtealdeerを維持し、Ubuntu向けmise設定は展開しない。[実機記録](testing/termux-checklist.md#追加cliの導入確認) |
+| #31 | HackGen35 Console NF Regular v2.10.0の自動取得・適用を実装。Python 3.14のハードリンク非対応を修正後、利用者が再実行の成功を確認した。再適用時の取得省略や文字ごとの描画結果は未報告。[実機記録](testing/termux-checklist.md#nerd-fontの自動適用) |
+| #32 | 文書だけのpre-pushを軽量化し、テストの命名・重複・フックの分担を整理。Termuxで復旧テスト6件のソケットパス長・実行権限を修正し、利用者が`make lint`と修正版`make check`の全成功を確認した。unittest 427件・Bats 18件の構成。新フックの通常commit・pushと待ち時間は未確認。[実機記録](testing/termux-checklist.md#フック見直し後のtermux検証2026-11-29) |
+| #33 | 開発ディレクトリ規約を共通・Linux・Windowsの3文書で管理。dotfilesは`~/.local/share/chezmoi`を維持し、Termuxは適用できる範囲でLinux規約を準用する。[共通規約](development-directory/common.md)・[Linux](development-directory/linux.md) |
+| #34 | tmuxのprefixを維持して`Ctrl+s`を送信する設定と、キーリングを手動解除する`tideftp-termux`を実装。試験ビルドでFTPS往復転送・プロファイル保存・再起動後の再接続を確認し、その後の正式版`v0.4.5`導入と版表示も利用者が確認した。更新は`upd tideftp`。[導入・更新手順](setup/tideftp-termux.md) |
+| #35 | prootのキーリング起動とTermuxの処理を`tideftp-keyring`へ共通化し、`tideftp-termux`は相対リンクへ移行。Zsh補完を追加した。共通化後のTermux実機での起動・保存と、実シェルでのTAB操作は未確認。[共通手順](setup/tideftp.md) |
+
+PR #35のLinux側の`make check`とpre-pushはunittest 474件・Bats 18件、skip 0件で成功し、静的検証とGitHub Actionsも成功した。補完はUbuntu版・Termux版Zshをproot内の隔離HOMEで実行して検証した。利用者のTermux本体で474件を実行した記録や、実シェルの補完操作の報告とは区別する。
 
 ### PR #25〜#27の完了内容とTermuxでの扱い
 
@@ -27,7 +39,7 @@ PR #24ではREADME・docsの現行仕様と過去記録を整理し、長いセ�
 - PR #26ではnvim-scrollbarをv2の書式へ移行した。利用者が設定適用・プラグイン更新・再起動後に通知の解消と正常表示を確認した。[移行記録](setup/neovim-dependencies.md#nvim-scrollbar-v2への移行)
 - PR #27ではキーマップの競合とQuicker等の設定不備を修正し、descriptionを `[処理の種類]処理の内容` の日本語へ統一した。内部生成分はwhich-keyとSnacksの表示時に変換する。利用者がLSP・Quickfix・再配置キーと日本語表示を確認した。[キーマップの記録](setup/neovim-dependencies.md#キーマップの衝突整理2026-11-23)
 
-PR #27のpre-pushではunittest 385件・Bats 18件、skip 0件で成功し、Lua 21ファイルの静的検証とGitHub Actionsも成功した。これらをTermux本体での再検証結果とは扱わない。Termuxの直近の記録は上記の362件・18件を維持する。共通のNeovim変更をTermuxへ適用する際は、その環境で起動とキー操作を確認する。
+PR #27のpre-pushではunittest 385件・Bats 18件、skip 0件で成功し、Lua 21ファイルの静的検証とGitHub Actionsも成功した。これらをTermux本体での再検証結果とは扱わない。当時のTermux本体の記録は362件・18件だった。最新の共通テストは上記のPR #32の記録を参照する。共通のNeovim変更をTermuxへ適用する際は、その環境で起動とキー操作を確認する。
 
 ### Proton Pass検証の到達点
 
@@ -47,15 +59,15 @@ Termuxでこの作業を再開する場合も、Codexの隔離検証では実PAT
 
 ### 次に確認すること
 
-ツール未導入のTermuxを用意できないため、`make bootstrap-neovim-tools` の初回一括導入は保留。導入済み環境で不足分の再取得がないことと、隔離HOMEでのNimLSP初回ビルド・配置は確認済み。新規環境を用意できたときは、初回実行から再実行まで確認する。[一括導入の手順](setup/dependencies.md#neovim用ツールの一括導入)
+今回の文書更新後の実装候補は、鍵投入前のProton Passキャッシュに待機期限を設け、起動失敗・中断時にプロセスやソケットを回収すること。現コードの鍵投入前には終了期限がなく、改善の実装と残留の再現検証は未着手。実施する場合は隔離HOMEとダミー鍵を使い、既存のTTL・認証分離を維持して確認する。[全体版の後続作業](CODEX_HANDOFF.md#保留と後続作業)
 
-PR #28の結合検証追加・手順整備・実機結果の整理は完了。次の作業は利用者と選ぶ。
-
-- 原因未特定：初回の検証用キャッシュ起動待ちとコミット前のbootstrapテストのタイムアウト、Termuxのinfo失敗。
+- TideFTP：共通化後の`tideftp-termux`による起動・保存、実シェルでのTAB操作、正式版差し替え後のFTPS往復転送は未確認。将来のリリースへの実更新も別途確認する。prootではキーリング用パスワード入力後のエラー解消と保存を利用者が確認済みで、終了・再起動後の再接続は残る。[確認範囲](setup/tideftp.md#確認済みの範囲)
+- Yazi：Git状態表示・toggle-pane・chmod・sessionと、他環境の同じ操作を確認する。初回のNeovim用ツール一括導入は、ツール未導入のTermuxを用意できないため保留。導入済み環境での再実行と、隔離HOMEでのNimLSP初回ビルドは確認済み。[Yaziの確認順序](setup/yazi-dependencies.md#次の作業と確認順序)・[一括導入](setup/dependencies.md#neovim用ツールの一括導入)
+- 原因未特定：初回の検証用キャッシュ起動待ちとコミット前のbootstrapテストのタイムアウト、長時間経過後のinfo失敗。上記の鍵投入前の期限と同じ原因かは未確認。
 - 実機で未確認：PATそのものの期限経過による失効、logout失敗時の復旧、未許可項目への直接アクセス拒否。
-- 別タスク：sqlsの実DB接続、SOPSの鍵保護・mise連携の設計。
+- 別タスク：sqlsの実DB接続、対象プロジェクトが決まった後のSOPSの鍵保護・mise連携の設計。
 
-[後続作業と別環境への引き継ぎ](CODEX_HANDOFF.md#保留と後続作業)を参照する。
+[全体版の保留と後続作業](CODEX_HANDOFF.md#保留と後続作業)も参照する。
 
 ## 作業履歴
 
