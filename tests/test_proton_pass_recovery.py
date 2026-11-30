@@ -398,6 +398,86 @@ run_authenticated_setup
             self.assertFalse(socket_path.exists())
             self.assertEqual(self.invoke(self.helper, "--profile", "alpha", "status").stdout.strip(), "ロック中")
 
+    def test_empty_cache_expires_without_extending_on_status(self):
+        self.start_cache("alpha")
+        process = self.servers["alpha"]
+        socket_path = self.runtime["alpha"] / "agent.sock"
+        deadline = time.monotonic() + 12
+        while process.poll() is None and time.monotonic() < deadline:
+            self.cache_module["try_request"](socket_path, {"op": "status"})
+            time.sleep(0.1)
+        self.assertIsNotNone(process.poll(), "鍵未投入のキャッシュが終了しませんでした")
+        self.assertEqual(process.returncode, 0)
+        self.assertFalse(socket_path.exists())
+
+    def test_sigterm_removes_socket_before_and_after_key_submission(self):
+        for populated in (False, True):
+            with self.subTest(populated=populated):
+                self.start_cache("alpha")
+                process = self.servers["alpha"]
+                socket_path = self.runtime["alpha"] / "agent.sock"
+                if populated:
+                    self.assertEqual(self.cache_module["request"](
+                        socket_path, {"op": "put", "key": "2" * 64}), {"ok": True})
+                process.terminate()
+                process.wait(timeout=3)
+                self.assertEqual(process.returncode, 143)
+                self.assertFalse(socket_path.exists())
+
+    def test_cancel_preserves_other_daemon_and_populated_cache(self):
+        self.start_cache("alpha")
+        self.start_cache("beta")
+        process = self.servers["alpha"]
+        socket_path = self.runtime["alpha"] / "agent.sock"
+        request = self.cache_module["request"]
+        self.assertEqual(request(socket_path, {
+            "op": "cancel", "pid": self.servers["beta"].pid,
+        }), {"ok": False})
+        self.assertEqual(request(socket_path, {"op": "put", "key": "2" * 64}), {"ok": True})
+        self.assertEqual(request(socket_path, {"op": "cancel", "pid": process.pid}), {"ok": False})
+        self.assertEqual(request(socket_path, {"op": "get"}), {"ok": True, "key": "2" * 64})
+        self.assertEqual(request(self.runtime["beta"] / "agent.sock", {
+            "op": "cancel", "pid": self.servers["beta"].pid,
+        }), {"ok": True})
+        self.servers["beta"].wait(timeout=3)
+        self.assertFalse((self.runtime["beta"] / "agent.sock").exists())
+        self.assertIsNone(process.poll())
+
+    def test_failed_or_interrupted_put_stops_and_reaps_new_empty_daemon(self):
+        runtime = self.runtime["alpha"]
+        socket_path = runtime / "agent.sock"
+        original = self.cache_module["try_request"]
+        for failure in (None, KeyboardInterrupt(), SystemExit(143)):
+            def fail_put(path, message):
+                if message["op"] == "put":
+                    if failure is not None:
+                        raise failure
+                    return None
+                return original(path, message)
+            with (
+                self.subTest(failure=type(failure).__name__),
+                mock.patch.dict(os.environ, {**self.env, "PROTON_PASS_CACHE_DIR": str(runtime)}, clear=True),
+                mock.patch("subprocess.Popen", side_effect=self.spawn_unmocked),
+                mock.patch.dict(self.cache_module["unlock"].__globals__, try_request=fail_put),
+            ):
+                with self.assertRaises((SystemExit, KeyboardInterrupt)):
+                    self.cache_module["unlock"](self.identity, self.data["alpha"] / "encryption-key.age",
+                                                socket_path, runtime / "agent.lock", 60)
+                self.assertEqual(self.processes[-1].poll(), 0)
+                self.assertFalse(socket_path.exists())
+
+    def test_restart_recovers_socket_left_by_sigkill(self):
+        self.start_cache("alpha")
+        process = self.servers["alpha"]
+        socket_path = self.runtime["alpha"] / "agent.sock"
+        process.kill()
+        process.wait(timeout=3)
+        self.assertTrue(socket_path.exists())
+        self.start_cache("alpha")
+        self.assertNotEqual(self.servers["alpha"].pid, process.pid)
+        self.assertEqual(self.cache_module["request"](
+            socket_path, {"op": "put", "key": "2" * 64}), {"ok": True})
+
     def spawn_unmocked(self, *arguments, **options):
         process = REAL_POPEN(*arguments, **options)
         if "_serve" in arguments[0]:

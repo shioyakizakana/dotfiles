@@ -22,7 +22,9 @@
 
 PR #28までのProton Pass更新・復旧・同時利用・TTLの隔離検証は完了。Termuxの基礎導入・通常pushからのhook起動・共通テスト・tmux・Yaziの記録は[実機チェックリスト](../testing/termux-checklist.md)、NeovimのNV-01〜NV-06と後続修正は[依存・検証記録](../setup/neovim-dependencies.md)を参照する。DF-06は更新方針とYazi固定を実装済みで、Neovim本体はlatestを維持する。
 
-残件は未確認環境・機能の実機検証、Proton Passのタイムアウト等の原因調査、必要に応じた固定値の見直し。詳細は[全体引き継ぎの保留と後続作業](../CODEX_HANDOFF.md#保留と後続作業)を参照する。次の開発タスクは未選択。
+2026-12-01に、DF-01の後続だった鍵未投入時の待機期限と、起動失敗・中断時の後始末を修正した。隔離HOMEとダミー鍵で検証し、利用者は`make wrapper`で適用後、`global`・`recovery-a`・`recovery-b`の`lock`→`unlock`がエラーなく完了したと報告した。実機の異常系は未確認。[修正記録](../CODEX_HANDOFF.md#2026-12-01の鍵キャッシュ修正)を参照する。
+
+残件は未確認環境・機能の実機検証、Proton Passのタイムアウト等の原因調査、必要に応じた固定値の見直し。詳細は[全体引き継ぎの保留と後続作業](../CODEX_HANDOFF.md#保留と後続作業)を参照する。
 
 ### 2026-11-19の初期設定テンプレート配置修正
 
