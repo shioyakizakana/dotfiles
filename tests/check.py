@@ -127,7 +127,7 @@ def run_commit():
             path = Path(name)
             bash = name in (*BASH_FILES, "home/dot_bashrc", "home/dot_bash_aliases")
             zsh = (path.is_relative_to("home/dot_zsh") and path.suffix == ".zsh"
-                   or name == "home/dot_zsh/completions/_proton-pass")
+                   or name in ("home/dot_zsh/completions/_proton-pass", "home/dot_zsh/completions/_tideftp-keyring"))
             python = path.suffix == ".py" and path.parts[0] in ("tests", "home")
             toml = path.parent == Path("home/dot_config/yazi") and path.suffix == ".toml"
             if not (bash or zsh or python or toml):
@@ -161,7 +161,8 @@ def run_lint():
         run_command(["bash", "-n", name])
     for path in sorted((ROOT / "home/dot_zsh").rglob("*.zsh")):
         run_command(["zsh", "-dfn", str(path.relative_to(ROOT))])
-    run_command(["zsh", "-dfn", "home/dot_zsh/completions/_proton-pass"])
+    for name in ("_proton-pass", "_tideftp-keyring"):
+        run_command(["zsh", "-dfn", "home/dot_zsh/completions/" + name])
     for name in BASH_FILES:
         lint_bash(name, name)
     with tempfile.TemporaryDirectory(prefix="shell lint ") as directory:

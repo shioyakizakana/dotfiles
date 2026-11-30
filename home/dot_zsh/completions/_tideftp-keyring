@@ -1,0 +1,33 @@
+#compdef tideftp-proot tideftp-termux tideftp-keyring
+
+if (( CURRENT == 2 )); then
+  if [[ $PREFIX == -* ]]; then
+    local -a wrapper_options=('-h:ヘルプを表示する' '--help:ヘルプを表示する')
+    _describe 'ラッパーのオプション' wrapper_options
+  else
+    _command_names -e
+  fi
+  return
+fi
+
+shift words
+(( CURRENT-- ))
+
+# shortcut: TUIの起動引数が対象。CLIの個別補完が必要になった時に拡張する。
+[[ -n ${words[2]-} && ${words[2]-} != -* ]] && return 1
+
+_arguments \
+  '(- *)'{-h,--help}'[ヘルプを表示する]' \
+  '(-v --version)'{-v,--version}'[バージョンを表示する]' \
+  '--host=[接続先ホストを指定する]:ホスト名:' \
+  '--protocol=[接続方式を指定する]:プロトコル:(sftp ftp ftps ftps-implicit)' \
+  '--port=[接続先ポートを指定する]:ポート番号:' \
+  '--user=[ユーザー名を指定する]:ユーザー名:' \
+  '--path=[接続時に開くリモートディレクトリを指定する]:リモートパス:' \
+  '--identity=[SFTPの秘密鍵ファイルを指定する]:秘密鍵ファイル:_files' \
+  '--known-hosts=[SFTPのknown_hostsファイルを指定する]:known_hostsファイル:_files' \
+  '--ftps-ca=[追加で信頼するCAのPEMファイルを指定する]:CAファイル:_files' \
+  '--ftps-insecure[FTPSのサーバー証明書の検証を無効にする]' \
+  '--ftps-allow-tls13[FTPSでTLS 1.3を許可する]' \
+  '--demo[デモアダプターで起動する]' \
+  '--transfer-lab[開発用のデモ転送シナリオを有効にする]'
