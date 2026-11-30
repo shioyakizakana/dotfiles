@@ -1,42 +1,61 @@
 # Codex開発引き継ぎ
 
-作成日：2026-11-17。最終更新：2026-11-28。対象は各環境のdotfiles作業コピー。
+作成日：2026-11-17。最終更新：2026-11-30。対象は各環境のdotfiles作業コピー。
 
 この文書は会話とリポジトリを確認してまとめた作業記録。作業規約と操作承認はAGENTS.mdに従い、再開時にはGit状態を再確認する。秘密情報の実値は記載していない。
 
 <a id="現在の到達点2026-11-22"></a>
 <a id="現在の到達点2026-11-23"></a>
 <a id="現在の到達点2026-11-27"></a>
+<a id="現在の到達点2026-11-28"></a>
 
-## 現在の到達点（2026-11-28）
+## 現在の到達点（2026-11-30）
 
-今回の引き継ぎ更新前に、PR #28を取り込んだ `main` の `de6f097` と、作業ツリーがクリーンであることを確認した。利用者はPRの内容とGitHub Actionsの成功を確認してマージし、ローカルのmain更新と旧作業ブランチ `test/proton-pass-recovery` の削除を報告した。
+文書更新の開始時に、PR #35を取り込んだ`main`の`30f85d4`とクリーンな作業ツリーを確認した。利用者はPRの内容とGitHub Actionsの成功を確認してマージし、ローカルのmain更新と作業ブランチ`fix/tideftp-proot-keyring`の削除を報告した。これは更新開始時の基点であり、再開時には対象の作業コピーでブランチ・HEAD・未コミット変更を確認する。
 
-Proton Passの更新・復旧・同時利用・キャッシュ期限の検証追加と、proot・Termuxの実機結果の整理はPR #28で完了した。製品コード・依存・認証方式・保存配置は変更していない。次の開発タスクは未選択で、実装中のコードはない。
+PR #29〜#35で、文書の整合、追加CLIとtlrc移行、Termuxフォント、テストとGit hooks、開発ディレクトリ規約、TideFTPの導入・更新・キーリング・Zsh補完を整備した。今回の依頼は引き継ぎ文書の更新で、後続の鍵キャッシュ改善などの製品コードには未着手。完了事項と実機確認の残件は以下に分けて記す。
 
-現在のブランチは、上記mainから作成した文書更新用の `docs/refresh-handoff-after-proton-recovery`。引き継ぎ文書2種の更新後、再開セッションでREADME・docsの現状説明をコード・実機記録と比較し、古い未適用・未確認表記と操作手順を修正した。commit・push・PR作成は行っていない。新しいセッションでは、この文書を含む未コミット変更を保護し、対象の作業コピーでブランチ・HEAD・変更状態を確認する。
-
-利用者から、現時点の修正対応は現環境へ `chezmoi apply` で適用済みとの報告を受けた。[監査一覧](reviews/dotfiles-audit.md#b-改善項目の一覧)へ反映した。設定適用とbootstrapの実行、各機能の実機確認、他環境の適用状況は分けて扱う。以下の残件は、設定が未適用という理由で残しているものではない。
+2026-11-28に、利用者から当時の修正は現環境へ`chezmoi apply`で適用済みとの報告を受けた。[監査一覧](reviews/dotfiles-audit.md#b-改善項目の一覧)にも反映済み。PR #30以降の導入・適用報告は下記と各手順書を参照し、この報告だけで全端末・全機能の確認が済んだとは扱わない。
 
 現行仕様と残件は本節を参照する。「作業履歴」と1〜7節は当時の記録であり、ブランチ名、テスト件数、未実装・未決定の記述を現在の状態として扱わない。過去の操作承認も、再開後の作業への承認を意味しない。
 
 | 環境 | 確認済みの範囲と参照先 |
 | --- | --- |
-| Termux本体 | 基礎パッケージ導入、Bats、共通テスト、通常のpushからのpre-push、tmux、YaziのPNG・PDF・SVG表示、グローバルとプロジェクト別Proton Passの切り替えを確認済み。NeovimのNV-06も適用後にLSP・保存時整形・SKK入力を確認した。[Termux版の引き継ぎ](CODEX_TERMUX_HANDOFF.md)・[実機チェックリスト](testing/termux-checklist.md)・[Neovim実機確認](setup/neovim-dependencies.md#nv-06適用後のtermux実機確認) |
-| proot Ubuntu | プロジェクト別Proton Passの認証切り替え・保管庫の参照範囲・補完・鍵キャッシュを確認済み。Linux版miseの優先とnpm CLIによる導入を修正し、利用者が起動確認と更新保留を含む `upd mise` の正常終了を確認した。Neovimの確認範囲は個別記録を参照。[Proton Pass手順書](setup/proton-pass.md#現在の状態)・[ツール更新方針](setup/tool-version-policy.md)・[Neovimの検証記録](setup/neovim-dependencies.md) |
-| WSL2・ネイティブ・QEMUのUbuntu | 対応する環境フラグと導入方法は[環境別の検証範囲](testing/environment-matrix.md)を参照。GitHub ActionsのUbuntuで共通テストは通っている。各環境の通常起動、アプリ操作、実認証の結果は個別に確認する。 |
+| Termux本体 | 基礎導入、共通テスト、tmux、Yaziのプレビュー、Proton Pass、NeovimのNV-06を確認済み。追加CLIの新規導入と除外、フォントの自動取得・適用、PR #32の修正版`make check`も利用者が確認した。TideFTPの試験ビルドでFTPS往復転送・キーリング解除後の再接続、その後の正式版`v0.4.5`導入を確認済み。共通化後の起動・保存と補完の実端末確認は残る。[Termux版の引き継ぎ](CODEX_TERMUX_HANDOFF.md)・[実機チェックリスト](testing/termux-checklist.md)・[TideFTP](setup/tideftp-termux.md) |
+| proot Ubuntu | Proton Passの認証分離・補完・鍵キャッシュ、Linux版miseの優先とnpm CLI導入、更新保留を含む`upd mise`の成功を確認済み。追加CLIと用途別mise設定の適用・導入、TideFTPの導入・サーバー接続も確認済み。PR #35の適用後は`tideftp-proot`のエラー解消とパスワード保存を利用者が確認した。終了・再起動後の再接続と補完の実端末確認は残る。[更新方針](setup/tool-version-policy.md)・[TideFTP](setup/tideftp.md)・[Neovimの記録](setup/neovim-dependencies.md) |
+| WSL2・ネイティブ・QEMUのUbuntu | 対応フラグと導入方法は[環境別の検証範囲](testing/environment-matrix.md)を参照。GitHub ActionsのUbuntuで共通テストは成功している。各環境の実導入・アプリ操作・実認証を確認した結果ではない。 |
 
 ### 現行仕様の参照先
 
 | 対象 | 確定済みの仕様と参照先 |
 | --- | --- |
-| 構築と環境制御 | 展開ソースは `home/`。Termuxは専用bootstrapとpkg、Ubuntu系はAPT・miseを使い、prootではHomebrewを除外する。[README](../README.md)・[環境別制御](testing/environment-matrix.md) |
-| miseと日常更新 | prootでは既存の `~/.local/bin/mise` を優先し、npmのpackage managerとshell-outを条件付きで設定する。Ubuntu系では導入・更新後にCodex・Oxlint・TypeScript・TideFTPの起動を確認する。Nodeはlatestとし、npm関連20ツールを3日、その他を24時間保留する。[版管理方針](setup/tool-version-policy.md) |
-| TideFTP | Ubuntu系4環境はmise、Termuxは正式タグからのビルドで導入する。個別更新は`upd tideftp`。Termux本体の正式版`v0.4.5`導入、prootの導入・起動・サーバー接続は利用者が確認済み。prootでは`tideftp-proot`の適用後にエラー解消とパスワード保存を確認済み。終了・再起動後の再接続は残る。[導入・更新手順と検証範囲](setup/tideftp.md) |
-| Proton Pass | `--profile NAME` で明示選択し、指定なしはグローバル利用。プロジェクトごとにPAT暗号文・CLIセッション・暗号化鍵・鍵キャッシュを分離する。プロジェクト側はenv限定で、既存のPAT用identityを共有する。[仕様・実装記録](setup/proton-pass.md) |
-| 鍵キャッシュ | CLI暗号化鍵だけを保持し、PATとidentityはキャッシュしない。既定15分、15・30・45・60分を選択できる。[操作手順](setup/proton-pass.md#7-プロジェクト別patとキャッシュ期限の実装2026-11-18) |
-| Neovim | Mason依存の除去、DAP修正、NV-06の旧設定整理、scrollbar v2移行、キーマップの衝突修正とdescriptionの日本語化は対応済み。本体はlatestを維持する。[依存・検証記録](setup/neovim-dependencies.md)・[版管理方針](setup/tool-version-policy.md) |
-| スナップショット | `lazy-lock.json` はGit・chezmoi管理から除外し、必要時に手動保存する。`save`・`list`・`show`・`prepare` を備え、復元は別の明示操作で行う。[設計と確認記録](setup/neovim-dependencies.md#nv-05のスナップショット設計2026-11-17) |
+| 構築と環境制御 | 展開ソースは`home/`。Termuxは専用bootstrapとpkg、Ubuntu系はAPT・miseを使い、prootではHomebrewを除外する。[README](../README.md)・[環境別制御](testing/environment-matrix.md) |
+| miseと日常更新 | prootでは既存の`~/.local/bin/mise`を優先し、npm CLIを条件付きで使う。Ubuntu系では導入・更新後にCodex・Oxlint・TypeScript・TideFTPの起動を確認する。Nodeとnpm系ツールは公開後3日、その他は24時間保留する。[版管理方針](setup/tool-version-policy.md) |
+| 追加CLI・tldr | mise一覧は用途別に整理済み。btop・duf・procs・trippy・Playwright CLIはTermux・prootから除外する。Ubuntu系はtlrcへ移行し、コマンド名`tldr`と既存エイリアスを維持。Termuxはpkgのtealdeerを維持する。[導入対象と移行手順](setup/dependencies.md#追加cliの導入対象) |
+| Termuxフォント | HackGen35 Console NF Regular v2.10.0を通常適用で取得・検証し、既存フォントを退避して反映する。ハードリンク非対応のPythonでも使えるよう修正済み。[導入・復旧手順](setup/dependencies.md#termuxのフォント自動適用) |
+| TideFTP | Ubuntu系4環境はmise、Termuxは正式タグのネイティブビルドで導入する。個別更新は`upd tideftp`。パスワード保存は`tideftp-proot`・`tideftp-termux`で手動解除し、共通の`tideftp-keyring`を使う。Zsh補完は実行ファイル名とTUI起動引数が対象。[導入・更新・補完](setup/tideftp.md) |
+| Proton Pass | `--profile NAME`で明示選択し、指定なしはグローバル利用。PAT暗号文・CLIセッション・CLI暗号化鍵・鍵キャッシュをプロジェクトごとに分離する。プロジェクト側はenv限定で、既存のPAT用identityを共有する。[仕様・実装記録](setup/proton-pass.md) |
+| 鍵キャッシュ | CLI暗号化鍵だけを保持し、PATとidentityはキャッシュしない。既定15分、15・30・45・60分を選択できる。鍵投入前の常駐期限は後続候補として残る。[操作手順](setup/proton-pass.md#7-プロジェクト別patとキャッシュ期限の実装2026-11-18) |
+| Neovim | Mason依存除去、DAP修正、NV-06の旧設定整理、scrollbar v2移行、キーマップの衝突修正と日本語化は対応済み。本体はlatestを維持する。[依存・検証記録](setup/neovim-dependencies.md)・[版管理方針](setup/tool-version-policy.md) |
+| スナップショット | `lazy-lock.json`はGit・chezmoi管理から除外し、必要時に手動保存する。`save`・`list`・`show`・`prepare`を備え、復元は別の明示操作で行う。[設計と確認記録](setup/neovim-dependencies.md#nv-05のスナップショット設計2026-11-17) |
+| Git hooks | pre-commitはステージ済みソースの静的検証。pre-pushは通常のMarkdownだけなら空白確認、それ以外・判定不能時は全動作テストを実行する。CIと手動の`make check`は静的検証と全テストを担当する。[見直し記録](reviews/test-suite-audit.md)・[共通検証](testing/checks.md) |
+| 開発ディレクトリ | 共通・Linux・Windowsの運用文書を`docs/development-directory/`で管理する。dotfilesはchezmoiのソース状態として`~/.local/share/chezmoi`を維持する。[共通規約](development-directory/common.md)・[Linux](development-directory/linux.md)・[Windows](development-directory/windows.md) |
+
+### PR #29〜#35の完了内容
+
+| PR | 完了内容と利用者の確認 |
+| --- | --- |
+| #29 | 引き継ぎ・README・docsの整合を修正し、natural-japaneseの依存をuv経由で利用する手順を追加した |
+| #30 | CLIの環境別導入とtlrc移行、mise一覧の用途別整理を実装。prootの適用・導入と、Termuxの新規導入・除外を利用者が確認した |
+| #31 | Termuxのフォント自動導入を実装。Python 3.14のハードリンク非対応をコピーで解消し、利用者が再実行で取得・適用の成功を確認した |
+| #32 | 文書だけのpre-pushを軽量化し、テストの命名・重複とフックの役割を整理。Termuxで復旧テストのパス長・実行権限を修正し、利用者が`make check`の全成功を確認した |
+| #33 | 開発ディレクトリ運用を共通・Linux・Windowsの3文書へ整理。dotfilesの配置は`~/.local/share/chezmoi`を維持した |
+| #34 | tmuxのprefixを維持した`Ctrl+s`送信、Termuxのキーリング起動、TideFTPの正式版導入、Ubuntu系の自動導入と環境別更新を実装。Termuxで保存・再接続と正式版の導入を利用者が確認した |
+| #35 | proot向けのキーリング依存と起動処理を追加し、Termuxと共通化。Zsh補完も追加した。利用者はprootへの適用後のエラー解消とパスワード保存を確認した |
+
+PR #35のLinux側の`make check`は静的検証・unittest 474件・Bats 18件が成功し、skip 0件。各コミットのpre-commitとpush時のpre-pushも成功した。GitHub Actionsの成功とマージは利用者も確認済み。補完はUbuntu版・Termux版Zshの双方をproot内の隔離HOMEで検証した結果であり、利用者の実シェルの操作とは分ける。
+
+Termux本体の直近の共通テストはPR #32の修正版で、利用者が`make lint`と`make check`の全成功を確認した。unittest 427件・Bats 18件の構成で、PR #35の474件をTermux本体で実行した結果ではない。新しいフックを通常のcommit・pushで起動した結果と待ち時間は未確認。[Termux実機記録](testing/termux-checklist.md#フック見直し後のtermux検証2026-11-29)
 
 ### PR #24〜#28の完了内容
 
@@ -48,21 +67,24 @@ Proton Passの更新・復旧・同時利用・キャッシュ期限の検証追
 | #27 | `grr` や `<Space>cv` などへ競合するキーを再配置し、Quicker等の設定不備を修正。descriptionを `[処理の種類]処理の内容` の日本語へ統一し、内部生成分はwhich-keyとSnacksの表示時に変換する。利用者がLSP・Quickfix・再配置キーと日本語表示を確認。詳細は[キーマップの記録](setup/neovim-dependencies.md#キーマップの衝突整理2026-11-23)を参照 |
 | [#28](https://github.com/shioyakizakana/dotfiles/pull/28) | Proton Passの隔離結合テスト6件、更新・復旧の手順、環境別の実機結果を追加。`dab096b` がテスト追加、`61e5821` が手順と結果の記録。利用者がActionsの成功とPR内容を確認し、マージ済み |
 
-PR #28の最終の全体検証とpre-pushは、静的検証・unittest 391件・Bats 18件が成功し、skip 0件。Proton Pass関連71件を含む。GitHub Actionsの成功は利用者も確認済み。これは今回のLinux環境の結果で、Termux本体の共通テストを再実行した結果ではない。
+PR #28の最終の全体検証とpre-pushは、静的検証・unittest 391件・Bats 18件が成功し、skip 0件。Proton Pass関連71件を含む。GitHub Actionsの成功は利用者も確認済み。これはPR #28のLinux環境の結果で、Termux本体の共通テストを再実行した結果ではない。
 
-PR #27ではunittest 385件・Bats 18件、skip 0件とLua 21ファイルの静的検証が成功した。Termux本体の共通テストは以前のunittest 362件・Bats 18件、skip 0件の記録を維持する。[Termuxの検証記録](CODEX_TERMUX_HANDOFF.md#現在の到達点2026-11-23)
+PR #27ではunittest 385件・Bats 18件、skip 0件とLua 21ファイルの静的検証が成功した。PR #27時点のTermux本体の記録はunittest 362件・Bats 18件、skip 0件だった。最新の実機結果は上記のPR #32の記録を参照する。[Termuxの検証記録](CODEX_TERMUX_HANDOFF.md#現在の到達点2026-11-23)
 
 ### 別環境で再開する手順
 
-1. 対象環境の中で `git status --short --branch`、`git log -3 --oneline`、`uname -sm` を実行する。proot Ubuntuはゲスト側の作業コピーを使い、Termux本体の生成hookや実行ファイルを共用しない。
-2. リポジトリと対象ディレクトリの規約を読み、[初期構築手順](../README.md)と[環境別の検証範囲](testing/environment-matrix.md)を確認する。Termux本体ではpkgと専用bootstrapを使う。Ubuntu系ではAPTと既存のmise設定に従い、prootではHomebrewの自動導入を省く。TermuxとprootのProton Pass providerはenv。
-3. Proton Passの続きは[手順書の現在の状態](setup/proton-pass.md#現在の状態)と[14節の検証記録](setup/proton-pass.md#14-更新復旧同時利用の検証2026-11-23)を確認する。mise・Neovimは上記の仕様参照先を使う。完了したテスト追加や実機確認を未着手として扱わず、下記の残件から利用者と次のタスクを選ぶ。
-4. 必要に応じて `bash bootstrap/bootstrap-tools.sh --check` で基礎ツールを確認し、終了コードと不足表示を見る。変更内容に応じた検証を選び、全体確認が必要なときに `make check` を実行する。依存の自動導入は行わず、導入・設定適用・認証はAGENTS.mdに従う。[共通検証手順](testing/checks.md)
+1. 対象環境の中で`git status --short --branch`、`git log -3 --oneline`、`uname -sm`を実行する。proot Ubuntuはゲスト側の作業コピーを使い、Termux本体の生成hookや実行ファイルを共用しない。
+2. リポジトリと対象ディレクトリの規約を読み、[初期構築手順](../README.md)と[環境別の検証範囲](testing/environment-matrix.md)を確認する。Termuxは専用bootstrapとpkg、Ubuntu系はAPT・miseを使う。prootではHomebrewを除外し、TermuxとprootのProton Pass providerはenvを維持する。
+3. 対象タスクの手順書と下記の残件を読む。TideFTPは[共通手順](setup/tideftp.md)と[Termux手順](setup/tideftp-termux.md)、追加CLI・フォントは[依存一覧](setup/dependencies.md)を参照する。完了した導入・検証を未着手として扱わない。
+4. 必要に応じて`bash bootstrap/bootstrap-tools.sh --check`で基礎ツールを確認し、変更に対応する検証を選ぶ。文書だけの更新は文章の確認、コードの全体確認は`make check`を使う。導入・設定適用・認証はAGENTS.mdに従う。[共通検証手順](testing/checks.md)
 
 ### 保留と後続作業
 
-- Proton Passの初回の検証用キャッシュ起動待ちタイムアウト、コミット前のbootstrapテストのタイムアウト、Termuxの長時間経過後のinfo失敗は原因未特定。必要に応じて発生条件と時刻を確認する。実機での復帰成功と、失敗原因の特定は分けて扱う。
-- ツール未導入のTermuxを用意できないため、`make bootstrap-neovim-tools` の初回一括導入は保留。既存環境での再実行と、隔離HOMEでのNimLSP初回ビルドは確認済み。[一括導入の手順](setup/dependencies.md#neovim用ツールの一括導入)
+- 次の実装候補は、Proton Pass鍵キャッシュの起動失敗・中断時の後始末。現コードでは鍵投入前の常駐プロセスに終了期限がなく、起動途中の中断でプロセスやソケットが残る可能性がある。ダミー鍵と隔離HOMEで再現し、既存のTTL・認証分離を維持して検証する方針を提案済み。今回の依頼は文書更新のみで、改善の実装と残留の再現検証は未着手。[DF-01の残件](reviews/dotfiles-audit.md#df-01常駐プロセスへのpat継承)・[現コード](../home/dot_local/bin/private_executable_proton-pass-key-cache.py.tmpl)
+- TideFTPは、利用者の実シェルでのTAB操作、共通化後のTermuxでの起動・保存、prootでの終了・再起動後の再接続が未確認。Termuxの正式版差し替え後のFTPS往復転送、他のUbuntu環境・x64、将来の新リリースへの実更新も別途確認する。[確認範囲](setup/tideftp.md#確認済みの範囲)
+- YaziはGit状態表示・toggle-pane・chmod・sessionと他環境の同じ操作が未確認。DF-09・DF-10の後続として、一時ファイルを使って確認する。追加のツール固定は互換性問題が確認されたものから検討し、Neovimのlatest維持は変更しない。[Yaziの確認順序](setup/yazi-dependencies.md#次の作業と確認順序)・[版管理方針](setup/tool-version-policy.md)
+- Proton Passの初回の検証用キャッシュ起動待ちタイムアウト、コミット前のbootstrapテストのタイムアウト、Termuxの長時間経過後のinfo失敗は原因未特定。上記の鍵投入前の常駐期限と同じ原因かは未確認。実機での復帰成功と、失敗原因の特定は分けて扱う。
+- ツール未導入のTermuxを用意できないため、`make bootstrap-neovim-tools`の初回一括導入は保留。既存環境での再実行と、隔離HOMEでのNimLSP初回ビルドは確認済み。[一括導入の手順](setup/dependencies.md#neovim用ツールの一括導入)
 - PATそのものの期限経過による失効、logout失敗時の実機復旧、未許可項目への直接アクセス拒否、sqlsの実DB接続は未確認。SOPSとmiseの連携は、対象プロジェクトが決まってから鍵の保管・復旧とタスクへの値の渡し方を設計する。[Proton Passの残件](setup/proton-pass.md#現在の状態)
 
 <a id="proton-pass検証の進め方"></a>
