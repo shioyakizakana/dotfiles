@@ -17,10 +17,10 @@ from chezmoi_template import render_template
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class TideftpTermuxTests(unittest.TestCase):
+class TideftpKeyringTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = render_template(ROOT / "home/dot_local/bin/executable_tideftp-termux.tmpl")
+        cls.source = render_template(ROOT / "home/dot_local/bin/executable_tideftp-keyring.tmpl")
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory(prefix="tideftp tests ")
@@ -35,9 +35,9 @@ class TideftpTermuxTests(unittest.TestCase):
             path = self.bin / name
             path.write_text("fixture only; must not execute\n")
             path.chmod(0o700)
-        self.module = types.ModuleType("tideftp_termux_fixture")
-        exec(compile(self.source, "tideftp-termux", "exec"), self.module.__dict__)
-        self.module.TERMUX_BIN = self.bin
+        self.module = types.ModuleType("tideftp_keyring_fixture")
+        exec(compile(self.source, "tideftp-keyring", "exec"), self.module.__dict__)
+        self.module.TOOLS_BIN = self.bin
         self.environment = {"HOME": str(self.home), "PATH": str(self.bin)}
         self.enterContext(mock.patch.dict(os.environ, self.environment, clear=True))
         self.enterContext(mock.patch.object(tempfile, "tempdir", str(self.base / "tmp")))

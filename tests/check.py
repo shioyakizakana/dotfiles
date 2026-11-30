@@ -26,7 +26,6 @@ BASH_FILES = (
     "bootstrap/bootstrap-tools.sh",
     "bootstrap/install-termux-nimlsp.sh",
     "bootstrap/setup-proton-pass.sh",
-    "home/.chezmoiscripts/run_after_install-apt.sh",
     "home/.chezmoiscripts/run_after_install-brew.sh",
     "home/.chezmoiscripts/run_after_install-mise.sh",
     "home/dot_config/shell/aliases.sh",
@@ -36,6 +35,7 @@ BASH_FILES = (
     "home/dot_local/bin/executable_textlint-ja",
 )
 TEMPLATE_BASH_FILES = (
+    "home/.chezmoiscripts/run_after_install-apt.sh.tmpl",
     "home/dot_config/shell/env.sh.tmpl",
     "home/dot_local/bin/executable_update_apps.tmpl",
 )
@@ -179,7 +179,7 @@ def run_lint():
     for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
                  "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
                  "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
-                 "home/dot_local/bin/executable_tideftp-termux.tmpl"):
+                 "home/dot_local/bin/executable_tideftp-keyring.tmpl"):
         ast.parse(render_template(ROOT / name), filename=name)
     load_mise_config()
     for path in sorted((ROOT / "home/dot_config/yazi").glob("*.toml")):

@@ -82,8 +82,8 @@ CHEZMOI_SCRIPTS_DIR="$REPO_ROOT/home/.chezmoiscripts"
   [ -d "$CHEZMOI_SCRIPTS_DIR" ]
 }
 
-@test "home/.chezmoiscripts/run_after_install-apt.sh exists" {
-  [ -f "$CHEZMOI_SCRIPTS_DIR/run_after_install-apt.sh" ]
+@test "home/.chezmoiscripts/run_after_install-apt.sh.tmpl exists" {
+  [ -f "$CHEZMOI_SCRIPTS_DIR/run_after_install-apt.sh.tmpl" ]
 }
 
 @test "home/.chezmoiscripts/run_after_install-brew.sh exists" {

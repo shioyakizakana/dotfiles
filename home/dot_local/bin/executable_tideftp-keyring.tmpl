@@ -19,7 +19,8 @@ import warnings
 from xml.sax.saxutils import escape
 
 
-TERMUX_BIN = Path({{ joinPath (env "PREFIX") "bin" | toJson }})
+TOOLS_BIN = Path({{ if get . "termux" }}{{ joinPath (env "PREFIX") "bin" | toJson }}{{ else }}"/usr/bin"{{ end }})
+PROGRAM = Path(sys.argv[0]).name
 SERVICE = "org.freedesktop.secrets"
 SERVICE_PATH = "/org/freedesktop/secrets"
 
@@ -30,7 +31,7 @@ def read_password(prompt):
             warnings.simplefilter("error", getpass.GetPassWarning)
             return getpass.getpass(prompt)
     except getpass.GetPassWarning:
-        raise RuntimeError("パスワード入力を非表示にできません。Termuxの対話端末で再実行してください") from None
+        raise RuntimeError("パスワード入力を非表示にできません。対話端末で再実行してください") from None
 
 
 def stop(process):
@@ -44,7 +45,7 @@ def stop(process):
 
 
 def wait_unlocked(environment, daemon):
-    command = [str(TERMUX_BIN / "gdbus"), "call", "--session"]
+    command = [str(TOOLS_BIN / "gdbus"), "call", "--session"]
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         if daemon.poll() is not None:
@@ -91,14 +92,14 @@ def launch(command, password):
         environment.update(DBUS_SESSION_BUS_ADDRESS=address,
                            GNOME_KEYRING_CONTROL=str(runtime / "keyring"))
         bus = subprocess.Popen(
-            [str(TERMUX_BIN / "dbus-daemon"), "--nofork", "--config-file=" + str(config),
+            [str(TOOLS_BIN / "dbus-daemon"), "--nofork", "--config-file=" + str(config),
              "--print-address=1"], env=environment, stdout=subprocess.PIPE,
         )
         try:
             if not select.select([bus.stdout], [], [], 15)[0] or not bus.stdout.readline():
                 raise RuntimeError("専用D-Busを起動できませんでした")
             daemon = subprocess.Popen(
-                [str(TERMUX_BIN / "gnome-keyring-daemon"), "--foreground", "--unlock",
+                [str(TOOLS_BIN / "gnome-keyring-daemon"), "--foreground", "--unlock",
                  "--components=secrets", "--control-directory=" + str(runtime / "keyring")],
                 env=environment, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
             )
@@ -125,10 +126,10 @@ def main(argv=None):
         raise RuntimeError("TideFTPの実行ファイルを指定するか、tideftpをPATHへ追加してください")
     command[0] = executable
     for name in ("dbus-daemon", "gnome-keyring-daemon", "gdbus"):
-        if not os.access(TERMUX_BIN / name, os.X_OK):
-            raise RuntimeError(name + "がありません。Termuxの導入手順を確認してください")
+        if not os.access(TOOLS_BIN / name, os.X_OK):
+            raise RuntimeError(str(TOOLS_BIN / name) + "がありません。導入手順を確認してください")
     if not sys.stdin.isatty():
-        raise RuntimeError("パスワードはTermuxの端末で入力してください")
+        raise RuntimeError("パスワードは対話端末で入力してください")
     os.umask(0o077)
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     if not data_home.is_absolute():
@@ -140,7 +141,7 @@ def main(argv=None):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise RuntimeError("別のtideftp-termuxが実行中です。終了してから再実行してください") from None
+            raise RuntimeError(f"別の{PROGRAM}が実行中です。終了してから再実行してください") from None
         creating = not (keyrings / "login.keyring").exists()
         if creating:
             print("パスワード付きのloginキーリングを作成します: " + str(keyrings), file=sys.stderr)
@@ -163,8 +164,8 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         raise SystemExit(130) from None
     except EOFError:
-        print("tideftp-termux: パスワードの入力を完了できませんでした", file=sys.stderr)
+        print(PROGRAM + ": パスワードの入力を完了できませんでした", file=sys.stderr)
         raise SystemExit(1) from None
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-        print("tideftp-termux: " + str(error), file=sys.stderr)
+        print(PROGRAM + ": " + str(error), file=sys.stderr)
         raise SystemExit(1) from None

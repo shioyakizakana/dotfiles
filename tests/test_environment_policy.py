@@ -29,14 +29,18 @@ class EnvironmentPolicyTests(unittest.TestCase):
         scripts.mkdir()
         for name in ("apt", "brew", "mise"):
             # managedはスクリプトを実行しない。実スクリプトは持ち込まない。
-            (scripts / f"run_after_install-{name}.sh").write_text(
+            suffix = ".sh.tmpl" if name == "apt" else ".sh"
+            (scripts / f"run_after_install-{name}{suffix}").write_text(
                 "#!/usr/bin/env bash\nexit 99\n"
             )
         (scripts / "run_after_install-termux-font.py.tmpl").write_text("raise SystemExit(99)\n")
         (scripts / "run_after_install-termux-tideftp.py.tmpl").write_text("raise SystemExit(99)\n")
-        tideftp = self.source / "dot_local/bin/executable_tideftp-termux.tmpl"
+        tideftp = self.source / "dot_local/bin/executable_tideftp-keyring.tmpl"
         tideftp.parent.mkdir(parents=True)
         tideftp.write_text("raise SystemExit(99)\n")
+        for name in ("termux", "proot"):
+            shutil.copyfile(ROOT / f"home/dot_local/bin/symlink_tideftp-{name}",
+                            tideftp.with_name(f"symlink_tideftp-{name}"))
         tideftp.with_name("executable_install-termux-tideftp.tmpl").write_text("raise SystemExit(99)\n")
         tideftp.with_name("executable_tideftp").write_text("fixture binary; must not execute\n")
         mise = self.source / "dot_config/mise/config.toml.tmpl"
@@ -83,6 +87,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
         return set(result.stdout.splitlines())
 
     def installer_names(self, entries):
+        entries = {entry.removesuffix(".tmpl") for entry in entries}
         return {
             name for name in ("apt", "brew", "mise")
             if f".chezmoiscripts/run_after_install-{name}.sh" in entries
@@ -127,7 +132,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
                         flags.get("termux", False),
                     )
                     self.assertEqual(
-                        "dot_local/bin/executable_tideftp-termux.tmpl" in entries,
+                        "dot_local/bin/symlink_tideftp-termux" in entries,
                         flags.get("termux", False),
                     )
                     self.assertEqual(
@@ -136,11 +141,41 @@ class EnvironmentPolicyTests(unittest.TestCase):
                     )
                     self.assertNotIn("dot_local/bin/executable_tideftp", entries)
 
+    def test_proot_keyring_commands_follow_environment_flags(self):
+        for name in ("termux", "proot"):
+            self.assertEqual((ROOT / f"home/dot_local/bin/symlink_tideftp-{name}").read_text().strip(),
+                             "tideftp-keyring")
+        for flags in ({"prootUbuntu": True}, {"termux": True},
+                      {"termux": True, "prootUbuntu": True}, {"nativeUbuntu": True},
+                      {"wslUbuntu": True}, {"qemuUbuntu": True}, {}):
+            for os_name in ("linux", "android"):
+                with self.subTest(flags=flags, os_name=os_name):
+                    entries = self.managed(flags, os_name)
+                    proot = flags.get("prootUbuntu", False) and not flags.get("termux", False)
+                    shared = proot or flags.get("termux", False)
+                    self.assertEqual("dot_local/bin/executable_tideftp-keyring.tmpl" in entries, shared)
+                    self.assertEqual("dot_local/bin/symlink_tideftp-proot" in entries, proot)
+        for os_name in ("darwin", "windows"):
+            entries = self.managed({"prootUbuntu": True}, os_name)
+            self.assertNotIn("dot_local/bin/symlink_tideftp-proot", entries)
+            self.assertNotIn("dot_local/bin/executable_tideftp-keyring.tmpl", entries)
+
+    def test_proot_keyring_uses_ubuntu_binaries_with_inherited_prefix(self):
+        template = (ROOT / "home/dot_local/bin/executable_tideftp-keyring.tmpl").read_text()
+        for termux, os_name in ((False, "linux"), (False, "android"), (True, "android")):
+            with self.subTest(termux=termux, os_name=os_name):
+                result = self.run_chezmoi(["execute-template"], {"prootUbuntu": True, "termux": termux},
+                                         os_name, template)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                namespace = {"__name__": "fixture"}
+                exec(compile(result.stdout, "tideftp-keyring", "exec"), namespace)
+                self.assertEqual(namespace["TOOLS_BIN"], self.prefix / "bin" if termux else Path("/usr/bin"))
+
     def test_termux_python_shebang_uses_prefix_env(self):
         for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
                      "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
                      "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
-                     "home/dot_local/bin/executable_tideftp-termux.tmpl"):
+                     "home/dot_local/bin/executable_tideftp-keyring.tmpl"):
             template = (ROOT / name).read_text()
             for os_name in ("linux", "android"):
                 with self.subTest(name=name, os_name=os_name):
