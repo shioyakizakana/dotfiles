@@ -12,6 +12,9 @@ main() {
   local -a packages=(autoconf build-essential cmake curl gpg libbz2-dev
     libcurl4-openssl-dev libreadline-dev libsqlite3-dev libssl-dev zlib1g-dev
     make tar tree unzip vim wget)
+{{- if and (get . "prootUbuntu") (not (get . "termux")) }}
+  packages+=(dbus gnome-keyring libglib2.0-bin)
+{{- end }}
   local -a missing=()
 
   command -v apt >/dev/null 2>&1 || {
@@ -58,7 +61,20 @@ main() {
     # update失敗後にinstallへ進まないよう、各処理の失敗で停止する。
     "${apt_command[@]}" update -y || return "$?"
 
-    "${apt_command[@]}" install -y --no-upgrade "${missing[@]}" || return "$?"
+    local -a regular_missing=() keyring_missing=()
+    for package in "${missing[@]}"; do
+      case "$package" in
+      dbus | gnome-keyring | libglib2.0-bin) keyring_missing+=("$package") ;;
+      *) regular_missing+=("$package") ;;
+      esac
+    done
+    if ((${#regular_missing[@]} > 0)); then
+      "${apt_command[@]}" install -y --no-upgrade "${regular_missing[@]}" || return "$?"
+    fi
+    if ((${#keyring_missing[@]} > 0)); then
+      # PAM連携やPKCS#11を推奨パッケージ経由で追加しない。
+      "${apt_command[@]}" install -y --no-upgrade --no-install-recommends "${keyring_missing[@]}" || return "$?"
+    fi
 
     log "インストールが完了しました。"
   else

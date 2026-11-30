@@ -16,6 +16,7 @@
 | mini.test | 既存のlazy.nvim定義を使用。Luaファイルで読み込み、検証済みrevisionへ固定 | LuaRocksからは導入しない。開発プロジェクトでは[最小構成のテスト手順](../testing/neovim-plugin-tests.md)に従い、開発用依存を別に管理する |
 | Rust補助ツール・nimlsp | 同じmise処理の後半でrustup・nimbleを使う | 各処理の失敗を終了状態で伝える。nimlspはNimとのビルド時版も確認し、不一致なら[復旧手順](nimlsp-recovery.md)を案内して停止する |
 | chafa・resvg・フォントなど | Homebrew対象環境では`home/dot_Brewfile` | chafaは導入失敗のためmise一覧から除外済み。復活や他方式への自動移行は行わない |
+| TideFTPのパスワード保存 | prootは通常適用のAPTで`dbus`・`gnome-keyring`・`libglib2.0-bin`を準備 | `tideftp-proot`で手動解除する。推奨パッケージによるPAM連携の追加は行わない。[専用手順](tideftp.md#proot-ubuntuでパスワードを保存する)を参照 |
 | textlintのnpm依存 | 展開後に利用者が`npm ci`で準備 | ラッパーが不足と準備先を表示する。実行時の自動導入は行わない |
 
 Ubuntu向けのAPT手順はnative Ubuntu・WSL Ubuntu・proot Ubuntuが対象。その他のLinuxではOSのパッケージ提供状況を確認する。bootstrap-tools.shはTermux本体も判定し、pkgを使う。chezmoi適用時の環境別制御では、引き続きTermux本体へのUbuntu用mise設定と3本の導入スクリプトの展開を除外する。

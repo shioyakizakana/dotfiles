@@ -54,9 +54,12 @@ fi
 
 unset _zcompdump
 
-# 既存のzcompdumpにも、新しく追加したProton Pass補完を登録する。
+# 既存のzcompdumpにも、管理対象の補完を登録する。
 autoload -Uz _proton-pass
 compdef _proton-pass proton-pass proton-pass-key-cache.py setup-proton-pass-project
+
+autoload -Uz _tideftp-keyring
+compdef _tideftp-keyring tideftp-proot tideftp-termux tideftp-keyring
 
 
 # ------------------------------------------------------------

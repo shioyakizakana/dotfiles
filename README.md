@@ -367,7 +367,7 @@ make -C "$HOME/.local/share/chezmoi" apply
 
 | スクリプト| 処理内容 |
 | --- | --- |
-| `run_after_install-apt.sh` | 不足パッケージがある場合に確認し、一覧更新後に`--no-upgrade`で不足分を導入 |
+| `run_after_install-apt.sh.tmpl` | 不足パッケージがある場合に確認し、一覧更新後に`--no-upgrade`で不足分を導入 |
 | `run_after_install-brew.sh` | Homebrewの導入を確認し、`~/.Brewfile`の不足依存を`--no-upgrade`で導入 |
 | `run_after_install-mise.sh` | `~/.config/mise/config.toml`に従い不足ツールを`mise install`で導入。Codex・Oxlint・TypeScript・TideFTPの起動と、Rust・LuaRocks・nimlspの補助依存も確認 |
 | `run_after_install-termux-font.py.tmpl` | Termux限定。HackGen35 Console NF Regularの固定版を検証し、既存フォントを退避して配置・再読み込み |
@@ -381,9 +381,11 @@ make -C "$HOME/.local/share/chezmoi" apply
 
 Termux本体では、通常の適用時にフォントのダウンロードから反映までを自動実行する。導入済みならダウンロードを省く。既存フォントの退避と復旧方法は[フォントの自動適用](docs/setup/dependencies.md#termuxのフォント自動適用)を参照する。
 
-Ubuntu系4環境のTideFTPはmiseで公式Linux配布物を導入する。個別更新は`upd tideftp`、一括更新は`upd mise`を使う。[導入と更新の手順](docs/setup/tideftp.md)を参照する。
+Ubuntu系4環境のTideFTPはmiseで公式Linux配布物を導入する。prootではキーリング用の3パッケージをAPTで準備し、パスワードを保存する場合は`tideftp-proot`から起動する。個別更新は`upd tideftp`、一括更新は`upd mise`を使う。[導入と更新の手順](docs/setup/tideftp.md)を参照する。
 
 TermuxのTideFTPは、通常適用時に公式タグ`v0.4.5`からネイティブビルドして導入する。同じ版か新しい正式版があれば再ビルドしない。更新は`upd tideftp`または`upd all`で行う。パスワードを保存する場合は、手動起動コマンド`tideftp-termux`を使う。`dev`表示の意味と更新・キーリングの確認方法は[TermuxでのTideFTP導入・起動手順](docs/setup/tideftp-termux.md)を参照する。
+
+`tideftp-proot`と`tideftp-termux`はZshのTAB補完にも対応する。実行ファイル名・起動オプション・ローカルファイルの補完例は[手順書](docs/setup/tideftp.md#zshのtab補完)を参照する。
 
 不足導入を辞退した場合は次回の適用で再確認する。確認入力の取得失敗や導入失敗はエラーとして終了し、再適用で再試行できる。
 通常適用では既存ツールの一括更新を行わない。更新は7.1節の`update_apps`で指定する。

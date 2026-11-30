@@ -6,15 +6,24 @@ import subprocess
 import tempfile
 import unittest
 
+from chezmoi_template import render_template
+
 
 SOURCE = (
     Path(__file__).resolve().parents[1]
-    / "home/.chezmoiscripts/run_after_install-apt.sh"
+    / "home/.chezmoiscripts/run_after_install-apt.sh.tmpl"
 )
 BASH = shutil.which("bash")
 
 
 class AptInstallTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sources = {
+            (proot, termux): render_template(SOURCE, {"prootUbuntu": proot, "termux": termux})
+            for proot in (False, True) for termux in (False, True)
+        }
+
     def setUp(self):
         workspace = tempfile.TemporaryDirectory(prefix="apt policy ")
         self.addCleanup(workspace.cleanup)
@@ -32,14 +41,19 @@ class AptInstallTests(unittest.TestCase):
             'if [[ "$1" == update ]]; then exit "${UPDATE_EXIT:-0}"; fi\n'
             'if [[ "$1" == install ]]; then\n'
             '  [[ "${INSTALL_EXIT:-0}" == 0 ]] || exit "$INSTALL_EXIT"\n'
-            '  : > "$PACKAGE_STATE"\n'
+            '  for package in "${@:2}"; do\n'
+            '    [[ "$package" != "${FAIL_PACKAGE:-}" ]] || exit 17\n'
+            '  done\n'
+            '  for package in "${@:2}"; do\n'
+            '    [[ "$package" == -* ]] || : > "$PACKAGE_STATE.$package"\n'
+            '  done\n'
             'fi\n',
         )
         self.command(
             "dpkg-query",
             '[[ "${QUERY_EXIT:-0}" == 0 ]] || exit "$QUERY_EXIT"\n'
             'package="${@: -1}"\n'
-            'if [[ "${ALL_INSTALLED:-0}" == 1 || -f "$PACKAGE_STATE" ||\n'
+            'if [[ "${ALL_INSTALLED:-0}" == 1 || -f "$PACKAGE_STATE.$package" ||\n'
             '  ( -n "${MISSING_ONLY:-}" && "$package" != "$MISSING_ONLY" ) ]]; then\n'
             '  printf "install ok installed"\n'
             'else exit 1; fi\n',
@@ -60,9 +74,11 @@ class AptInstallTests(unittest.TestCase):
         path.write_text(f"#!{BASH}\n" + content)
         path.chmod(0o755)
 
-    def run_script(self, answers="y\n", **environment):
+    def run_script(self, answers="y\n", *, proot=False, termux=False, **environment):
+        script = self.base / "install-apt.sh"
+        script.write_text(self.sources[(proot, termux)])
         return subprocess.run(
-            [BASH, "-c", 'source "$1"; main', "--", str(SOURCE)],
+            [BASH, "-c", 'source "$1"; main', "--", str(script)],
             input=answers,
             capture_output=True,
             text=True,
@@ -138,6 +154,39 @@ class AptInstallTests(unittest.TestCase):
         result = self.run_script(MISSING_ONLY="zlib1g-dev")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("apt install -y --no-upgrade zlib1g-dev\n", self.trace.read_text())
+
+    def test_proot_installs_keyring_dependencies_without_recommends(self):
+        for package in ("dbus", "gnome-keyring", "libglib2.0-bin"):
+            with self.subTest(package=package):
+                self.trace.write_text("")
+                result = self.run_script(proot=True, MISSING_ONLY=package)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("apt install -y --no-upgrade --no-install-recommends " + package + "\n",
+                              self.trace.read_text())
+
+    def test_other_environments_do_not_add_keyring_dependencies(self):
+        for proot, termux in ((False, False), (False, True), (True, True)):
+            with self.subTest(proot=proot, termux=termux):
+                result = self.run_script("", proot=proot, termux=termux, MISSING_ONLY="gnome-keyring")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.trace.read_text(), "")
+
+    def test_proot_preserves_base_install_options_and_retries_keyring_failure(self):
+        first = self.run_script(proot=True, FAIL_PACKAGE="gnome-keyring")
+        self.assertEqual(first.returncode, 17, first.stderr)
+        installs = [line for line in self.trace.read_text().splitlines() if line.startswith("apt install ")]
+        self.assertEqual(len(installs), 2)
+        self.assertNotIn("--no-install-recommends", installs[0])
+        expected = "apt install -y --no-upgrade --no-install-recommends dbus gnome-keyring libglib2.0-bin"
+        self.assertEqual(installs[1], expected)
+        self.trace.write_text("")
+        retried = self.run_script(proot=True)
+        self.assertEqual(retried.returncode, 0, retried.stderr)
+        installs = [line for line in self.trace.read_text().splitlines() if line.startswith("apt install ")]
+        self.assertEqual(installs, [expected])
+        self.trace.write_text("")
+        self.assertEqual(self.run_script("", proot=True).returncode, 0)
+        self.assertEqual(self.trace.read_text(), "")
 
     def test_successful_install_is_not_repeated(self):
         first = self.run_script()

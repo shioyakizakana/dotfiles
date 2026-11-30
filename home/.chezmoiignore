@@ -27,6 +27,13 @@ AGENTS.md
 # Android版chezmoiをUbuntuゲスト内から使う構成も、環境フラグで区別する。
 {{ $androidGuest := and (eq .chezmoi.os "android") (or (get . "qemuUbuntu") (get . "prootUbuntu")) }}
 {{ $ubuntu := and (not (get . "termux")) (or (and (eq .chezmoi.os "linux") $ubuntuFlags) $androidGuest) }}
+{{ $prootKeyring := and $ubuntu (get . "prootUbuntu") }}
+{{ if not $prootKeyring }}
+.local/bin/tideftp-proot
+{{ end }}
+{{ if not (or (get . "termux") $prootKeyring) }}
+.local/bin/tideftp-keyring
+{{ end }}
 {{ if not $ubuntu }}
 # Ubuntu用の一括導入とmise設定は、Termuxや未対応環境には適用しない。
 # Termuxのpkg管理対象をmiseでも重複導入しない。pkgはbootstrap-tools.shで扱う。

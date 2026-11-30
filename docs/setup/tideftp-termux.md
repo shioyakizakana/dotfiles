@@ -10,7 +10,7 @@ Termux本体では、chezmoiの通常適用で正式タグのTideFTPを導入し
 
 ## 準備
 
-- 対象はTermux本体。proot Ubuntuや他の環境には、この起動コマンドを配置しない。
+- 対象はTermux本体。proot Ubuntuでは[専用の`tideftp-proot`手順](tideftp.md#proot-ubuntuでパスワードを保存する)を使う。
 - Python 3.11以上と、Termux版の`dbus`・`gnome-keyring`・`glib`を使う。今回の環境には導入済みで、bootstrapの導入対象は増やしていない。
 - ビルドにはTermux版Go 1.26.6以上とclang、明示的な更新にはTermux版gitが必要。`golang`は既存の`make bootstrap-tools`の導入対象で、そのpkg依存にclangを含む。Goが不足・古すぎる場合は自動で別のGoをダウンロードせず停止する。
 - `XDG_DATA_HOME`を指定する場合は絶対パスを使う。GNOME Keyringの保存場所は`${XDG_DATA_HOME:-$HOME/.local/share}/keyrings`となる。
@@ -30,12 +30,13 @@ make CHEZMOI_BIN="$PREFIX/bin/chezmoi" apply
 
 ## 起動
 
-通常適用後は、PATH上の`tideftp`を引数なしで起動できる。
+通常適用後は、PATH上の`tideftp`を引数なしで起動できる。`tideftp-termux`は共通の起動処理`tideftp-keyring`への相対リンクとなり、コマンド名とパスワードの入力方法は維持する。
 
 ```shell
 tideftp-termux
 ```
 
+- ZshのTAB補完は[共通手順](tideftp.md#zshのtab補完)を参照する。本体のオプションを指定する場合は、`tideftp-termux tideftp --protocol=ftps`のように実行ファイル名を明示する。
 - `tideftp`という実行ファイルがPATHにある場合は`tideftp-termux`だけで起動できる。PATHの順に選び、シェルのエイリアスや関数は使わない。
 - 別のバイナリを確認する場合は`tideftp-termux /absolute/path/to/tideftp`のように絶対パスで指定できる。
 - TideFTPへ引数を渡す場合は、実行ファイルの後ろに指定する。PATHに配置した後の例：`tideftp-termux tideftp --demo`。
@@ -158,7 +159,7 @@ TideFTP v0.4.5の`go-keyring` v0.2.8は`login`、なければ`default`エイリ�
 
 作成した起動コマンドも、proot内で一時HOMEと疑似端末を用意し、Termux版Python 3.14・D-Bus・GNOME Keyringで実行した。ダミー資格情報の保存・再取得・削除、誤入力時の起動拒否、パスワードが端末に表示されないこと、終了後の一時領域の削除が成功した。TideFTPの代わりに、上記のGoクライアントを起動した結果である。
 
-自動テストは`tests/test_tideftp_termux.py`と`tests/test_environment_policy.py`で、キーリング用パスワードを引数・環境変数へ渡さないこと、既存ファイルの保持、同時起動の拒否、異常時の停止、環境別の配置を確認する。引数なしでPATH上の`tideftp`を選ぶことと、見つからなければパスワード入力前に停止することも確認する。共通の確認コマンドは`make check`。
+自動テストは`tests/test_tideftp_keyring.py`と`tests/test_environment_policy.py`で、キーリング用パスワードを引数・環境変数へ渡さないこと、既存ファイルの保持、同時起動の拒否、異常時の停止、環境別の配置を確認する。引数なしでPATH上の`tideftp`を選ぶことと、見つからなければパスワード入力前に停止することも確認する。共通の確認コマンドは`make check`。
 
 利用者はTermux本体へ適用し、キーリング用パスワードの入力後、プロファイルの保存が成功したと報告した。起動中のパスワード再要求はなく、TideFTPを終了してから同じパスワードで再起動し、保存済みプロファイルからサーバーへ再接続できた。
 

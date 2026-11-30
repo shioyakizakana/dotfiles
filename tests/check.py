@@ -26,7 +26,6 @@ BASH_FILES = (
     "bootstrap/bootstrap-tools.sh",
     "bootstrap/install-termux-nimlsp.sh",
     "bootstrap/setup-proton-pass.sh",
-    "home/.chezmoiscripts/run_after_install-apt.sh",
     "home/.chezmoiscripts/run_after_install-brew.sh",
     "home/.chezmoiscripts/run_after_install-mise.sh",
     "home/dot_config/shell/aliases.sh",
@@ -36,6 +35,7 @@ BASH_FILES = (
     "home/dot_local/bin/executable_textlint-ja",
 )
 TEMPLATE_BASH_FILES = (
+    "home/.chezmoiscripts/run_after_install-apt.sh.tmpl",
     "home/dot_config/shell/env.sh.tmpl",
     "home/dot_local/bin/executable_update_apps.tmpl",
 )
@@ -127,7 +127,7 @@ def run_commit():
             path = Path(name)
             bash = name in (*BASH_FILES, "home/dot_bashrc", "home/dot_bash_aliases")
             zsh = (path.is_relative_to("home/dot_zsh") and path.suffix == ".zsh"
-                   or name == "home/dot_zsh/completions/_proton-pass")
+                   or name in ("home/dot_zsh/completions/_proton-pass", "home/dot_zsh/completions/_tideftp-keyring"))
             python = path.suffix == ".py" and path.parts[0] in ("tests", "home")
             toml = path.parent == Path("home/dot_config/yazi") and path.suffix == ".toml"
             if not (bash or zsh or python or toml):
@@ -161,7 +161,8 @@ def run_lint():
         run_command(["bash", "-n", name])
     for path in sorted((ROOT / "home/dot_zsh").rglob("*.zsh")):
         run_command(["zsh", "-dfn", str(path.relative_to(ROOT))])
-    run_command(["zsh", "-dfn", "home/dot_zsh/completions/_proton-pass"])
+    for name in ("_proton-pass", "_tideftp-keyring"):
+        run_command(["zsh", "-dfn", "home/dot_zsh/completions/" + name])
     for name in BASH_FILES:
         lint_bash(name, name)
     with tempfile.TemporaryDirectory(prefix="shell lint ") as directory:
@@ -179,7 +180,7 @@ def run_lint():
     for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
                  "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
                  "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
-                 "home/dot_local/bin/executable_tideftp-termux.tmpl"):
+                 "home/dot_local/bin/executable_tideftp-keyring.tmpl"):
         ast.parse(render_template(ROOT / name), filename=name)
     load_mise_config()
     for path in sorted((ROOT / "home/dot_config/yazi").glob("*.toml")):
