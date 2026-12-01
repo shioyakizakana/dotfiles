@@ -25,6 +25,17 @@ CACHE = importlib.util.module_from_spec(SPEC)
 LOADER.exec_module(CACHE)
 
 
+class CacheServerTests(unittest.TestCase):
+    def test_socket_setup_failure_removes_the_bound_socket(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory)
+            socket_path = runtime / "agent.sock"
+            with mock.patch.object(CACHE.os, "chmod", side_effect=PermissionError):
+                with self.assertRaises(PermissionError):
+                    CACHE.serve(socket_path, 900, runtime / "agent.lock")
+            self.assertFalse(socket_path.exists())
+
+
 class CurrentUserIdsTests(unittest.TestCase):
     def test_native_and_proot_ids_are_derived_only_from_current_process(self):
         for kernel_uid in (1001, 10306):
@@ -123,6 +134,36 @@ class CacheEnvironmentTests(unittest.TestCase):
 
         decrypt.assert_not_called()
         start.assert_not_called()
+
+    def test_failed_or_interrupted_put_cancels_only_the_started_daemon(self):
+        for failure in (None, KeyboardInterrupt(), SystemExit(143)):
+            with (
+                self.subTest(failure=type(failure).__name__),
+                mock.patch.object(CACHE, "decrypt_key", return_value="a" * 64),
+                mock.patch.object(CACHE, "try_request", side_effect=[
+                    None, None, {"ok": False}, failure, {"ok": True},
+                ]) as request,
+                mock.patch.object(CACHE.subprocess, "Popen") as start,
+            ):
+                start.return_value.pid = 12345
+                with self.assertRaises((SystemExit, KeyboardInterrupt)):
+                    CACHE.unlock(self.identity, self.encrypted, self.socket, self.lock, 900)
+                self.assertEqual(request.call_args.args,
+                                 (self.socket, {"op": "cancel", "pid": 12345}))
+                start.return_value.wait.assert_called_once_with(timeout=2)
+
+    def test_failed_put_does_not_cancel_an_existing_daemon(self):
+        with (
+            mock.patch.object(CACHE, "decrypt_key", return_value="a" * 64),
+            mock.patch.object(CACHE, "try_request", side_effect=[
+                {"ok": False}, {"ok": False}, None,
+            ]) as request,
+            mock.patch.object(CACHE.subprocess, "Popen") as start,
+        ):
+            with self.assertRaises(SystemExit):
+                CACHE.unlock(self.identity, self.encrypted, self.socket, self.lock, 900)
+        start.assert_not_called()
+        self.assertEqual(request.call_args.args[1]["op"], "put")
 
     def test_login_cli_receives_pat_and_cached_encryption_key(self):
         with (
