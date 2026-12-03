@@ -4,6 +4,10 @@
 
 2026-11-28の整理では、[Termux実機記録](../testing/termux-checklist.md#yaziのプラグインとflavor)にある公開依存の導入、fzf・zoxide・smart-enter・full-border・bunny・明暗両flavorの成功報告を反映した。Git状態表示・toggle-pane・chmod・sessionと、他環境での同じ操作は未確認のまま残す。
 
+2026-12-01に、Linux ARM64の一時HOMEと疑似端末で、固定版のgit・toggle-pane・chmodと組み込みsessionを実際に動かした。Git状態の取得・描画、プレビュー領域の最大化・復帰、ダミーファイルの権限変更、2プロセス間のコピー対象共有と貼り付けが成功した。既存gitプラグインは固定revisionと異なっていたが、そのコピーを使った同じ検証も成功した。通常設定や既存プラグインは変更していない。[検証結果と手動確認手順](../testing/yazi-public-plugins.md)・[記録用フォーマット](../testing/yazi-public-plugins-record.md)を参照する。Termux本体などの実機確認は引き続き残る。
+
+2026-12-03に、利用者がproot UbuntuでGit状態表示・toggle-pane・chmod・sessionをすべてOKと記録した。Yazi・ya 26.9.1、tmux 3.8で、A・Bのランタイムパス一致と権限700も確認済み。既存gitコピーでの結果として扱い、固定版gitやTermux本体へは一般化しない。[実機結果と記録上の制約](../testing/yazi-public-plugins.md#proot-ubuntuの実機確認2026-12-03)を参照する。
+
 ## 管理できている範囲
 
 管理対象は`home/dot_config/yazi/`の`init.lua`・`yazi.toml`・`keymap.toml`・`theme.toml`と、公開依存だけの`package.toml`。プラグイン・flavor本体は管理しない。Yazi用のchezmoi externalsや、自動導入スクリプトは追加しない。
@@ -43,7 +47,7 @@ bunnyは[作者の説明](https://github.com/stelcodes/bunny.yazi)を確認し�
 
 | ID | 事実・評価 | 推奨する対応と検証 | 状態 |
 | --- | --- | --- | --- |
-| YZ-01 | 修正前の`yazi.toml:5,10`が`prepend_feachers`で、正式キーの登録テストが失敗した。実機の障害再現は未実施 | `prepend_fetchers`へ修正。TOML解析後に2件のgit fetcherのurl・run・group・順序を検証する | 設定適用の報告あり・Git状態表示は未確認 |
+| YZ-01 | 修正前の`yazi.toml:5,10`が`prepend_feachers`で、正式キーの登録テストが失敗した。実機の障害再現は未実施 | `prepend_fetchers`へ修正。TOML解析後に2件のgit fetcherのurl・run・group・順序を検証する | 設定適用の報告あり。Linux ARM64の隔離確認に加え、proot Ubuntuの既存gitコピーでの実機表示を利用者確認済み。固定版gitと他環境の実機確認は残る |
 | YZ-02 | 旧`type`は採用revisionでも非推奨 | `set = "rounded"`へ変更。モックと公開実装を使った隔離描画で確認した | 修正済み・利用者が適用後のrounded表示を確認 |
 | YZ-03 | 公開依存を再現するmanifestがなかった | 公開プラグイン6件・flavor 2件を完全SHAと内容ハッシュで記録。別の空HOMEへ復元できた | 管理方式を実装済み。Termuxで利用者が依存導入と一部の操作を確認。実機で全revisionが一致するかは未確認 |
 
@@ -82,11 +86,11 @@ Yazi・yaの同一版利用と、依存の`rev`・`hash`による復元は[公�
 | 確認対象 | ダミー素材による確認 | 結果 |
 | --- | --- | --- |
 | 初期化・flavor | 公開設定と依存で起動し、明暗両flavorの読み込み・一覧描画・正常終了を確認する | Linux ARM64の隔離環境で成功。Termuxの通常設定でもfull-borderと明暗両flavorの適用を利用者が確認。Yazi・yaの実行版は未記録 |
-| smart-enter・toggle-pane | ダミーディレクトリとテキストでEnter、Ctrl-pの往復を確認する | Termuxでsmart-enterのファイル種別ごとの処理を確認。toggle-paneは未確認 |
-| git | 一時Gitリポジトリの未追跡ファイル・変更済みファイルを表示する。実リポジトリのindexを変更しない | 未実施 |
-| chmod | 一時ファイルの権限だけを変更する。Termuxではホーム配下と共有ストレージを区別する | 未実施 |
+| smart-enter・toggle-pane | ダミーディレクトリとテキストでEnter、Ctrl-pの往復を確認する | Termuxでsmart-enterを確認。toggle-paneはLinux ARM64の隔離環境とproot Ubuntuの実機で確認。Termux本体のtoggle-paneは未確認 |
+| git | 一時Gitリポジトリの未追跡・変更済み・追加済みファイルを表示する。実リポジトリのindexを変更しない | Linux ARM64で固定版と既存コピーを隔離確認。proot Ubuntuの既存コピーの実機表示も利用者確認済み。固定版gitと他環境の実機表示は未確認 |
+| chmod | 一時ファイルの権限だけを変更する。Termuxではホーム配下と共有ストレージを区別する | Linux ARM64の隔離環境で600→640を確認。proot Ubuntuの実機で利用者判定OK。Termux本体は未確認 |
 | fzf・zoxide | ダミーの選択対象と隔離した履歴で移動を確認する。実際の履歴を読み出さない | Termuxの通常設定でfzfの検索とzoxideの指定パスへの移動を利用者が確認。左記の隔離した履歴による検証とは区別 |
-| bunny・session | 公開のダミーブックマークと一時セッションで動作を確認する。bunny-privateは使わない | Termuxの通常設定でbunnyの指定パスへの移動を利用者が確認。左記のダミー設定による検証とsessionは未確認 |
+| bunny・session | 公開のダミーブックマークと一時セッションで動作を確認する。bunny-privateは使わない | Termuxでbunnyの指定パスへの移動を確認。sessionはLinux ARM64の隔離環境とproot Ubuntuの実機で確認。Termux本体のsessionは未確認 |
 
 ## 既存テストの範囲
 
