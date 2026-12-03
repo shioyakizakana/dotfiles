@@ -1,6 +1,6 @@
 # Termux実環境のdotfiles検証：Codex引き継ぎ
 
-作成日：2026-11-19。最終更新：2026-12-01。対象はTermux本体で動くCodexとdotfilesの作業コピー。proot Ubuntuなどで再開する場合は[全体版の環境別手順](CODEX_HANDOFF.md#別環境で再開する手順)を参照する。
+作成日：2026-11-19。最終更新：2026-12-04。対象はTermux本体で動くCodexとdotfilesの作業コピー。proot Ubuntuなどで再開する場合は[全体版の環境別手順](CODEX_HANDOFF.md#別環境で再開する手順)を参照する。
 
 <a id="現在の到達点2026-11-22"></a>
 <a id="現在の到達点2026-11-23"></a>
@@ -62,7 +62,7 @@ Termuxでこの作業を再開する場合も、Codexの隔離検証では実PAT
 2026-12-01に、鍵投入前のProton Passキャッシュの10秒期限と、起動失敗・中断時の後始末を修正した。隔離HOMEとダミー鍵で検証し、既存のTTL・認証分離を維持する。Termux本体への適用と実機確認は未実施。[全体版の修正記録](CODEX_HANDOFF.md#2026-12-01の鍵キャッシュ修正)と[現行手順](setup/proton-pass.md#鍵キャッシュの期限を選ぶ)を参照する。
 
 - TideFTP：共通化後の`tideftp-termux`による起動・保存、実シェルでのTAB操作、正式版差し替え後のFTPS往復転送は未確認。将来のリリースへの実更新も別途確認する。prootではキーリング用パスワード入力後のエラー解消と保存を利用者が確認済みで、終了・再起動後の再接続は残る。[確認範囲](setup/tideftp.md#確認済みの範囲)
-- Yazi：Git状態表示・toggle-pane・chmod・sessionと、他環境の同じ操作を確認する。初回のNeovim用ツール一括導入は、ツール未導入のTermuxを用意できないため保留。導入済み環境での再実行と、隔離HOMEでのNimLSP初回ビルドは確認済み。[Yaziの確認順序](setup/yazi-dependencies.md#次の作業と確認順序)・[一括導入](setup/dependencies.md#neovim用ツールの一括導入)
+- Yazi：Git状態表示・toggle-pane・chmod・sessionは、2026-12-04にTermux本体でも利用者確認済み。Yazi・ya 26.9.1、tmux 3.8で、対象3件のmain.lua SHA256は固定版に一致した。[実機結果](testing/yazi-public-plugins.md#termux本体の実機確認2026-12-04)を参照する。WSLなど他環境の確認は残る。初回のNeovim用ツール一括導入は、ツール未導入のTermuxを用意できないため保留。導入済み環境での再実行と、隔離HOMEでのNimLSP初回ビルドは確認済み。[一括導入](setup/dependencies.md#neovim用ツールの一括導入)
 - 原因未特定：初回の検証用キャッシュ起動待ちとコミット前のbootstrapテストのタイムアウト、長時間経過後のinfo失敗。上記の鍵投入前の期限と同じ原因かは未確認。
 - 実機で未確認：PATそのものの期限経過による失効、logout失敗時の復旧、未許可項目への直接アクセス拒否。
 - 別タスク：sqlsの実DB接続、対象プロジェクトが決まった後のSOPSの鍵保護・mise連携の設計。

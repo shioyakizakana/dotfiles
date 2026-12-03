@@ -96,6 +96,8 @@ Termux本体では、Androidが管理する親ディレクトリの権限が従�
 - `bunny.yazi` はショートカットから設定済みのパスに移動できた。
 - CatppuccinのLatteとMochaはエラーなく適用できた。
 
+2026-12-04に、Git状態表示・toggle-pane・chmod・sessionの追加確認も利用者がすべてOKと記録した。Yazi・ya 26.9.1、tmux 3.8、対象3件のmain.luaは固定版と同じSHA256。2プロセスのランタイムパス一致と権限700、検証後の後片付けも記録済み。[実機結果と確認範囲](yazi-public-plugins.md#termux本体の実機確認2026-12-04)を参照する。
+
 ### 追加CLIの導入確認
 
 2026-11-28に、利用者から`feat/cli-tools-and-tlrc`のTermux実機確認結果を受領した。利用者が`make bootstrap-tools`を実行し、ツールが新規導入されたことと、Termuxで除外されているツールがインストールされていないことを確認した。
