@@ -17,6 +17,7 @@
 | Rust補助ツール・nimlsp | 同じmise処理の後半でrustup・nimbleを使う | 各処理の失敗を終了状態で伝える。nimlspはNimとのビルド時版も確認し、不一致なら[復旧手順](nimlsp-recovery.md)を案内して停止する |
 | chafa・resvg・フォントなど | Homebrew対象環境では`home/dot_Brewfile` | chafaは導入失敗のためmise一覧から除外済み。復活や他方式への自動移行は行わない |
 | TideFTPのパスワード保存 | prootは通常適用のAPTで`dbus`・`gnome-keyring`・`libglib2.0-bin`を準備 | `tideftp-proot`で手動解除する。推奨パッケージによるPAM連携の追加は行わない。[専用手順](tideftp.md#proot-ubuntuでパスワードを保存する)を参照 |
+| Mermaid CLI（mmdc） | Ubuntu系のmiseで`npm:@mermaid-js/mermaid-cli`を導入 | npm系の3日間保留を適用。Termuxにはこのmise設定を展開しない。描画用ブラウザは別途確認 |
 | textlintのnpm依存 | 展開後に利用者が`npm ci`で準備 | ラッパーが不足と準備先を表示する。実行時の自動導入は行わない |
 
 Ubuntu向けのAPT手順はnative Ubuntu・WSL Ubuntu・proot Ubuntuが対象。その他のLinuxではOSのパッケージ提供状況を確認する。bootstrap-tools.shはTermux本体も判定し、pkgを使う。chezmoi適用時の環境別制御では、引き続きTermux本体へのUbuntu用mise設定と3本の導入スクリプトの展開を除外する。
@@ -351,6 +352,45 @@ Ubuntu系4環境のTideFTP導入・パスワード保存・更新は[共通手�
 | `natural-japanese` | `~/.local/share/agent-skills/natural-japanese/` | 外部スキル。`~/.agents/skills/natural-japanese`から参照 |
 
 外部スキルの確認・更新は[外部スキルと文章チェック](#外部スキルと文章チェック)を参照する。
+
+## Mermaidの描画
+
+Ubuntu系のmise一覧にMermaid CLIを含める。パッケージ名は`@mermaid-js/mermaid-cli`、実行コマンドは`mmdc`。導入は通常のmise処理に従い、設定の追加だけで実インストール済みとは扱わない。CLIの導入時には依存するブラウザの取得が発生する場合がある。
+
+### CLI導入後の確認（2026-12-04）
+
+利用者は通常適用でバージョン一覧の取得が3秒でタイムアウトした後、手動の`mise install npm:@mermaid-js/mermaid-cli`で導入した。タイムアウトの原因は未特定で、自動導入の安定性を確認済みとは扱わない。
+
+Linux ARM64の作業環境でMermaid CLI 12.2.0、同梱依存のMermaid 12.4.0、既存のFirefox 161.0を使って次を確認した。追加のパッケージ・ブラウザ取得、既存プロファイルの利用、通常設定の変更は行っていない。
+
+| 対象 | 結果と範囲 |
+| --- | --- |
+| 既定のmmdc | 必要なchrome-headless-shell 158.0.8127.88がなく停止。CLIの導入成功とブラウザの準備は別 |
+| Firefoxを指定したmmdc | README、文書案内、初期構築、Proton Passの3図、Neovim保存復旧の計7図を、SVG・PNGそれぞれ7件生成 |
+| 生成物 | SVGのXML解析が成功。全7図のPNGで日本語ラベル、枠、矢印、端の欠けがないことを目視確認 |
+| 既存md-render.nvim | 通常設定を読み込まない隔離Neovim 0.12.7で、脅威モデルのPNG生成とキャッシュ再利用が成功。一時PATH内のmmdcでFirefox設定を渡した結果 |
+| Chafa | 生成PNGから文字描画は成功。ただし今回のモノクロ文字表示ではラベルを読み取りにくく、PNG・SVGの表示と同じ可読性とは扱わない |
+| 実端末のインライン画像 | 未確認。検証用のheadless NeovimではKitty画像プロトコルを検出していない |
+
+Firefoxの指定にはmmdcの`-p`を使う。検証で指定した主要項目は次のとおり。`executablePath`はこの環境のTermux版Firefoxで、他環境では実際の配置先を指定する。
+
+```json
+{
+  "browser": "firefox",
+  "headless": true,
+  "executablePath": "/data/data/com.termux/files/usr/bin/firefox"
+}
+```
+
+検証ではさらに専用の一時userDataDirと、外部HTTPアクセスをローカルプロキシへ向けて抑止する設定を使った。生成物・ログ・プロファイルは一時領域だけに置き、実際の認証情報・閲覧履歴は使っていない。
+
+```shell
+# 自分のpuppeteer設定ファイルと、抜き出したMermaidソースを指定する。
+mmdc -p /path/to/puppeteer-firefox.json -i diagram.mmd -o diagram.png
+chafa diagram.png
+```
+
+Neovimの既存md-render.nvimはMermaid描画にmmdcを使う。プラグインの実装ではmmdcがない場合にnpx経由の自動取得を試みるため、事前に導入状況を確認する。今回の一時PATHによるバックエンド検証を、通常の`<Space>mp`・`<Space>mt`による表示成功とは扱わない。通常環境へのFirefox指定と、実端末の画像プロトコル対応は別途確認する。
 
 ## 外部スキルと文章チェック
 
