@@ -6,8 +6,8 @@
 
 | 対象 | 現在の準備方法 | 不足時の扱い |
 | --- | --- | --- |
-| 初期認証のPython 3.11以上、make、openssl、wget、flockなど | [READMEの初期準備](../../README.md#31-必要なコマンド)。認証前にOS側で準備する | miseの適用後処理では初期認証に間に合わない。`make require`だけですべての前提を確認したことにはならない |
-| プロジェクト別PAT | グローバルの初期認証後に`setup-proton-pass-project NAME`を実行 | age・Python・pass-cliとdotfilesのチェックアウトが必要。既存identityを共有し、プロジェクト用PAT・CLI鍵を準備する。[利用手順](../../README.md#74-プロジェクト別patの登録と利用)を参照 |
+| 初期認証のPython 3.11以上、make、openssl、wget、flockなど | [初期構築の準備](bootstrap.md#11-必要なコマンド)。認証前にOS側で準備する | miseの適用後処理では初期認証に間に合わない。`make require`だけですべての前提を確認したことにはならない |
+| プロジェクト別PAT | グローバルの初期認証後に`setup-proton-pass-project NAME`を実行 | age・Python・pass-cliとdotfilesのチェックアウトが必要。既存identityを共有し、プロジェクト用PAT・CLI鍵を準備する。[利用手順](proton-pass.md#プロジェクト用の必要ファイルを準備する)を参照 |
 | 基礎ツール | Ubuntu・Termux向け`bootstrap/bootstrap-tools.sh`。環境別のパッケージ一覧を同スクリプトで管理 | Ubuntuの基礎導入一覧にはPythonが含まれない。Zsh・LuaRocks・fzfは両環境で手動準備 |
 | 開発CLI・ランタイム | Ubuntu系は`home/dot_config/mise/config.toml.tmpl`とmiseの適用後処理。Termuxはbootstrapのpkg対象一覧 | 一覧の不足を導入する。個別の導入失敗は解決が必要 |
 | lefthook | miseとCIは2.2.2へ固定。各作業コピーでGit hooksをインストール | bootstrap-tools.shの自動導入対象には含めない。Termux向けの準備は[Git hooksの手順](../testing/git-hooks.md)を参照 |
@@ -17,6 +17,7 @@
 | Rust補助ツール・nimlsp | 同じmise処理の後半でrustup・nimbleを使う | 各処理の失敗を終了状態で伝える。nimlspはNimとのビルド時版も確認し、不一致なら[復旧手順](nimlsp-recovery.md)を案内して停止する |
 | chafa・resvg・フォントなど | Homebrew対象環境では`home/dot_Brewfile` | chafaは導入失敗のためmise一覧から除外済み。復活や他方式への自動移行は行わない |
 | TideFTPのパスワード保存 | prootは通常適用のAPTで`dbus`・`gnome-keyring`・`libglib2.0-bin`を準備 | `tideftp-proot`で手動解除する。推奨パッケージによるPAM連携の追加は行わない。[専用手順](tideftp.md#proot-ubuntuでパスワードを保存する)を参照 |
+| Mermaid CLI（mmdc） | Ubuntu系のmiseで`npm:@mermaid-js/mermaid-cli`を導入 | npm系の3日間保留を適用。Termuxにはこのmise設定を展開しない。描画用ブラウザは別途確認 |
 | textlintのnpm依存 | 展開後に利用者が`npm ci`で準備 | ラッパーが不足と準備先を表示する。実行時の自動導入は行わない |
 
 Ubuntu向けのAPT手順はnative Ubuntu・WSL Ubuntu・proot Ubuntuが対象。その他のLinuxではOSのパッケージ提供状況を確認する。bootstrap-tools.shはTermux本体も判定し、pkgを使う。chezmoi適用時の環境別制御では、引き続きTermux本体へのUbuntu用mise設定と3本の導入スクリプトの展開を除外する。
@@ -24,6 +25,31 @@ Ubuntu向けのAPT手順はnative Ubuntu・WSL Ubuntu・proot Ubuntuが対象。
 proot UbuntuではHomebrewを省くため、Brewfileの内容は準備されない。Termuxでも同様に、必要な機能だけをその環境で準備する。TermuxのSVGプレビューはImageMagickの`magick`を使い、resvgは単体変換の任意ツールとして扱う。その他の画像・PDFプレビューの依存も環境ごとに確認する。systemdやkeyringの導入を、これらの任意機能の前提にしない。
 
 ## Bash・Zsh
+
+`home/dot_config/shell/`を`~/.config/shell/`へ展開し、BashとZshの両方から読み込む。
+
+| ファイル | 共通化する内容 |
+| --- | --- |
+| `env.sh` | TMPDIR、Go・pnpm・fzfのパス、EDITOR、LANG・LANGUAGE、既存ディレクトリのPATH追加 |
+| `aliases.sh` | コマンド置換、eza、ホーム・chezmoiへの移動、LazyGit起動、upd |
+| `functions.sh` | Neovimのlockfileスナップショットを操作する`nvim_snapshot`関数 |
+
+BashもZshと同じ共通設定を使う。PATHは存在するディレクトリだけを末尾へ追加し、再読み込みで同じ項目を増やさない。
+
+### PATHとランタイムの扱い
+
+共通の`env.sh`ではnpmを実行せず、mise管理のランタイムやCLIのPATHは各シェルの`mise activate`に任せる。Termuxのpkg由来のPATHも維持する。
+mise外のnpmグローバル導入を使う場合は、共通設定の読み込み前に`NPM_GLOBAL_PREFIX`を明示する。絶対パスで、その配下の`bin`が存在するときだけPATHへ追加する。未設定・空・相対パスの場合は追加せず、指定済みの値も変更しない。Nodeの版ごとに切り替えるツールはmiseで管理し、共通設定にはインストール先を固定しない。
+旧設定が自動取得した値がシェルに残る場合は、手動指定していないことを確認して`unset NPM_GLOBAL_PREFIX`を実行し、新しいシェルで確認する。
+
+### 共通の操作と任意拡張
+
+`upd`は管理対象の`~/.local/bin/update_apps`を呼ぶ。例えば`upd apt`のように更新対象を指定する。コマンド置換のエイリアスは、対応するツールがPATHにある場合だけ定義する。導入担当と手動準備は[設定の依存一覧](dependencies.md)を参照する。
+reload、プロンプト、補完、キー操作、mise・zoxide・atuinなどのシェル別初期化は各シェルの設定に残す。SSH_AUTH_SOCKも既存どおりZsh側だけで設定する。
+
+旧構成の`~/scripts/shell/funciton.sh`は、読み取り可能な場合だけ任意拡張として読み込む。既存端末の手動配置を引き続き利用できるが、その内容はリポジトリで管理・検証していない。
+共通モジュールは管理対象なので、適用時は`env.sh`・`aliases.sh`・`functions.sh`と読み込み側のBash・Zsh設定をまとめて反映する。`.bashrc`や`.zshrc`だけを先に反映すると共通ファイルを読み込めない。
+
 
 `bat`・`gomi`・`rg`・`tldr`・`fd`・`eza`がPATHにある場合だけ、対応する共通エイリアスを定義する。不足時は通常の`cat`・`rm`・`grep`・`man`・`find`・`ls`を利用できる。特に`gomi`未導入時の`rm`は通常の削除コマンドなので、ゴミ箱への移動を期待しない。
 
@@ -290,3 +316,130 @@ chezmoi apply --include=files --refresh-externals=never "$HOME/.zshrc"
 ```
 
 新しいZshを起動して確認する。隔離テストでは、子プロセスへのパス引き継ぎ、明示指定の保持、Ubuntu・prootへの影響、ライブラリ不在時の動作を確認した。その後、利用者が設定適用後にzenoのソケット不具合が再発していないことを報告した。[Termux引き継ぎの到達点](../CODEX_TERMUX_HANDOFF.md#現在の到達点2026-11-28)を参照する。実SQLiteの読み込みを単独で再検証した結果とは区別する。
+
+## 通常適用で導入するもの
+
+管理ファイルを展開した後、対象環境の`home/.chezmoiscripts/`を実行する。いずれも`run_after_`であり、適用ごとに導入状況を確認する。
+
+| スクリプト| 処理内容 |
+| --- | --- |
+| `run_after_install-apt.sh.tmpl` | 不足パッケージがある場合に確認し、一覧更新後に`--no-upgrade`で不足分を導入 |
+| `run_after_install-brew.sh` | Homebrewの導入を確認し、`~/.Brewfile`の不足依存を`--no-upgrade`で導入 |
+| `run_after_install-mise.sh` | `~/.config/mise/config.toml`に従い不足ツールを`mise install`で導入。Codex・Oxlint・TypeScript・TideFTPの起動と、Rust・LuaRocks・nimlspの補助依存も確認 |
+| `run_after_install-termux-font.py.tmpl` | Termux限定。HackGen35 Console NF Regularの固定版を検証し、既存フォントを退避して配置・再読み込み |
+| `run_after_install-termux-tideftp.py.tmpl` | Termux限定。配置済みの`install-termux-tideftp`で公式タグを検証・ビルドし、旧版を退避して配置 |
+
+環境ごとのAPT・Homebrew・miseの対象は[環境別制御の期待値](../testing/environment-matrix.md#導入対象の期待値)を参照する。
+
+Termux本体では、通常の適用時にフォントのダウンロードから反映までを自動実行する。導入済みならダウンロードを省く。既存フォントの退避と復旧方法は[フォントの自動適用](dependencies.md#termuxのフォント自動適用)を参照する。
+
+Ubuntu系4環境のTideFTP導入・パスワード保存・更新は[共通手順](tideftp.md)、Termuxは[専用手順](tideftp-termux.md)を参照する。
+
+不足導入を辞退した場合は次回の適用で再確認する。確認入力の取得失敗や導入失敗はエラーとして終了し、再適用で再試行できる。
+
+miseの不足確認は、導入前と導入後の両方で終了コードと標準エラーを確認する。`mise ls --missing --no-header`は、未解決ツールを一覧から除き、警告だけで正常終了する場合がある。終了コードが非0、または標準エラーに出力がある場合は、診断内容を表示して停止する。警告文の文字列には依存せず、通常の通知であっても標準エラーに出力された場合は停止する。不足確認の失敗時には、以降の導入・起動確認・補助ツール処理へ進まない。タイムアウト自体を解消する処理や自動リトライは追加していない。
+
+通常適用では既存ツールの一括更新を行わない。更新は[更新方針](tool-version-policy.md#日常の更新操作)に従い、対象を指定する。
+
+`home/.chezmoiexternal.toml.tmpl`は、次のGitリポジトリの取得・更新も定義する。Zshプラグインとtpmの更新間隔は168時間。
+
+| ツール名 | ルートパス | 概要 |
+| --------------- | --------------- | --------------- |
+| `powerlevel10k` | `~/.zsh/plugin/plugins/` | `zsh`の外観をカスタマイズする。 |
+| `fast-syntax-highlighting` | `~/.zsh/plugin/plugins/` | `zsh`上でシンタックスハイライトを適用するプラグイン |
+| `zsh-autosuggestions` | `~/.zsh/plugin/plugins/` | `zsh`上で履歴から候補を表示するプラグイン |
+| `zsh-completions` | `~/.zsh/plugin/plugins/` | `zsh`上で入力補完を行うプラグイン |
+| `fzf` | `~/.zsh/plugin/plugins/fzf/` | Gitソースの取得。実行ファイルの導入処理はこのexternals定義に含まれない |
+| `zeno.zsh` | `~/.zsh/plugin/plugins/` | キーワードに対して定義したスニペットを展開するプラグイン(`fzf`と`deno`に依存) |
+| `tpm` | `~/.config/tmux/plugins/` | `tmux`のプラグインマネージャー |
+| `natural-japanese` | `~/.local/share/agent-skills/natural-japanese/` | 外部スキル。`~/.agents/skills/natural-japanese`から参照 |
+
+外部スキルの確認・更新は[外部スキルと文章チェック](#外部スキルと文章チェック)を参照する。
+
+## Mermaidの描画
+
+Ubuntu系のmise一覧にMermaid CLIを含める。パッケージ名は`@mermaid-js/mermaid-cli`、実行コマンドは`mmdc`。導入は通常のmise処理に従い、設定の追加だけで実インストール済みとは扱わない。CLIの導入時には依存するブラウザの取得が発生する場合がある。
+
+### CLI導入後の確認（2026-12-04）
+
+利用者は通常適用でバージョン一覧の取得が3秒でタイムアウトした後、手動の`mise install npm:@mermaid-js/mermaid-cli`で導入した。タイムアウトの原因は未特定で、自動導入の安定性を確認済みとは扱わない。
+
+2026-12-05の隔離調査では、mise 2026.11.12と通信しないダミーnpmを使い、応答を3.3秒遅らせると`mise ls --missing --no-header`が約3秒で同じ警告を出し、終了コード0・空の一覧を返した。JSON出力も空のオブジェクトになった。`fetch_remote_versions_timeout`を15秒へ設定しても一覧確認の3秒制限は変わらず、同じ遅延の`mise latest npm:@mermaid-js/mermaid-cli`は約14秒で解決した。当時の実通信が遅れた原因と、導入前後のどちらの確認で発生したかは未特定。後続の修正では、[不足確認の診断を検出して停止](#通常適用で導入するもの)するようにし、未解決を「不足なし」と扱わない。
+
+Linux ARM64の作業環境でMermaid CLI 12.2.0、同梱依存のMermaid 12.4.0、既存のFirefox 161.0を使って次を確認した。追加のパッケージ・ブラウザ取得、既存プロファイルの利用、通常設定の変更は行っていない。
+
+| 対象 | 結果と範囲 |
+| --- | --- |
+| 既定のmmdc | 必要なchrome-headless-shell 158.0.8127.88がなく停止。CLIの導入成功とブラウザの準備は別 |
+| Firefoxを指定したmmdc | README、文書案内、初期構築、Proton Passの3図、Neovim保存復旧の計7図を、SVG・PNGそれぞれ7件生成 |
+| 生成物 | SVGのXML解析が成功。全7図のPNGで日本語ラベル、枠、矢印、端の欠けがないことを目視確認 |
+| 既存md-render.nvim | 通常設定を読み込まない隔離Neovim 0.12.7で、脅威モデルのPNG生成とキャッシュ再利用が成功。一時PATH内のmmdcでFirefox設定を渡した結果 |
+| Chafa | 生成PNGから文字描画は成功。ただし今回のモノクロ文字表示ではラベルを読み取りにくく、PNG・SVGの表示と同じ可読性とは扱わない |
+| 実端末のインライン画像 | 未確認。検証用のheadless NeovimではKitty画像プロトコルを検出していない |
+
+Firefoxの指定にはmmdcの`-p`を使う。検証で指定した主要項目は次のとおり。`executablePath`はこの環境のTermux版Firefoxで、他環境では実際の配置先を指定する。
+
+```json
+{
+  "browser": "firefox",
+  "headless": true,
+  "executablePath": "/data/data/com.termux/files/usr/bin/firefox"
+}
+```
+
+検証ではさらに専用の一時userDataDirと、外部HTTPアクセスをローカルプロキシへ向けて抑止する設定を使った。生成物・ログ・プロファイルは一時領域だけに置き、実際の認証情報・閲覧履歴は使っていない。
+
+```shell
+# 自分のpuppeteer設定ファイルと、抜き出したMermaidソースを指定する。
+mmdc -p /path/to/puppeteer-firefox.json -i diagram.mmd -o diagram.png
+chafa diagram.png
+```
+
+Neovimの既存md-render.nvimはMermaid描画にmmdcを使う。プラグインの実装ではmmdcがない場合にnpx経由の自動取得を試みるため、事前に導入状況を確認する。今回の一時PATHによるバックエンド検証を、通常の`<Space>mp`・`<Space>mt`による表示成功とは扱わない。後続の実機結果と対応方針は次節に記録する。
+
+### 実端末での確認と表示方針（2026-12-05）
+
+利用者はTermuxアプリ上で、tmux内外の画像表示を確認した。生成したPNGをAndroid側へコピーすると、画像と文字を正常に確認できた。Yaziのプレビューでは図形の辺がコロン・キャレット・大文字のT、矢印やラベルが英数字と記号で表示された。tmux内外で結果に変化はなく、tmuxの`allow-passthrough`は`on`だった。
+
+Neovimは次の環境変数を指定して起動した。利用者はNeovim内でmmdcの実行パスと両変数の値を確認したが、`require("md-render.image").supports_kitty()`は`false`で、`<Space>mp`・`<Space>mt`でもMermaidはソースのまま表示された。導入済みmd-render.nvimの実装は、この判定が`false`の場合に画像表示処理を行わない。環境変数の確認成功を、通常のプレビューでの画像生成・表示成功とは扱わない。
+
+```shell
+PUPPETEER_BROWSER=firefox \
+PUPPETEER_EXECUTABLE_PATH=/data/data/com.termux/files/usr/bin/firefox \
+nvim docs/setup/proton-pass.md
+```
+
+Yaziの表示については、一時HOME・一時設定・疑似端末と既存の生成PNGだけで追加調査した。通常の設定・プラグインは使わず、追加の導入や通信は行っていない。
+
+| 対象 | 観測結果と判断の範囲 |
+| --- | --- |
+| 公開Yazi設定 | PNGの描画方式を強制する指定はない。Termux限定のImageMagick指定はSVG用で、今回のPNGには適用されない |
+| Ubuntu版Yazi 26.9.1 | tmux関連変数を継承した場合と除いた場合の両方で、Chafaを`-f symbols --probe off --passthrough none`などの引数で呼び出した。疑似端末は実端末からの応答を再現しない |
+| プレビューの縮小 | 120列×40行の疑似端末では`--view-size 44x38`が渡り、1350×180ピクセルのPNGが44列×3行の文字描画になった |
+| Ubuntu版・Termux版Chafa 1.18.3 | 同じPNGと引数で、ほぼ同じ英数字・記号の描画を生成した。色指定のANSI制御列を除くと、未処理のESC文字は残らなかった |
+| 原因の判断 | 利用者が報告した文字の特徴はChafaの文字描画と整合する。PNGの破損ではなく、文字描画への変換と縮小による可読性の限界と判断した。実端末の出力データそのものは未採取 |
+
+利用者の方針として、Termuxアプリ上のTermux本体とproot Ubuntuでは、Kitty画像プロトコルによるインライン表示への対応を目指さない。Mermaid図の内容は生成した画像をAndroid側の画像ビューアで確認し、Yaziの文字描画は概形の確認にとどめる。端末識別用の環境変数を偽装したり、画像プロトコルを強制したりする設定は追加しない。他の端末・環境での表示可否は今回の結果から一般化しない。
+
+## 外部スキルと文章チェック
+
+natural-japaneseの更新には専用コマンドを使う。`check`もGit fetchによる通信を行い、`update`は未コミット変更がある場合に停止する。
+
+```shell
+update-agent-skills list
+update-agent-skills check natural-japanese
+update-agent-skills update natural-japanese
+```
+
+natural-japaneseの文章確認には、スクリプト内の依存宣言を扱う`uv run`を使う。`python3`で直接実行すると、宣言された依存が利用できない場合がある。既存キャッシュだけで実行する場合は、リポジトリのルートで次を実行する。依存がキャッシュにない場合は停止するため、必要な取得は通信・パッケージ操作の承認後に行う。
+
+```shell
+uv run --offline --no-python-downloads --no-project "$HOME/.agents/skills/natural-japanese/scripts/lint.py" --json README.md
+uv run --offline --no-python-downloads --no-project "$HOME/.agents/skills/natural-japanese/scripts/calques.py" --json README.md
+```
+
+`textlint-ja`は`~/.local/share/textlint-ja/node_modules/.bin/textlint`を使用する。設定とnpm依存定義は管理しているが、node_modulesの自動導入処理はない。Node.js・npmを用意し、初回は展開先の`~/.local/share/textlint-ja`で`npm ci`を実行する。
+
+```shell
+textlint-ja README.md
+```

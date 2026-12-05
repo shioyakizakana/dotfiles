@@ -116,3 +116,34 @@ make checkは静的検証、unittest全216件、Bats全18件が成功し、skip�
 `tests/test_update_apps.py`はAPTとmiseの明示的更新をダミーで検証する。miseでは空白を含むHOMEと別プロジェクトを用意し、対象・実行順序・更新候補の表示・非0終了時の停止・失敗集計・mise欠落時の省略を確認する。`tests/test_mise_helpers.py`の通常導入テストとは区別する。`make check`の成功だけで、実際の更新・配布物・プラグイン互換性が確認できたとは扱わない。
 
 NeovimのLSP・プラグイン・ビルド依存と確認範囲は[Neovim依存一覧](neovim-dependencies.md)を参照する。Mason依存の除去は確認済み環境・用途で完了している。本体はlatestを維持し、プラグインの復旧には必要時の手動スナップショットを使う。
+
+## 日常の更新操作
+
+適用済みの`update_apps`で更新対象を明示する。引数なしでは何も更新せず、使用方法を表示して終了コード2で終了する。
+
+```shell
+update_apps apt
+update_apps brew mise
+update_apps tideftp
+update_apps all
+```
+
+APTは一覧更新・upgrade・autoremove・autoclean、Homebrewはupdate・upgrade・cleanup、miseはoutdatedの表示とupgradeを実行する。
+
+miseの確認・更新はHOMEを対象にする。outdatedが非0で終了した場合はupgradeへ進まず、更新失敗として集計する。HOME配下の追加設定や環境変数の上書きはmiseの仕様に従う。
+APT・Homebrew・miseは、PATHに該当するパッケージマネージャーがなければ省略する。これはchezmoiの環境別除外とは独立した処理なので、`all`を指定する前に実行環境と対象を確認する。
+`update_apps tideftp`はUbuntu系ではmiseのTideFTPだけを、Termuxでは共有のビルド処理で更新する。明示したTideFTPの更新に必要なコマンドがない場合はエラーになる。`all`はTermuxでこの更新も含め、Ubuntu系ではmiseの更新に含める。[環境別の手順](tideftp.md#更新)を参照する。
+
+miseのツール一覧は`home/dot_config/mise/config.toml.tmpl`で管理し、多くは`latest`を指定している。Proot版Ubuntuではnpm CLIで情報照会・導入する設定を追加する。全ツールのバージョンを厳密に固定した構成ではない。
+
+Ubuntu系のmiseの通常導入・再適用と更新後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version`、`tideftp --version` を確認する。失敗した場合は導入・更新を成功扱いにせず、チェック中の自動インストールも行わない。[環境別の設定と起動確認](tool-version-policy.md#proot版ubuntuのnpm導入と起動確認)を参照する。
+
+Proot版Ubuntuでは、Bash・Zshの起動時と `update_apps mise` で既存の `~/.local/bin/mise` を優先する。更新時にこのmiseが実行できなければ、エラーで停止する。共通シェル設定と更新スクリプトをまとめて適用し、新しいシェルで `mise --version` が `linux-arm64` を示すことを確認する。
+
+公開直後のリリースの保留は全体で24時間を維持し、`npm:` のツールとNode・npm・pnpm・Bun本体は3日間に延ばす。Nodeは `latest` を指定し、メジャー更新も対象とする。完全な版指定や、プロジェクトで直接実行するパッケージ導入への適用範囲は[リリース保留の方針](tool-version-policy.md#公開直後のリリースの保留)を参照する。
+
+追加CLIは[環境別一覧](dependencies.md#追加cliの導入対象)に従う。btop・duf・procs・trippy・Playwright CLIはTermux・proot Ubuntuから除外する。Ubuntu系のtldrクライアントはtlrcへ移行し、コマンド名が同じため`man='tldr'`を維持する。Termuxは既存のtealdeerを使う。[tlrcへの移行手順](dependencies.md#tealdeerからtlrcへの移行)を参照する。
+
+現在の固定値、追加固定の候補、更新処理の制約は[バージョン管理方針](tool-version-policy.md)を参照する。Termuxでの確認は[実機チェックリスト](../testing/termux-checklist.md)に沿って段階ごとに記録する。
+
+Yaziは26.9.1へ固定し、公開プラグイン・flavorを`home/dot_config/yazi/package.toml`で管理する。自動導入は行わない。既存manifestの統合確認と`ya pkg install`の手順は[Yazi依存一覧](yazi-dependencies.md)を参照する。

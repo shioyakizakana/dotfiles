@@ -21,6 +21,8 @@ class MiseHelperTests(unittest.TestCase):
         self.base = Path(workspace.name)
         self.bin = self.base / "bin"
         self.bin.mkdir()
+        for name in ("mktemp", "rm"):
+            (self.bin / name).symlink_to(shutil.which(name))
         self.trace = self.base / "trace"
         self.list_file = self.base / "list"
         self.trace.write_text("")
@@ -57,6 +59,10 @@ request="${TOOL_REQUEST:-node24}"
 case "$1" in
   ls)
     [[ "${QUERY_EXIT:-0}" == 0 ]] || exit "$QUERY_EXIT"
+    if [[ -n "${QUERY_DIAGNOSTIC:-}" && ( "${DIAGNOSTIC_AFTER_INSTALL:-0}" != 1 || -f "$STATE_DIR/mise" ) ]]; then
+      printf '%s\n' "$QUERY_DIAGNOSTIC" >&2
+      [[ "${PARTIAL_QUERY:-0}" == 1 ]] || exit 0
+    fi
     if [[ ! -f "$STATE_DIR/mise" || "$(<"$STATE_DIR/mise")" != "$request" ]]; then
       printf '%s\n' "$request"
     fi
@@ -344,6 +350,28 @@ esac
         result = self.run_main(QUERY_EXIT="2")
         self.assertEqual(result.returncode, 2)
         self.assert_no_install()
+
+    def test_mise_query_diagnostic_is_not_an_empty_missing_list(self):
+        result = self.run_main(QUERY_DIAGNOSTIC="dummy version resolution diagnostic")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("dummy version resolution diagnostic", result.stderr)
+        self.assert_no_install()
+        self.assertNotIn("起動確認:", result.stdout)
+
+    def test_mise_partial_query_diagnostic_stops_before_installation(self):
+        result = self.run_main(QUERY_DIAGNOSTIC="dummy unresolved tool", PARTIAL_QUERY="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_no_install()
+
+    def test_mise_post_install_query_diagnostic_stops_following_operations(self):
+        result = self.run_main(
+            QUERY_DIAGNOSTIC="dummy unresolved tool", DIAGNOSTIC_AFTER_INSTALL="1",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(" install\n", self.trace.read_text())
+        self.assertIn("dummy unresolved tool", result.stderr)
+        self.assertNotIn("起動確認:", result.stdout)
+        self.assertNotIn("rustup", self.trace.read_text())
 
     def test_mise_install_failure_allows_retry(self):
         failed = self.run_main(MISE_INSTALL_EXIT="17")

@@ -10,6 +10,10 @@
 - 構成図と責務の説明はREADME.mdのディレクトリ構成、環境差はdocs/testing/environment-matrix.mdを参照する。
 - 共通スキルの実体はhome/dot_agents/skills、プロジェクト専用スキルは.agents/skillsで管理する。
 
+## 文書案内の追加（2026-12-04）
+
+承認済みの文書再編に合わせ、ルートAGENTS.mdにdocs/README.mdへの参照を1行追加した。詳細な仕様は規約へ集約せず、[文書案内](../README.md)から対象の正本とSkillを選ぶ。以下のP・GのIDと旧指示の引用は変更しない。
+
 ## 指示の対応
 
 Pは旧プロジェクト規約、Gは旧共通規約を表す。移動先のスキルは、下記の配置表に従って読む。

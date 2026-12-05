@@ -1,5 +1,40 @@
 # Codex開発引き継ぎ
 
+## 再開時に読む情報（2026-12-04）
+
+本書は次の作業を選ぶための案内。現行仕様と詳細な結果は[文書案内の正本表](README.md#情報の正本管理表)から対象文書だけを読む。下の折りたたみは再編前の作業履歴で、古い「未着手」「未確認」やブランチ名を現在の状態として使わない。
+
+1. 適用AGENTS.mdと対象Skillを確認し、対象作業コピーのGit状態・ブランチ・HEADを調べる。過去の操作承認は引き継がない。
+2. [初期構築](setup/bootstrap.md)・[環境別制御](testing/environment-matrix.md)で環境を区別する。prootとTermuxの生成hook・実行ファイルを共用しない。
+3. 対象の現行手順と未確認事項を読み、必要な隔離検証を選ぶ。実認証・復号・適用・導入・通信は現在の依頼とAGENTS.mdに従う。
+
+### 直近の到達点と次の候補
+
+| 対象 | 到達点・残件の参照先 |
+| --- | --- |
+| 文書体系 | READMEを概要へ整理し、文書案内・初期構築を追加。Proton Pass・Neovimの履歴を分離。実行コード・展開仕様は変更しない |
+| Mermaid | CLIで全7図を生成・目視確認済み。Termuxアプリ上のTermux・prootではKittyによるインライン表示へ対応せず、Android側で画像を確認する。[実機結果と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)。miseの不足確認は診断出力があれば停止するよう修正。当時の実通信が遅れた原因は未特定。[調査結果](setup/dependencies.md#cli導入後の確認2026-12-04) |
+| 鍵キャッシュ | PR #37で起動失敗・中断時の後始末を実装済み。次はTermuxでの今回修正と実機異常系の確認。[現行状態](setup/proton-pass.md#現在の状態) |
+| Yazi | proot・Termuxで対象4操作を利用者確認済み。他環境と全公開依存のrevision一致は未確認。[検証結果](testing/yazi-public-plugins.md) |
+| TideFTP | 導入・更新・キーリング・補完は実装済み。共通化後のTermux操作、proot再接続、実シェル補完等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲) |
+| Neovim | 依存移行・DAP・スナップショット・NV-06は確認済み範囲で対応済み。初回取得・失敗復旧、sqls実DB、他環境等は[NV表](setup/neovim-dependencies.md#修正候補と推奨順序) |
+| 監査 | [DF管理表](reviews/dotfiles-audit.md#b-改善項目の一覧)を参照。適用と機能確認を区別する |
+
+次の作業候補は鍵キャッシュ修正のTermux確認、その後TideFTPの実機残件。原因未特定のタイムアウト等は復帰成功と分けて調査する。SOPS・mise連携は対象プロジェクトが決まってから設計する。
+
+### 文書再編時の検証（2026-12-04）
+
+READMEと文書案内から全docs文書へ到達し、相対リンク533件・主要旧アンカー・引き継ぎ履歴全文・DF/NV管理表の保全を確認した。実行コード・設定・展開仕様・Skillsは変更していない。Mermaidは再編当初6図の構造確認までだった。その後の脅威モデル追加を含む全7図は、導入済みCLIとFirefoxでSVG・PNGを生成し、日本語ラベルとレイアウトを目視確認した。隔離Neovimのmd-renderでもPNG生成・キャッシュ再利用が成功。[条件と結果](setup/dependencies.md#cli導入後の確認2026-12-04)と、後続の[実端末での確認と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)を参照する。
+
+make testはunittest 482件・Bats 18件が成功し、skip 0件。既定のmake checkはshfmt 3.15.0が未変更のbootstrap/setup-proton-pass.shの整形差分を報告して停止した。導入済み3.14.1を検証プロセスのPATHだけで優先したmake lintは全成功。既定の検証を成功したとは扱わず、3.15.0との整形差は別件とする。
+
+2026-12-05に、上記の整形差へ対応した。`bootstrap/setup-proton-pass.sh`のSecret Service確認を`if ! busctl …; then`へ書き換え、shfmt 3.14.1・3.15.0の両方で整形差がないことを確認した。偽busctlの終了コード0・1・42・127で、変更前後の終了状態とエラーメッセージが一致した。既定の3.15.0による`make check`も成功し、unittest 482件・Bats 18件、skip 0件だった。ツールの版指定や検証対象は変更していない。
+
+文書はnatural-japanese・textlintで確認した。正本という依頼の用語、既存の引用・監査記録、技術用語の反復などの指摘は意味を保つため維持する。新規依存の導入、実機適用・認証、外部通信、commit・pushは行っていない。
+
+<details>
+<summary>再編前の作業履歴（2026-12-04まで。現在の仕様・作業順序には使わない）</summary>
+
 作成日：2026-11-17。最終更新：2026-12-04。対象は各環境のdotfiles作業コピー。
 
 この文書は会話とリポジトリを確認してまとめた作業記録。作業規約と操作承認はAGENTS.mdに従い、再開時にはGit状態を再確認する。秘密情報の実値は記載していない。
@@ -353,3 +388,5 @@ make check
 | 全体の背景 | [README](../README.md)、[監査・改善履歴](reviews/dotfiles-audit.md)、[環境別制御](testing/environment-matrix.md)、[PR運用](testing/pull-requests.md) |
 
 本書はtextlint・natural-japanese、ローカルリンク、テスト件数、差分書式を確認した。既存の全体テスト結果を再利用し、実認証・復号・設定適用・パッケージ操作・外部通信は行っていない。
+
+</details>
