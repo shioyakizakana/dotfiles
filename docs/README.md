@@ -9,7 +9,7 @@
 | 作業 | 最初に読む文書 | 関連Skill・根拠 |
 | --- | --- | --- |
 | 新しい環境の構築 | [初期構築](setup/bootstrap.md)、[依存](setup/dependencies.md) | [環境別制御](testing/environment-matrix.md) |
-| 認証・PAT・鍵キャッシュ | [Proton Pass](setup/proton-pass.md) | [秘密管理の確認](../.agents/skills/secret-management-review/SKILL.md) |
+| 認証・PAT・鍵キャッシュ | [Proton Pass](setup/proton-pass.md)、[脅威モデル](setup/proton-pass.md#脅威モデルと受容するリスク) | [秘密管理の確認](../.agents/skills/secret-management-review/SKILL.md) |
 | スクリプト・導入・更新の変更 | [依存](setup/dependencies.md)、[更新方針](setup/tool-version-policy.md) | [実装規約](../.agents/skills/dotfiles-script-maintenance/SKILL.md)、[環境別制御](testing/environment-matrix.md) |
 | テンプレート・環境フラグの変更 | [環境別制御](testing/environment-matrix.md) | [隔離検証](../.agents/skills/chezmoi-template-validation/SKILL.md) |
 | テストの実行・選択 | [共通検証](testing/checks.md) | [テストSkill](../.agents/skills/dotfiles-test-runner/SKILL.md)、[対応表](../.agents/skills/dotfiles-test-runner/references/commands.md) |
