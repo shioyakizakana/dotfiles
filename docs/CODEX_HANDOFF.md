@@ -13,6 +13,7 @@
 | 対象 | 到達点・残件の参照先 |
 | --- | --- |
 | 文書体系 | READMEを概要へ整理し、文書案内・初期構築を追加。Proton Pass・Neovimの履歴を分離。実行コード・展開仕様は変更しない |
+| Mermaid | CLIで全7図を生成・目視確認済み。Termuxアプリ上のTermux・prootではKittyによるインライン表示へ対応せず、Android側で画像を確認する。[実機結果と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)。mise自動導入のタイムアウト原因は未特定 |
 | 鍵キャッシュ | PR #37で起動失敗・中断時の後始末を実装済み。次はTermuxでの今回修正と実機異常系の確認。[現行状態](setup/proton-pass.md#現在の状態) |
 | Yazi | proot・Termuxで対象4操作を利用者確認済み。他環境と全公開依存のrevision一致は未確認。[検証結果](testing/yazi-public-plugins.md) |
 | TideFTP | 導入・更新・キーリング・補完は実装済み。共通化後のTermux操作、proot再接続、実シェル補完等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲) |
@@ -23,7 +24,7 @@
 
 ### 文書再編時の検証（2026-12-04）
 
-READMEと文書案内から全docs文書へ到達し、相対リンク533件・主要旧アンカー・引き継ぎ履歴全文・DF/NV管理表の保全を確認した。実行コード・設定・展開仕様・Skillsは変更していない。Mermaidは再編当初6図の構造確認までだった。その後の脅威モデル追加を含む全7図は、導入済みCLIとFirefoxでSVG・PNGを生成し、日本語ラベルとレイアウトを目視確認した。隔離Neovimのmd-renderでもPNG生成・キャッシュ再利用が成功。通常環境へのFirefox指定と実端末のインライン表示は未確認。[条件と結果](setup/dependencies.md#cli導入後の確認2026-12-04)を参照する。
+READMEと文書案内から全docs文書へ到達し、相対リンク533件・主要旧アンカー・引き継ぎ履歴全文・DF/NV管理表の保全を確認した。実行コード・設定・展開仕様・Skillsは変更していない。Mermaidは再編当初6図の構造確認までだった。その後の脅威モデル追加を含む全7図は、導入済みCLIとFirefoxでSVG・PNGを生成し、日本語ラベルとレイアウトを目視確認した。隔離Neovimのmd-renderでもPNG生成・キャッシュ再利用が成功。[条件と結果](setup/dependencies.md#cli導入後の確認2026-12-04)と、後続の[実端末での確認と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)を参照する。
 
 make testはunittest 482件・Bats 18件が成功し、skip 0件。既定のmake checkはshfmt 3.15.0が未変更のbootstrap/setup-proton-pass.shの整形差分を報告して停止した。導入済み3.14.1を検証プロセスのPATHだけで優先したmake lintは全成功。既定の検証を成功したとは扱わず、3.15.0との整形差は別件とする。
 

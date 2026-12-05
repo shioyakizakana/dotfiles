@@ -45,6 +45,8 @@ bunnyは[作者の説明](https://github.com/stelcodes/bunny.yazi)を確認し�
 
 `yazi.toml`のedit openerは`EDITOR`を使う。preview openerにはmacOS向け`qlmanage`が宣言されているが、現行のopenルールからの参照はない。Linuxでの自動実行や動作不良は確認していない。画像・PDFなどのプレビュー依存は[既存の依存一覧](dependencies.md)で別に扱う。
 
+Termuxアプリ上でのMermaid生成PNGは、Chafaの文字描画ではラベルや細い線を読み取れない場合がある。[実機結果・原因調査と表示方針](dependencies.md#実端末での確認と表示方針2026-12-05)を参照する。
+
 ## 固定前に扱う項目
 
 | ID | 事実・評価 | 推奨する対応と検証 | 状態 |

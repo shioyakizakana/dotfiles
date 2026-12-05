@@ -390,7 +390,31 @@ mmdc -p /path/to/puppeteer-firefox.json -i diagram.mmd -o diagram.png
 chafa diagram.png
 ```
 
-Neovimの既存md-render.nvimはMermaid描画にmmdcを使う。プラグインの実装ではmmdcがない場合にnpx経由の自動取得を試みるため、事前に導入状況を確認する。今回の一時PATHによるバックエンド検証を、通常の`<Space>mp`・`<Space>mt`による表示成功とは扱わない。通常環境へのFirefox指定と、実端末の画像プロトコル対応は別途確認する。
+Neovimの既存md-render.nvimはMermaid描画にmmdcを使う。プラグインの実装ではmmdcがない場合にnpx経由の自動取得を試みるため、事前に導入状況を確認する。今回の一時PATHによるバックエンド検証を、通常の`<Space>mp`・`<Space>mt`による表示成功とは扱わない。後続の実機結果と対応方針は次節に記録する。
+
+### 実端末での確認と表示方針（2026-12-05）
+
+利用者はTermuxアプリ上で、tmux内外の画像表示を確認した。生成したPNGをAndroid側へコピーすると、画像と文字を正常に確認できた。Yaziのプレビューでは図形の辺がコロン・キャレット・大文字のT、矢印やラベルが英数字と記号で表示された。tmux内外で結果に変化はなく、tmuxの`allow-passthrough`は`on`だった。
+
+Neovimは次の環境変数を指定して起動した。利用者はNeovim内でmmdcの実行パスと両変数の値を確認したが、`require("md-render.image").supports_kitty()`は`false`で、`<Space>mp`・`<Space>mt`でもMermaidはソースのまま表示された。導入済みmd-render.nvimの実装は、この判定が`false`の場合に画像表示処理を行わない。環境変数の確認成功を、通常のプレビューでの画像生成・表示成功とは扱わない。
+
+```shell
+PUPPETEER_BROWSER=firefox \
+PUPPETEER_EXECUTABLE_PATH=/data/data/com.termux/files/usr/bin/firefox \
+nvim docs/setup/proton-pass.md
+```
+
+Yaziの表示については、一時HOME・一時設定・疑似端末と既存の生成PNGだけで追加調査した。通常の設定・プラグインは使わず、追加の導入や通信は行っていない。
+
+| 対象 | 観測結果と判断の範囲 |
+| --- | --- |
+| 公開Yazi設定 | PNGの描画方式を強制する指定はない。Termux限定のImageMagick指定はSVG用で、今回のPNGには適用されない |
+| Ubuntu版Yazi 26.9.1 | tmux関連変数を継承した場合と除いた場合の両方で、Chafaを`-f symbols --probe off --passthrough none`などの引数で呼び出した。疑似端末は実端末からの応答を再現しない |
+| プレビューの縮小 | 120列×40行の疑似端末では`--view-size 44x38`が渡り、1350×180ピクセルのPNGが44列×3行の文字描画になった |
+| Ubuntu版・Termux版Chafa 1.18.3 | 同じPNGと引数で、ほぼ同じ英数字・記号の描画を生成した。色指定のANSI制御列を除くと、未処理のESC文字は残らなかった |
+| 原因の判断 | 利用者が報告した文字の特徴はChafaの文字描画と整合する。PNGの破損ではなく、文字描画への変換と縮小による可読性の限界と判断した。実端末の出力データそのものは未採取 |
+
+利用者の方針として、Termuxアプリ上のTermux本体とproot Ubuntuでは、Kitty画像プロトコルによるインライン表示への対応を目指さない。Mermaid図の内容は生成した画像をAndroid側の画像ビューアで確認し、Yaziの文字描画は概形の確認にとどめる。端末識別用の環境変数を偽装したり、画像プロトコルを強制したりする設定は追加しない。他の端末・環境での表示可否は今回の結果から一般化しない。
 
 ## 外部スキルと文章チェック
 
