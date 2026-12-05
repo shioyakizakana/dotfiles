@@ -6,8 +6,8 @@
 
 | 対象 | 現在の準備方法 | 不足時の扱い |
 | --- | --- | --- |
-| 初期認証のPython 3.11以上、make、openssl、wget、flockなど | [READMEの初期準備](../../README.md#31-必要なコマンド)。認証前にOS側で準備する | miseの適用後処理では初期認証に間に合わない。`make require`だけですべての前提を確認したことにはならない |
-| プロジェクト別PAT | グローバルの初期認証後に`setup-proton-pass-project NAME`を実行 | age・Python・pass-cliとdotfilesのチェックアウトが必要。既存identityを共有し、プロジェクト用PAT・CLI鍵を準備する。[利用手順](../../README.md#74-プロジェクト別patの登録と利用)を参照 |
+| 初期認証のPython 3.11以上、make、openssl、wget、flockなど | [初期構築の準備](bootstrap.md#11-必要なコマンド)。認証前にOS側で準備する | miseの適用後処理では初期認証に間に合わない。`make require`だけですべての前提を確認したことにはならない |
+| プロジェクト別PAT | グローバルの初期認証後に`setup-proton-pass-project NAME`を実行 | age・Python・pass-cliとdotfilesのチェックアウトが必要。既存identityを共有し、プロジェクト用PAT・CLI鍵を準備する。[利用手順](proton-pass.md#プロジェクト用の必要ファイルを準備する)を参照 |
 | 基礎ツール | Ubuntu・Termux向け`bootstrap/bootstrap-tools.sh`。環境別のパッケージ一覧を同スクリプトで管理 | Ubuntuの基礎導入一覧にはPythonが含まれない。Zsh・LuaRocks・fzfは両環境で手動準備 |
 | 開発CLI・ランタイム | Ubuntu系は`home/dot_config/mise/config.toml.tmpl`とmiseの適用後処理。Termuxはbootstrapのpkg対象一覧 | 一覧の不足を導入する。個別の導入失敗は解決が必要 |
 | lefthook | miseとCIは2.2.2へ固定。各作業コピーでGit hooksをインストール | bootstrap-tools.shの自動導入対象には含めない。Termux向けの準備は[Git hooksの手順](../testing/git-hooks.md)を参照 |
@@ -24,6 +24,31 @@ Ubuntu向けのAPT手順はnative Ubuntu・WSL Ubuntu・proot Ubuntuが対象。
 proot UbuntuではHomebrewを省くため、Brewfileの内容は準備されない。Termuxでも同様に、必要な機能だけをその環境で準備する。TermuxのSVGプレビューはImageMagickの`magick`を使い、resvgは単体変換の任意ツールとして扱う。その他の画像・PDFプレビューの依存も環境ごとに確認する。systemdやkeyringの導入を、これらの任意機能の前提にしない。
 
 ## Bash・Zsh
+
+`home/dot_config/shell/`を`~/.config/shell/`へ展開し、BashとZshの両方から読み込む。
+
+| ファイル | 共通化する内容 |
+| --- | --- |
+| `env.sh` | TMPDIR、Go・pnpm・fzfのパス、EDITOR、LANG・LANGUAGE、既存ディレクトリのPATH追加 |
+| `aliases.sh` | コマンド置換、eza、ホーム・chezmoiへの移動、LazyGit起動、upd |
+| `functions.sh` | Neovimのlockfileスナップショットを操作する`nvim_snapshot`関数 |
+
+BashもZshと同じ共通設定を使う。PATHは存在するディレクトリだけを末尾へ追加し、再読み込みで同じ項目を増やさない。
+
+### PATHとランタイムの扱い
+
+共通の`env.sh`ではnpmを実行せず、mise管理のランタイムやCLIのPATHは各シェルの`mise activate`に任せる。Termuxのpkg由来のPATHも維持する。
+mise外のnpmグローバル導入を使う場合は、共通設定の読み込み前に`NPM_GLOBAL_PREFIX`を明示する。絶対パスで、その配下の`bin`が存在するときだけPATHへ追加する。未設定・空・相対パスの場合は追加せず、指定済みの値も変更しない。Nodeの版ごとに切り替えるツールはmiseで管理し、共通設定にはインストール先を固定しない。
+旧設定が自動取得した値がシェルに残る場合は、手動指定していないことを確認して`unset NPM_GLOBAL_PREFIX`を実行し、新しいシェルで確認する。
+
+### 共通の操作と任意拡張
+
+`upd`は管理対象の`~/.local/bin/update_apps`を呼ぶ。例えば`upd apt`のように更新対象を指定する。コマンド置換のエイリアスは、対応するツールがPATHにある場合だけ定義する。導入担当と手動準備は[設定の依存一覧](dependencies.md)を参照する。
+reload、プロンプト、補完、キー操作、mise・zoxide・atuinなどのシェル別初期化は各シェルの設定に残す。SSH_AUTH_SOCKも既存どおりZsh側だけで設定する。
+
+旧構成の`~/scripts/shell/funciton.sh`は、読み取り可能な場合だけ任意拡張として読み込む。既存端末の手動配置を引き続き利用できるが、その内容はリポジトリで管理・検証していない。
+共通モジュールは管理対象なので、適用時は`env.sh`・`aliases.sh`・`functions.sh`と読み込み側のBash・Zsh設定をまとめて反映する。`.bashrc`や`.zshrc`だけを先に反映すると共通ファイルを読み込めない。
+
 
 `bat`・`gomi`・`rg`・`tldr`・`fd`・`eza`がPATHにある場合だけ、対応する共通エイリアスを定義する。不足時は通常の`cat`・`rm`・`grep`・`man`・`find`・`ls`を利用できる。特に`gomi`未導入時の`rm`は通常の削除コマンドなので、ゴミ箱への移動を期待しない。
 
@@ -290,3 +315,62 @@ chezmoi apply --include=files --refresh-externals=never "$HOME/.zshrc"
 ```
 
 新しいZshを起動して確認する。隔離テストでは、子プロセスへのパス引き継ぎ、明示指定の保持、Ubuntu・prootへの影響、ライブラリ不在時の動作を確認した。その後、利用者が設定適用後にzenoのソケット不具合が再発していないことを報告した。[Termux引き継ぎの到達点](../CODEX_TERMUX_HANDOFF.md#現在の到達点2026-11-28)を参照する。実SQLiteの読み込みを単独で再検証した結果とは区別する。
+
+## 通常適用で導入するもの
+
+管理ファイルを展開した後、対象環境の`home/.chezmoiscripts/`を実行する。いずれも`run_after_`であり、適用ごとに導入状況を確認する。
+
+| スクリプト| 処理内容 |
+| --- | --- |
+| `run_after_install-apt.sh.tmpl` | 不足パッケージがある場合に確認し、一覧更新後に`--no-upgrade`で不足分を導入 |
+| `run_after_install-brew.sh` | Homebrewの導入を確認し、`~/.Brewfile`の不足依存を`--no-upgrade`で導入 |
+| `run_after_install-mise.sh` | `~/.config/mise/config.toml`に従い不足ツールを`mise install`で導入。Codex・Oxlint・TypeScript・TideFTPの起動と、Rust・LuaRocks・nimlspの補助依存も確認 |
+| `run_after_install-termux-font.py.tmpl` | Termux限定。HackGen35 Console NF Regularの固定版を検証し、既存フォントを退避して配置・再読み込み |
+| `run_after_install-termux-tideftp.py.tmpl` | Termux限定。配置済みの`install-termux-tideftp`で公式タグを検証・ビルドし、旧版を退避して配置 |
+
+環境ごとのAPT・Homebrew・miseの対象は[環境別制御の期待値](../testing/environment-matrix.md#導入対象の期待値)を参照する。
+
+Termux本体では、通常の適用時にフォントのダウンロードから反映までを自動実行する。導入済みならダウンロードを省く。既存フォントの退避と復旧方法は[フォントの自動適用](dependencies.md#termuxのフォント自動適用)を参照する。
+
+Ubuntu系4環境のTideFTP導入・パスワード保存・更新は[共通手順](tideftp.md)、Termuxは[専用手順](tideftp-termux.md)を参照する。
+
+不足導入を辞退した場合は次回の適用で再確認する。確認入力の取得失敗や導入失敗はエラーとして終了し、再適用で再試行できる。
+通常適用では既存ツールの一括更新を行わない。更新は[更新方針](tool-version-policy.md#日常の更新操作)に従い、対象を指定する。
+
+`home/.chezmoiexternal.toml.tmpl`は、次のGitリポジトリの取得・更新も定義する。Zshプラグインとtpmの更新間隔は168時間。
+
+| ツール名 | ルートパス | 概要 |
+| --------------- | --------------- | --------------- |
+| `powerlevel10k` | `~/.zsh/plugin/plugins/` | `zsh`の外観をカスタマイズする。 |
+| `fast-syntax-highlighting` | `~/.zsh/plugin/plugins/` | `zsh`上でシンタックスハイライトを適用するプラグイン |
+| `zsh-autosuggestions` | `~/.zsh/plugin/plugins/` | `zsh`上で履歴から候補を表示するプラグイン |
+| `zsh-completions` | `~/.zsh/plugin/plugins/` | `zsh`上で入力補完を行うプラグイン |
+| `fzf` | `~/.zsh/plugin/plugins/fzf/` | Gitソースの取得。実行ファイルの導入処理はこのexternals定義に含まれない |
+| `zeno.zsh` | `~/.zsh/plugin/plugins/` | キーワードに対して定義したスニペットを展開するプラグイン(`fzf`と`deno`に依存) |
+| `tpm` | `~/.config/tmux/plugins/` | `tmux`のプラグインマネージャー |
+| `natural-japanese` | `~/.local/share/agent-skills/natural-japanese/` | 外部スキル。`~/.agents/skills/natural-japanese`から参照 |
+
+外部スキルの確認・更新は[外部スキルと文章チェック](#外部スキルと文章チェック)を参照する。
+
+## 外部スキルと文章チェック
+
+natural-japaneseの更新には専用コマンドを使う。`check`もGit fetchによる通信を行い、`update`は未コミット変更がある場合に停止する。
+
+```shell
+update-agent-skills list
+update-agent-skills check natural-japanese
+update-agent-skills update natural-japanese
+```
+
+natural-japaneseの文章確認には、スクリプト内の依存宣言を扱う`uv run`を使う。`python3`で直接実行すると、宣言された依存が利用できない場合がある。既存キャッシュだけで実行する場合は、リポジトリのルートで次を実行する。依存がキャッシュにない場合は停止するため、必要な取得は通信・パッケージ操作の承認後に行う。
+
+```shell
+uv run --offline --no-python-downloads --no-project "$HOME/.agents/skills/natural-japanese/scripts/lint.py" --json README.md
+uv run --offline --no-python-downloads --no-project "$HOME/.agents/skills/natural-japanese/scripts/calques.py" --json README.md
+```
+
+`textlint-ja`は`~/.local/share/textlint-ja/node_modules/.bin/textlint`を使用する。設定とnpm依存定義は管理しているが、node_modulesの自動導入処理はない。Node.js・npmを用意し、初回は展開先の`~/.local/share/textlint-ja`で`npm ci`を実行する。
+
+```shell
+textlint-ja README.md
+```

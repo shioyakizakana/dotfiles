@@ -1,0 +1,366 @@
+# Neovimの依存移行・対応履歴
+
+本書はNV項目の設計・実装・検証を行った当時の記録。未完了・未適用・版固定案は各時点の情報であり、現行仕様ではない。作業開始時には[現行構成とNV管理表](../setup/neovim-dependencies.md)を読む。
+
+2026-12-04の文書再編で移管した。NVのID・受け入れ条件の正本は元の手順書に残し、ここには移行経緯と当時の検証結果を保持する。承認の記録は現在の操作承認を意味しない。
+
+## Mason除去前の確認手順（履歴）
+
+以下はMason除去前に作成した比較手順の記録。移行用切替は既に除去済みであり、現在の設定にそのまま適用する手順ではない。通常設定の起動やcheckhealthには通信・取得・ビルドの可能性があるため、自動検証とは分ける。
+
+1. 使用言語と対象環境を一覧表に追記する。各LSPを「mise・補助導入」「プロジェクト依存」「その環境の手動導入」「意図して無効化」のいずれかにする。登録だけが残るサーバーをなくす。
+2. 下記の検証モードでMasonの依存宣言とsetupを無効化し、Masonを含まないPATHで新しく起動する。Codexのダミーテストは一時HOMEと空のPATHを使う。実機で隔離HOMEを使う場合も、必要な設定・公開プラグイン・ツールは別途準備する。実環境のMasonデータやプラグインを削除しない。
+3. 必要な依存を用意した後、確認用の空プロジェクトを開く。`:lua print(vim.fn.exepath('basedpyright-langserver'))`等で各実行パスを確認し、`:lua print(vim.fn.exepath('node'))`も確認する。秘密情報や環境変数全体を出力しない。
+4. 各言語の最小ファイルでLSPの接続・診断・補完・定義ジャンプを確認する。`:LspInfo`で使用サーバーを確認し、重複起動やMason配下からの起動がないかを確認する。プロジェクト依存を使う場合は、そのパスを正しい結果として記録する。
+5. 保存整形を小さな検証用ファイルで試す。Go、Lua、Python、シェル、Web、Denoの分岐を分け、LSPのfallbackとgoimportsによる整形を区別する。
+6. Termux・proot・WSL・ネイティブLinuxの結果を別々に記録する。未確認環境は未確認のまま残し、削除PRで対象範囲を示す。
+
+## 自動検証と調査の限界
+
+今回の調査は追跡対象のLua・TOML・シェル・ignore・既存テストを読む静的解析。プラグイン本体、実機のlockfile、Masonのインストール済み一覧、個人プロジェクト・辞書・環境変数は読んでいない。初回の静的調査では外部配布元への通信、認証、導入、更新、Neovim通常起動は行っていない。NV-02では承認に基づき下記の公式資料だけを閲覧した。API互換性や正確なバックエンド要件は、今後採用する版の公式資料と隔離検証で確認する。
+
+`tests/test_neovim_bootstrap.py`で初回取得を検証する。実プラグインを含む起動・LSP登録のテストはまだない。Yazi向けLua検証や全体のmake check成功を、Neovimの動作確認には代用しない。新しいテストでは標準ライブラリのunittestから既存Luaを呼び、vim・require・外部コマンドをダミーへ置き換える方式を優先する。Luaはcompileだけなら構文を確認できるが、nvim-dapやLSP APIの正しさまでは確認できない。既存のシェルテストにあるnvimのダミーは、エイリアス呼び出しの確認用。
+
+通信を伴う公開依存の実起動は、別途範囲を決めて実施する。プラグインやツールを自動導入するCIの追加は今回の対象外とする。
+
+依存一覧作成時の確認結果：LSP23件の掲載、miseの対応定義16件、関連文書の相対リンク22件、Lua設定82ファイルの構文確認が成功した。Luaはloadfileでコンパイルするだけで、設定の実行はしていない。字数上限の配布元確認とgit diff --checkも成功した。依存一覧作成時は文書のみの変更のためmake checkを再実行していない。NV-01の検証結果は下記に追記する。
+
+## NV-01の修正と回帰検証（2026-11-13）
+
+修正前は取得結果を変数に保持せず、失敗時に未定義のoutを表示しようとしていた。初回のダミーテスト9件中8件が失敗し、取得失敗の理由が表示されないことと、途中のディレクトリへの対策不足を確認した。重複した再試行テストを同じ状態からの再試行へ置き換え、Git起動例外も追加した最終10件は成功した。
+
+取得先は展開先と同じ親の一時ディレクトリとし、clone成功後にrenameする。Gitの失敗・起動例外・配置失敗では一時ディレクトリだけを後始末し、入力待ちをせず終了コード1を返す。後始末失敗時は一時パスを表示する。既存のlazy.nvimは変更せず、取得中に展開先が作られた場合も配置を中止する。
+
+以前の処理で不完全なlazy.nvimがすでに残っている場合は、その内容を自動削除しない。利用者が退避と復旧を判断する必要がある。同時起動に対する確認はrename直前の存在確認であり、ロックによる排他制御ではない。
+
+テストはLuaのvim・外部実行・ファイル操作・lazy.nvimをダミーにし、一時HOMEと空のPATHで実行する。実プラグインの取得・インストール・設定適用は行っていない。NV-02の新規依存定義はその後の明示承認に基づいて追加した。Mason関連設定は維持している。
+
+NV-01修正後のmake checkは静的確認・unittest全198件・Bats全18件が成功し、skipはなかった。通信・実導入・Neovimの通常起動は引き続き未実施。
+
+## NV-02の定義追加とVue連携（2026-11-13）
+
+利用者の明示承認に基づき、次の5件をmiseのTOMLへ追加した。既存の同種ツールに合わせlatestを指定したが、実機で動く組合せの固定はNV-05に残す。定義の追加は実インストールの成功を意味しない。
+
+| mise定義 | 提供元・実行名を確認した公式資料 |
+| --- | --- |
+| `npm:@vtsls/language-server` | [yioneko/vtslsのpackage.json](https://github.com/yioneko/vtsls/blob/main/packages/server/package.json)に`vtsls`のbin定義がある |
+| `npm:@vue/language-server` | [Vue Language Toolsのpackage.json](https://github.com/vuejs/language-tools/blob/master/packages/language-server/package.json)に`vue-language-server`と`@vue/typescript-plugin`への依存定義がある |
+| `npm:svelte-language-server` | [Svelte Language Toolsのpackage.json](https://github.com/sveltejs/language-tools/blob/master/packages/language-server/package.json)に`svelteserver`のbin定義がある |
+| `npm:oxlint` | [Oxlint公式CLI](https://oxc.rs/docs/guide/usage/linter/cli)に`--lsp`があり、[nvim-lspconfigの設定](https://github.com/neovim/nvim-lspconfig/blob/master/lsp/oxlint.lua)がnpmのoxlintを案内する |
+| `go:golang.org/x/tools/cmd/goimports` | [Go公式パッケージ資料](https://pkg.go.dev/golang.org/x/tools/cmd/goimports)で導入パスと整形・import更新の役割を確認した |
+
+### Vueとvtslsの連携・探索
+
+[Vue公式のNeovim案内](https://github.com/vuejs/language-tools/wiki/Neovim)と[nvim-lspconfigのvtsls設定例](https://github.com/neovim/nvim-lspconfig/blob/master/lsp/vtsls.lua)に従い、vtslsの対象filetypesへvueを追加し、globalPluginsへ`@vue/typescript-plugin`を登録した。Vueの依存に含まれるプラグインを使うため、別の直接依存は追加しない。vue_lsの要求転送はnvim-lspconfig側へ任せ、独自のon_initを重ねない。実機にあるnvim-lspconfigの版がこの連携に対応するかは別途確認する。
+
+`after/lsp/vtsls.lua`はPATH上のvue-language-serverをrealpathで解決する。JavaScript本体へのリンクなら親パッケージを使い、aubeのnode_modules/.binランチャーなら隣接する@vue/language-serverのリンクを解決する。miseやMasonのインストール先を固定しない。package.jsonとサーバー本体を確認できなければ警告し、通常のTypeScript設定を返す。ランチャーや外部コマンドは実行せず、パッケージの自動導入も呼ばない。
+
+miseのshimは実体へのシンボリックリンクとは限らないため、shimしか見えない場合はVue支援を設定できない。利用者はmiseでツールを準備し、実ツールのbinがPATHにあるシェルからNeovimを起動する。GUIや別の起動方法でも同じPATHを確認する。Masonが先にPATHへ追加されるとMason側を選ぶ可能性があるため、NV-03ではMasonなしの環境で再確認する。
+
+### 他サーバーと環境別の制約
+
+SvelteとOxlintの独自cmdは追加せず、nvim-lspconfigの既存定義を使う。[Svelte設定](https://github.com/neovim/nvim-lspconfig/blob/master/lsp/svelte.lua)のプロジェクト内サーバー優先も維持する。JS/TSファイルからSvelteへの参照・リネーム等の追加連携や、Oxlintの型情報を使う診断に必要な依存は今回追加していない。プロジェクト別に必要性を判断する。
+
+NodeとTypeScriptは既存のmise定義を維持した。閲覧したSvelteとVueのpackage.jsonにはTypeScriptのpeerDependenciesがあるため、実導入時は採用版との整合も確認する。TermuxにはこのUbuntu用mise設定を展開しない方針を維持する。特にOxlintのネイティブ配布物や各バックエンドのAndroid対応は未確認で、自動導入に対応済みとはしない。
+
+### NV-02の回帰検証と未確認範囲
+
+`tests/test_neovim_lsp.py`はTOMLの導入定義、対象LSPの登録、Go整形の選択、Vueの実体解決をダミーで検証する。空白を含むパス、shim、実行ファイルの欠落、realpathの失敗、package.jsonの欠落を含む8件が成功した。通常設定の実起動やサーバーとの接続は行っていない。
+
+NV-02修正後のmake checkはunittest全206件・Bats全18件が成功し、skipなし。新規LuaのStyLua確認と差分確認も成功した。採用版の固定、実インストール、実際のLSP接続はこの結果に含まない。
+
+### 利用者が行う実機確認
+
+設定と5件のツールを別途準備した後、新しいシェルで次を実行し、すべての名前にパスが表示されることを確認する。Termux本体はUbuntu用mise一覧の対象外なので、その環境の導入方法を先に決める。
+
+```shell
+command -v vtsls vue-language-server svelteserver oxlint goimports
+```
+
+Neovimでも`:lua print(vim.fn.exepath('vue-language-server'))`と`:lua print(vim.fn.exepath('vtsls'))`を実行する。MasonがPATHへ追加された後の結果が、シェルの結果と異なる場合がある。Vueの配置場所に関する警告が出た場合は、実行ファイルの実体がPATHで選ばれる起動方法を確認する。
+
+小さなVue・TypeScript・Svelteファイルを、それぞれ依存を用意した検証用プロジェクトで開く。LspInfoで接続を確認し、Vueではvue_lsとvtslsの両方が働き、TypeScript部分の診断・補完・定義ジャンプが使えることを確認する。Oxlintは設定を置いたプロジェクトで診断を、Goは検証用ファイルの保存でgoimportsの整形を確認する。Masonを使わない状態でも同じ結果になることを確認してからNV-03の完全削除へ進む。
+
+## NV-03の検証モード（2026-11-13・履歴）
+
+以下の切替は移行中に使用した。現在の管理ソースでは不要で、最新の適用・確認手順は末尾のMason依存除去を参照する。
+
+Masonを削除する前の比較用に`vim.g.dotfiles_use_mason`を追加した。未指定とtrueでは従来のMason関連依存とsetupを維持し、falseでは両方を使わない。LSPの有効化リストとnvim-lspconfig・補完連携は維持する。無効化時のlazy.nvim起動コマンドはLspInfoだけにし、LspInstall・LspUnInstallの起動トリガーを除く。
+
+この切替は外部ツールをインストールせず、既存のMasonデータも削除しない。起動後の値変更や設定の再読み込みで切り替える用途には使わず、毎回新しいNeovimプロセスで比較する。すでにPATHへ入ったMasonのbinを取り除く処理は含まない。
+
+`tests/test_neovim_lsp.py`に3モードの検証を追加した。修正前はMason無効化の1件が失敗し、修正後は関連11件が成功した。無効化時にMasonのrequireを試みると失敗するダミーを使い、Masonが存在しなくても同じ23件が登録されることを確認している。実プラグインの依存解決やサーバー起動の成功を示す結果ではない。
+
+### 利用者が行う比較と復帰
+
+通常設定の起動はプラグイン・パーサーの取得やビルドを伴う場合がある。以下は必要なツールと設定を別途準備した利用者向けの手順であり、Codexでは実行していない。
+
+1. NV-01・NV-02・今回の切替を含む設定を内容確認の上で展開し、対象環境の方法で各ツールを準備する。今回の作業ではchezmoi適用・実インストールを行っていない。TermuxにUbuntu用mise一覧は展開しない。
+2. 新しいシェルから起動する。Neovim内のターミナルからの起動では、元プロセスのMason入りPATHを継承する可能性がある。NV-02のcommand -vと各LSPの依存一覧を使い、実行パスがMason配下ではないことを確認する。
+3. 検証用プロジェクトで次のコマンドを使う。
+
+```shell
+nvim --cmd 'lua vim.g.dotfiles_use_mason = false'
+```
+
+4. Neovim内で`:lua print(vim.g.dotfiles_use_mason)`がfalseであることを確認する。`:lua print(vim.fn.exepath('node'))`と各サーバーのexepathを確認し、Mason配下が選ばれていないことを記録する。Vueの配置場所に関する警告が出た場合はPATHを確認する。
+5. 言語ごとにLspInfoで接続を確認し、診断・補完・定義ジャンプを試す。保存整形も検証用ファイルで確認する。Termux・proot・WSL・ネイティブLinuxを一括で成功扱いにせず、環境とツールの版、成功・失敗・未確認を記録する。実行ファイルの存在確認だけでは移行完了にしない。
+6. 問題があればNeovimを終了し、上記の--cmdを付けずに新しく起動すると既定のMason構成へ戻る。無効化時にはMasonのデータを消さないため、復帰のための再インストールはこの切替からは要求しない。既存データ自体に問題がある場合の修復は別途判断する。
+
+実機結果がそろうまではNV-03を対応中とし、Masonの完全削除、旧設定整理、版固定は続くタスクに残す。
+
+NV-03の切替追加後のmake checkはunittest全209件・Bats全18件が成功し、skipなし。通常起動・実導入・実接続・設定適用は未実施。
+
+## Svelteのaube依存解決失敗と復旧（2026-11-13）
+
+利用者のmise 2026.10.25・Linux ARM64のログでは、vtsls・Vue・Oxlint・goimportsは導入に成功し、Svelte Language Server 0.18.6だけが`aube install failed: failed to resolve dependencies`で失敗した。chezmoiのmise導入スクリプトが終了コード1で停止したことは、部分失敗を成功扱いしない既存の動作である。goimportsの最初の3秒タイムアウトは、その後の導入成功と分けて記録する。
+
+### 単体再試行と適用範囲
+
+利用者の明示承認後、Codexは次のコマンドでSvelteだけを再試行し、導入に成功した。miseによる管理とソースのlatest指定は維持し、再試行だけをログと同じ0.18.6へ限定した。他のツールの再インストール、mise本体の更新、chezmoi applyは実行していない。
+
+```shell
+MISE_NPM_PACKAGE_MANAGER=npm \
+  mise --cd "$HOME" install npm:svelte-language-server@0.18.6
+```
+
+この環境変数は当該コマンドだけに適用する。[mise v2026.10.25の設定定義](https://github.com/jdx/mise/blob/v2026.10.25/settings.toml#L2372-L2389)でnpmの選択と環境変数名を確認した。既存の全npmツールに影響する`npm.package_manager`の恒久設定は追加していない。今後の新規環境でも同じ失敗が発生した場合は、対象版を記録してこの単体再試行を使う。npmで導入できた理由がaubeの不具合によるものかは、詳細ログがないため未確定。
+
+### 依存警告と原因の未確定部分
+
+npmの出力には、svelte-language-serverがSvelte 4を依存に持つ一方、別名のprettier-plugin-svelte4がSvelte 5をpeer dependencyとして要求する警告が出た。npmは警告を表示して55パッケージの導入を完了した。元のaubeエラーには依存名の詳細がないため、この不整合がその失敗原因だったかは未確定。強制フラグ、peer dependencyを無視する設定、信頼ポリシーの例外は追加していない。
+
+### Svelteの隔離検証と残件
+
+実導入後は一時HOME・一時プロジェクトと限定した環境変数でsvelteserverを起動し、LSPのinitialize、検証用App.svelteの整形応答（編集1件）、shutdown・exit（終了コード0）を確認した。実際の個人プロジェクト、秘密情報、Mason、Neovimの通常設定は使っていない。Vue・TypeScript連携、Svelte全機能、各環境の動作を確認した結果ではない。
+
+この導入結果を確認してもNV-03のMason完全削除は未実施のままとする。利用者は引き続きMason無効化モードで各言語の実行パスと接続を確認する。
+
+導入後の`mise --cd "$HOME" ls --missing --no-header npm:svelte-language-server`は終了コード0・出力なしで、通常設定でも未導入扱いにならないことを確認した。関連するLSP回帰テスト11件とgit diff --checkも成功した。今回の追加変更は文書のみで、make check全体は直前の209件・Bats18件成功の結果を参照し、再実行していない。
+
+## Vueのaubeランチャー探索修正（2026-11-14）
+
+利用者からMason無効化モードでもVueの警告が出る報告があった。読み取り確認ではPATHがmiseのVueパッケージを選んでいたが、node_modules/.bin/vue-language-serverはシンボリックリンクではなく、aubeが生成したシェルランチャーだった。従来の探索はrealpathがbin/vue-language-server.jsで終わることを要求しており、この正常な導入形式を見つけられなかった。以前のMasonやPATHを原因とする説明は、この形式を確認する前の推測だった。
+
+### ランチャー探索処理の修正
+
+node_modules/.bin形式では、隣接するnode_modules/@vue/language-serverのリンクを解決してパッケージを探すよう修正した。JavaScript本体へのリンク形式も維持し、package.jsonとbin/vue-language-server.jsがファイルとして存在することを確認する。シェルランチャーの内容は解析・実行しない。miseの汎用shimはパッケージの配置が異なるため、aubeの.bin形式と区別する。
+
+### Vue探索のダミー・隔離検証
+
+`tests/test_neovim_lsp.py`へaube形式、manifest欠落、サーバー本体欠落、パッケージのリンク切れを追加した。修正前は関連15件中aube形式の1件だけが失敗し、修正後は15件すべて成功した。空白を含むパスとpeer dependencyによる格納ディレクトリの違いもダミーで確認する。
+
+実導入済みVue Language Server 3.3.14についても、一時HOME・限定PATHのNeovimを-u NONE・--noplugin・-i NONEで起動し、ソースの探索処理だけを評価した。警告なしで@vue/language-serverのパッケージを特定できた。通常のNeovim設定、Mason、Vueサーバー本体は実行しておらず、この時点ではVueファイルの補完・診断・定義ジャンプは未確認だった。その後の利用者による確認と、Vue依存追加後の再検証は[実機確認記録](../testing/neovim-lsp-verification.md)へ記録した。
+
+### Vue探索修正の適用手順と全体検証
+
+利用者は修正したafter/lsp/vtsls.luaのソースを確認して別途展開し、新しいNeovimプロセスをMason無効化モードで起動する。この不具合に対するPATH変更や再インストールは不要。Mason削除の判断は、警告の消失だけでなく各言語の接続・操作結果から行う。
+
+探索修正後のmake checkは静的確認・unittest全213件・Bats全18件が成功し、skipなし。新規LuaのStyLua確認とgit diff --checkも成功した。実環境へのchezmoi適用・再インストール・コミットは行っていない。
+
+## 継続する実機確認
+
+Vueの利用者確認と、2026-11-14の7サーバー・5整形CLIの隔離検証、登録中23サーバーのPATH確認は[専用記録](../testing/neovim-lsp-verification.md)を参照する。Masonの完全削除には、Pythonの提供元と残る言語・通常UIの確認が必要。Rustの接続・補完・定義ジャンプ・診断は利用者が確認した。Nimは利用者のPATH追加後に配布URLの404が判明し、公式2.4.2のURL・SHA256へ固定した。[更新方針と導入手順](../setup/tool-version-policy.md)を参照する。利用者の共通env.shの未コミット変更は保持し、今回書き換えていない。
+
+## Luaプラグインの開発用テスト
+
+通常導入のvusetedはvustedの誤記だった。将来の開発用途はmini.testへ切り替え、LuaRocksの必須導入から外した。既存のeditor/mini-test.luaのotsをoptsへ修正し、v0.18.0のrevisionへ固定した。開発プロジェクトでは依存を個別に管理し、[最小構成の手順と検証結果](../testing/neovim-plugin-tests.md)を使う。luacheckのLuaRocks導入と既存のdotfilesテストは維持する。
+
+2026-11-14時点の実機報告では、Nimの導入とmini.testの初期化が成功した。Rustの接続・補完・定義ジャンプ・診断は成功した。Nimは接続・補完・定義ジャンプが成功したが、ビルド時バージョン不一致が表示され、診断は失敗した。[当時の実機確認記録](../testing/neovim-lsp-verification.md#利用者による実機確認の追記)と[その後の修正・確認結果](../testing/neovim-nim-rust.md)を参照する。
+
+NimLSPは承認後にNim 2.4.2で再ビルドし、退避して実体を切り替えた。隔離検証で診断の検出・解消と定義ジャンプが成功し、版警告は出なかった。利用者がPATH明示の起動で保存時の診断5件、フロート表示、修正・保存後の診断解消を確認した。通常起動時のPATH確認とハイライトは残件。[復旧手順](../setup/nimlsp-recovery.md)を参照する。
+
+Nimの起動とハイライトはソース修正済み。PATH上のnimlspを優先し、NIMBLE_DIRまたは既定のNimble配置を補助探索する。Tree-sitterはnimと、その必須依存nim_format_stringを既存の導入方式で準備する。隔離検証は成功し、[実環境への適用と通常UIの確認](../testing/neovim-nim-rust.md#pathの補助探索とハイライトの適用)は利用者が行う。
+
+Nimのハイライトは利用者が通常起動で適用を確認した。NIMBLE_DIRとPATH設定は共通env.shのソースにも反映済み。その後、利用者がPATHを明示しない通常起動でNimLSP接続・保存時の診断5件・フロート表示・修正後の診断解消も確認した。Nim対応は完了。次はPythonの提供元と未確認言語の整理へ進む。
+
+## Pythonの提供元統一
+
+basedpyrightとRuffの担当をソースで統一した。起動名をbasedpyright-langserverへ明示し、Pyrightの重複したmise定義を除外した。Ruffはlint・import整理・整形、basedpyrightは型解析・補完・定義ジャンプ・hoverを担当する。既存ツールだけで隔離検証が成功し、追加導入は不要だった。[設定・互換コマンド・適用手順](../setup/python-lsp.md)を参照する。NV-03は通常UIでの移行確認と未確認言語の整理を継続する。
+
+Pythonの通常UI確認も利用者が完了した。Termux + proot Ubuntuで接続・補完・定義ジャンプ・診断の解消・保存時整形・import整理が成功。[報告の詳細](../testing/neovim-lsp-verification.md#python移行の通常ui確認報告受領2026-11-15)を参照する。NV-03は未確認言語と環境別の整理を続ける。
+
+## Web分岐と汎用LSPの継続確認（2026-11-15）
+
+denolsが通常のGitプロジェクトを対象にする問題を再現し、Deno設定・lockfileを条件に変更した。vtslsとConformも同じバッファ基準で判定する。Biomeはプロジェクト内の実行ファイルを優先し、そのプロジェクトを作業ディレクトリにする。既存のmise定義を利用し、依存は追加していない。
+
+CSS・HTML・JSON・YAML・TOML・Markdownの隔離LSP確認と、実ConformによるBiome整形が成功した。詳細と手動確認は[Web・汎用LSPの検証記録](../testing/neovim-web-validation.md)を参照する。NV-03はMasonを維持したまま継続し、用途が未確定の追加サーバーと環境別の確認を先に整理する。
+
+通常UIの追加報告で、Node配下の二重接続とBiomeの起動失敗があった。対象の展開済み設定4件がソースと異なり、共通判定ファイルも未配置だった。新しいソースの適用後に再確認し、成功してからMason削除を判断する。[報告と比較結果](../testing/neovim-web-validation.md#通常uiの報告と適用状態の確認2026-11-15)を参照する。
+
+利用者が設定適用後、Node配下ではvtslsのみ接続し、Biome LSPもフォルダ内・別cwdの両方で接続することを確認した。ConformInfoの表示に加え、利用者がlist_formatters_to_run(0)の出力が`{ "biome-check" }`となることを確認した。stop_after_firstにより、実行予定はbiome-checkのみである。[再確認結果](../testing/neovim-web-validation.md#設定適用後の再確認結果2026-11-15)を参照する。NV-03全体とMason削除の判断は継続する。
+
+## 追加LSPの用途と確認状況（2026-11-15）
+
+Emmetの略記補完、Oxlintとgolangci-lintの診断・修正後の解消を、導入済みツールによる隔離環境で確認した。sqlsは空の接続設定で初期化のみ成功。Tailwindは初期化と補完候補の取得には成功したが、プロジェクト側のtailwindcssがなく、診断を含む機能確認は未完了である。
+
+[追加LSPの用途・導入担当・検証結果・手動手順](../testing/neovim-extra-lsp-validation.md)を参照する。5件とも有効設定を維持し、依存・認証の追加やMason削除は行っていない。利用者は追加5サーバーすべての継続使用を選択し、Emmet・Oxlint・golangci-lintの通常UIとsqlsのDB接続なしの初期化を確認済み。Tailwindは接続NGとして残り、次はプロジェクト依存と起動状態を確認する。
+
+Tailwindはその後、検証用プロジェクトへ本体依存3.4.17を導入し、自動接続・クラス補完・独自設定・診断と修正後の解消を隔離確認した。元の接続NGは隔離起動で再現せず、その後、利用者も依存を備えた構成で接続・補完・診断と解消の成功を確認した。[依存・起動確認の詳細](../testing/neovim-tailwind-validation.md)を参照する。miseやLSPの設定は変更していない。
+
+## Mason依存の除去（2026-11-15）
+
+lua/plugins/lsp/index.luaからMason本体・mason-lspconfig・mason-null-lsと、その依存配下にあったnone-ls.nvimの宣言を除去した。server-register.luaのmason.setupと、移行用dotfiles_use_masonの参照も除去した。現在使わない旧_index.luaもMason宣言とインストール用コマンドを除去し、旧設定からの再導入を防いだ。旧設定全体の整理はNV-06に残す。
+
+nvim-lspconfig・blink.cmp・23サーバーの登録とConform・lazydevのimportは維持した。通常起動と旧切替フラグのtrue/false指定で同じ登録・補完連携を保つこと、Masonなしで初期化できることを回帰テストで確認した。実Neovimでも通常起動時のaugroupを用意し、隔離HOMEで23件の有効化とLspInfoの登録が成功した。外部サーバーの起動は禁止しており、通常UIや全言語の接続を再検証した結果ではない。
+
+make checkはunittest 247件・Bats 18件が成功し、skipなし。設定適用・パッケージ操作・既存Masonデータの削除・commit・pushは行っていない。sqlsのDB機能は未検証の別作業として扱い、今回のMason参照除去では接続・認証を変更しない。他環境の未確認事項も引き続き記録する。
+
+### 利用者による適用と通常起動の確認
+
+適用対象を確認後、スクリプトを実行せず3つの設定だけを展開する場合は次を使う。Codexは実行していない。
+
+```sh
+chezmoi apply --exclude=scripts \
+  "$HOME/.config/nvim/lua/plugins/lsp/index.lua" \
+  "$HOME/.config/nvim/lua/plugins/lsp/server-register.lua" \
+  "$HOME/.config/nvim/lua/plugins/lsp/_index.lua"
+```
+
+1. Neovimを終了し、切替フラグなしの`nvim <確認用ファイル>`で起動する。
+2. LspInfoで対象サーバーの接続とrootを確認し、exepathでmiseまたはプロジェクト内の実行ファイルが選ばれることを確認する。
+3. Pythonのbasedpyright・Ruff、Vueのvue_ls・vtsls、Nim、Webの接続分岐など、利用する対象の補完・診断・定義ジャンプ・保存時整形を確認する。Tailwindは依存を導入した検証用プロジェクトを使う。
+4. `:lua print(package.loaded["mason"] ~= nil)`がfalseであることを確認する。プラグイン一覧に過去のMasonディレクトリが残ることと、読み込まれることを区別する。Lazy clean等による削除は今回の手順に含めない。
+5. 環境・実行パス・成功・失敗・未確認を記録し、通常起動が成功してからNV-03を完了とする。
+
+このソースでは旧dotfiles_use_masonフラグによる復帰はできない。問題があればログと対象言語を記録し、原因を確認してからソースを修正する。既存のMasonデータやlockfileをその場で削除しない。
+
+### 通常起動の報告と展開状態（2026-11-15）
+
+利用者から、各確認用プロジェクトでLSP接続・実行パス・rootと補完・診断・保存時整形が従来どおり機能する一方、package.loaded["mason"]の確認がtrueだったと報告された。
+
+読み取り比較では、展開済みのindex.lua・server-register.lua・_index.luaがいずれも管理ソースと異なり、Mason宣言と初期化が残っていた。server-register.luaのrequire("mason").setup({})は、今回の読み込み結果と整合する。ソースの追加不具合とは判断せず、Mason除去後の通常起動確認は未完了とする。
+
+上記の適用コマンドで3ファイルを展開後、Neovimを終了して新しいプロセスで確認する。現在のプロセスのpackage.loadedだけを操作してfalseにする方法は、起動時の除去確認にならないため使わない。Codexは展開済み設定や既存Masonデータを変更していない。
+
+### 適用後の再確認完了（2026-11-15）
+
+利用者が各確認用プロジェクトで再確認し、LSP接続・実行パス・rootがMason除去前と同じで、補完・診断・保存時整形も従来どおり動作すると報告した。package.loaded["mason"]の判定もfalseだった。読み取り比較では、展開先のindex.lua・server-register.lua・_index.luaが現在の管理ソースと一致した。
+
+NV-03は、これまでに確認したTermux + proot Ubuntu・Neovim v0.12.6と利用用途の範囲で完了とする。報告は利用者の通常UI確認であり、Codexの再実行結果ではない。sqlsのDB機能、Termux単体・WSL・他のLinux、未確認の機能は引き続き別途確認する。既存Masonデータは保持し、今回の報告を受けた設定コードの追加修正は行っていない。
+
+## 本ブランチの終了範囲と引継ぎ
+
+本ブランチの作業は、依存整理・導入処理の修正と、確認済み環境・用途でのNV-03完了までとする。NV-04のDAP修正、NV-05のバージョン固定・復元設計、NV-06の旧設定整理は別の作業ブランチで再開する。
+
+sqlsのDB機能、他環境での導入・起動、NV-01の実際の初回取得・失敗復旧は未検証事項として保持する。これらを本ブランチで確認済みとは扱わず、必要な環境・依存・通信・認証の条件を決めて個別に進める。既存のMasonデータや個人のlockfileはそのまま保持する。
+
+## NV-04の不具合再現（2026-11-15）
+
+別ブランチfix/neovim-dapで、DAPの読み込み・Lua設定・Python選択・UIイベント・キー操作をモックで再現した。13件中2件成功・11件失敗で、設定コードは未修正。make checkは新規DAPテストの失敗で停止し、既存247件は成功、Bats 18件も独立実行で成功した。[再現方法・診断用互換処理・次の修正](../testing/neovim-dap-verification.md)を参照する。
+
+## NV-04の修正と依存導入（2026-11-15）
+
+DAPの設定登録、Pythonのアダプターと対象Pythonの選択、UIイベント、関数キーと重複キーを修正した。miseへdebugpyの定義を追加し、アダプターはPython 3.13を指定する。承認されたdebugpy 1.8.22を専用環境へ導入し、Python・Luaの実接続が隔離環境で成功した。
+
+回帰22件、make checkのunittest 269件・Bats 18件が成功し、skipなし。[設定・適用・手動確認](../setup/neovim-dap.md)と[再現から修正後までの記録](../testing/neovim-dap-verification.md)を参照する。利用者が適用後の通常UIも確認し、NV-04は確認済み環境・用途の範囲で完了した。Codexによる実環境へのchezmoi適用やcommit・pushは行っていない。
+
+## uv管理Pythonの追加検証（2026-11-15）
+
+既存のdebugpy 1.8.22・Python 3.13.18を維持し、uv管理Python 3.14.10の.venvを実デバッグした。停止・各ステップ・変数取得・対象終了コード0が成功。prootのonly-managed判定で.venv再作成を確認し、検証用プロジェクトはmanagedへ調整した。最後の実行ではアダプター終了コード1があり、通常UI確認と終了警告の調査を残す。[詳細](../testing/neovim-uv-python-dap.md)を参照する。NV-04の従来構成での完了と、新しい版の追加検証の残件を区別する。
+
+2026-11-16の利用者報告では、uv管理Pythonの通常UIでも停止・各ステップ・変数表示・処理完了が成功し、起動警告・不要な.venv再作成・アダプター終了警告はなかった。[追加検証の通常UI結果](../testing/neovim-uv-python-dap.md#通常uiの確認結果2026-11-16)を記録した。確認済み環境・用途での検証は完了とし、過去の終了コード1の原因や他環境は別途の確認対象とする。
+
+
+## NV-05の実装と確認記録（2026-11-17）
+
+### 実装順序と検証条件
+
+1. `home/dot_local/bin/executable_nvim-snapshot.py`に保存・一覧・詳細表示・復元準備を実装する。JSON・Git・パスの処理をPythonへ集める。
+2. `home/dot_config/shell/functions.sh`に共通関数を置き、`env.sh`から読み込む。`.gitignore`にソース側のlockfile除外を追加する。
+3. `tests/test_neovim_snapshot.py`を追加し、既存`tests/test_shell_config.py`でBash・Zsh双方から同じ引数と終了コードを渡せることを確認する。静的検証の対象一覧へ共通関数を追加する。
+4. 保存・復旧の利用手順と、NV-05の対応状況を更新する。既存テストの成功と実機確認を区別する。
+
+回帰テストは隔離HOME・XDGディレクトリ・ダミーlockfile・一時Gitリポジトリで行う。初期値と独自XDG、空白入りパス、プロファイル、ID衝突、不正なJSON、未知スキーマ、ハッシュ不一致、書き込み失敗、同時保存、元ファイル更新、シンボリックリンク、Git未コミット状態、任意の版情報不足を対象にする。失敗時に既存データを変えないことも確認する。
+
+一覧・表示・復元準備で保存領域や実機lockfileを変更しないこと、関数を繰り返し読み込んでも副作用がないこと、Python不足時もシェル起動が成功することを検証する。Git・Neovimの版取得はモック化し、通信や実プラグイン起動を禁止する。実装後は対象unittest、共通関数の構文・ShellCheck、最後に`make check`を実行する。
+
+Python側の保存・整合性確認と回帰テストを先に実装し、共通シェル関数を後から追加する。実機への配置・適用・保存は別操作とする。
+
+
+### Python CLIの実装（2026-11-17）
+
+`home/dot_local/bin/executable_nvim-snapshot.py`にsave・list・show・prepareを実装した。共通シェル関数は未実装のため、次のコマンドはPythonソースを直接呼ぶ形式。saveは保存領域を作成し、実機lockfileを読むため、今回の自動検証では実行していない。実際に使う場合はNeovimを終了してから呼び出す。
+
+```sh
+python3 home/dot_local/bin/executable_nvim-snapshot.py save --source /absolute/path/to/dotfiles --label proot --note "LSP変更前"
+python3 home/dot_local/bin/executable_nvim-snapshot.py list
+python3 home/dot_local/bin/executable_nvim-snapshot.py show ID
+python3 home/dot_local/bin/executable_nvim-snapshot.py prepare ID --source /absolute/path/to/dotfiles
+```
+
+成功時はJSON、失敗時は標準エラーへ説明を出力する。ファイルは最大8 MiB、メモは4096文字、ラベルは256文字まで。保存先は専用ディレクトリ以下を非公開とし、共用親の所有者と書き込み権限も確認する。条件に合わない既存領域の権限は自動変更せず停止する。ディレクトリFD・リンク拒否・保存時の排他制御を使い、完成前のデータは一覧に出さない。ハッシュは破損検出用であり、記録の作成者を認証するものではない。
+
+Gitはグローバル・システム設定と環境変数による上書きを継承せず、任意ローカル設定への依存を減らした。statusではfsmonitorを無効にし、インデックスの任意更新も止める。版情報はローカルコマンドだけで取得する。実機のlockfile、個人プラグイン、秘密情報は今回の検証対象に含めていない。
+
+回帰テストは`tests/test_neovim_snapshot.py`の30件。偽Git・Neovimと隔離HOMEを使い、保存原本・メタデータ・権限・整合性・異常時の後始末・同時保存・読み取り専用操作を確認した。最終の`make check`はunittest 299件・Bats 18件が成功し、skipなし。追加部分のtextlint・natural-japaneseと`git diff --check`も成功した。実機へのchezmoi適用、追加依存の導入、commit・pushは行っていない。
+
+残りは共通シェル関数、Git除外の明示、通常環境での保存と復旧の確認。Neovim本体の固定と、プラグインの実取得を伴う復旧は、このCLI実装で完了したとは扱わない。
+
+
+### 共通シェル関数と実機確認（2026-11-17）
+
+`home/dot_config/shell/functions.sh`にnvim_snapshotを追加し、共通env.shから読み込むようにした。Bash・ZshのどちらでもPython CLIへ引数と終了コードを渡す。読み込み時にはPythonを起動せず、PythonやCLIが未配置でもシェル起動は継続する。同名コマンドがあれば上書きせず警告する。`.gitignore`にはソース側の`/home/dot_config/nvim/lazy-lock.json`を明示し、chezmoiの既存除外も維持した。
+
+実機の`.local/state/dotfiles`は0755だった。初回の保存は旧チェックで拒否されたため、共用親と専用領域のチェックを分けた。既存の権限は変更していない。親の他者書き込みを拒否することと、保存データを非公開に保つことを回帰テストへ追加した。
+
+| 実機の確認項目 | 結果 |
+| --- | --- |
+| Neovimの版 | NVIM v0.12.6 |
+| 保存ID | 20261117T031547Z-41a4638b |
+| 保存先 | ~/.local/state/dotfiles/neovim-snapshots/nvim/20261117T031547Z-41a4638b |
+| save・list・show・prepare | 成功。ソースのPython CLIから実行 |
+| 保存原本の整合性 | SHA256が元lockfileと一致 |
+| 一時領域への原本復元 | 保存したlockfileをコピーし、SHA256の一致を確認 |
+| 実機lockfile | 上書きせず、確認後もSHA256が同じ |
+| 版情報 | lazy.nvimのコミットも取得できた |
+| 設定との対応 | コミットIDは一致。未コミット変更ありの警告を記録 |
+
+保存データは上記の場所へ残した。プラグイン名やlockfile本文は文書・ログへ出していない。この時点では共通関数を隔離HOMEのBash・Zshで検証し、実機の共通設定は未展開だった。適用後の利用者報告は末尾を参照する。プラグインの実配置、パーサー、ビルド成果物は変更していない。
+
+### 配置と残る手動確認
+
+当時記載した適用・保存・復旧の操作は[現行の復旧手順](../setup/neovim-dependencies.md#配置と復旧の手順)へ移管した。以下はその時点の未確認事項と後続結果。
+
+展開後の共通関数は下記の利用者報告で確認した。実プラグインの復旧は未確認として残す。バージョン固定や取得元が失われた場合の復元まで完了したとは扱わない。
+
+今回追加したシェル・Git除外の確認は5件、共用親の権限の確認は2件。最終の`make check`はunittest 306件・Bats 18件が成功し、skipなし。Zsh構文、ShellCheck、shfmt、差分と追加部分のtextlintも成功した。natural-japaneseの語彙反復の指摘は、保存・復元手順の用語を統一するため維持した。commit・pushは行っていない。
+
+
+### 適用後の利用者確認（2026-11-17）
+
+利用者がchezmoi applyで今回の実装を含む変更を実環境へ適用した。その後、type nvim_snapshotと、list・show・prepareの各操作について、警告が出ず、後者3操作が正常に標準出力されたと報告した。Codexによる再実行ではなく、利用者の確認結果として記録する。
+
+共通関数の展開後の呼び出し、一覧表示、保存データの整合性確認、復元準備は確認済みとする。実プラグインの巻き戻し、通信・ビルドを伴う復旧、他環境での動作は未確認のまま残す。正常な環境を確認目的だけで巻き戻す必要はない。保存時の未コミット変更に関する注意も引き続き有効。
+
+今回の更新は文書のみ。コード・依存・実機データは変更せず、前回のmake check成功結果（unittest 306件・Bats 18件、skipなし）を再利用する。commit・pushは行っていない。
+
+
+### Lazy restore後の利用者確認（2026-11-17）
+
+利用者がNeovimを終了し、nvim_snapshot saveで復旧直前のlockfileを退避した。その後、保存ID 20261117T031547Z-41a4638bのlazy-lock.jsonを実機の~/.config/nvim/lazy-lock.jsonへコピーし、起動したNeovimで:Lazy restoreを実行したと報告した。
+
+/tmp以下のテスト用環境で、次の操作を手動確認できる範囲で試し、異常な挙動がないことを確認したとの報告を受けた。
+
+- 通常の起動。
+- LSPの接続・補完・診断。
+- 保存時整形。
+- Treesitterの表示。
+- DAP。
+
+今回の報告は利用者の手動検証であり、Codexによる再実行ではない。スナップショットの保存・復元準備に加え、lockfileを戻してLazy restoreを実行した後の主要機能まで確認済みとする。復旧前後の各プラグインのコミット比較や、新規取得・ビルドの発生有無は報告に含まれないため、確認済みとは扱わない。
+
+上記結果により、プラグインの実復旧操作と、その後の主要機能の確認は残件から外す。Neovim本体の版管理方針、他環境での検証、取得元が失われた場合の復旧は引き続き別途検討する。
+
+今回の変更は文書のみ。既存のmake check成功結果（unittest 306件・Bats 18件、skipなし）を再利用し、コード・依存・実機データの変更、commit・pushは行っていない。
+
+
+### Neovim本体の更新方針とNV-05の完了範囲（2026-11-17）
+
+利用者の方針により、Neovim本体は現時点でバージョン固定せず、miseの一括更新時に他ツールと同時に最新版へ更新する。既存のneovim = "latest"を維持し、版固定の検討をNV-05の残件から外す。home/dot_local/bin/executable_update_apps.tmplのmise対象は、すでにHOMEを対象としたmise upgradeを実行するため、Neovimの更新にはコード変更が不要。
+
+プラグインは各環境で更新し、必要時にlockfileを保存する方針を維持する。スナップショットには保存時のNeovimの版を記録するが、本体バイナリの保存や巻き戻しは行わない。
+
+NV-05は、保存CLI・共通関数・Git除外・運用手順の実装と、確認済み環境・用途での保存・復旧・主要機能確認まで完了とする。他環境での検証と、取得元が失われた場合の復旧は別途の確認対象として残す。
+
+今回の変更は更新方針と完了範囲の文書化のみ。実際のmise更新、コード・設定の変更、commit・pushは行っていない。
