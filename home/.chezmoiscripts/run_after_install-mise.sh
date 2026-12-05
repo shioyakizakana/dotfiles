@@ -7,6 +7,24 @@ log() {
 
 INSTALL_APPROVED=0
 INSTALL_CANCELLED=0
+
+list_missing_mise_tools() {
+  local diagnostics missing status=0
+  diagnostics="$(mktemp)" || return "$?"
+  missing="$(mise --cd "$HOME" ls --missing --no-header 2>"$diagnostics")" || status=$?
+  # mise lsは未解決ツールを一覧から落とし、警告だけで正常終了する場合がある。
+  if [[ -s "$diagnostics" ]]; then
+    printf '%s\n' "$(<"$diagnostics")" >&2
+    [[ "$status" != 0 ]] || status=1
+  fi
+  rm -f -- "$diagnostics" || return "$?"
+  if [[ "$status" != 0 ]]; then
+    log "miseの不足確認を完了できないため停止しました。診断内容を確認して再実行してください。" >&2
+    return "$status"
+  fi
+  printf '%s\n' "$missing"
+}
+
 confirm_install() {
   local answer
   [[ "$INSTALL_APPROVED" == 1 ]] && return 0
@@ -146,13 +164,13 @@ main() {
   fi
 
   # 作業中のプロジェクトに影響されず、ホームのツール設定を確認する。
-  missing="$(mise --cd "$HOME" ls --missing --no-header)" || return "$?"
+  missing="$(list_missing_mise_tools)" || return "$?"
   if [[ -n "$missing" ]]; then
     log "未導入のmiseツール:
 $missing"
     confirm_install || return "$?"
     mise --cd "$HOME" install || return "$?"
-    remaining="$(mise --cd "$HOME" ls --missing --no-header)" || return "$?"
+    remaining="$(list_missing_mise_tools)" || return "$?"
     if [[ -n "$remaining" ]]; then
       log "未導入のツールが残っています:
 $remaining" >&2

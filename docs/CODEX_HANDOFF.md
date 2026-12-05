@@ -13,7 +13,7 @@
 | 対象 | 到達点・残件の参照先 |
 | --- | --- |
 | 文書体系 | READMEを概要へ整理し、文書案内・初期構築を追加。Proton Pass・Neovimの履歴を分離。実行コード・展開仕様は変更しない |
-| Mermaid | CLIで全7図を生成・目視確認済み。Termuxアプリ上のTermux・prootではKittyによるインライン表示へ対応せず、Android側で画像を確認する。[実機結果と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)。mise自動導入のタイムアウト原因は未特定 |
+| Mermaid | CLIで全7図を生成・目視確認済み。Termuxアプリ上のTermux・prootではKittyによるインライン表示へ対応せず、Android側で画像を確認する。[実機結果と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)。miseの不足確認は診断出力があれば停止するよう修正。当時の実通信が遅れた原因は未特定。[調査結果](setup/dependencies.md#cli導入後の確認2026-12-04) |
 | 鍵キャッシュ | PR #37で起動失敗・中断時の後始末を実装済み。次はTermuxでの今回修正と実機異常系の確認。[現行状態](setup/proton-pass.md#現在の状態) |
 | Yazi | proot・Termuxで対象4操作を利用者確認済み。他環境と全公開依存のrevision一致は未確認。[検証結果](testing/yazi-public-plugins.md) |
 | TideFTP | 導入・更新・キーリング・補完は実装済み。共通化後のTermux操作、proot再接続、実シェル補完等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲) |
