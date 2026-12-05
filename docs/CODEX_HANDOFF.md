@@ -28,6 +28,8 @@ READMEと文書案内から全docs文書へ到達し、相対リンク533件・�
 
 make testはunittest 482件・Bats 18件が成功し、skip 0件。既定のmake checkはshfmt 3.15.0が未変更のbootstrap/setup-proton-pass.shの整形差分を報告して停止した。導入済み3.14.1を検証プロセスのPATHだけで優先したmake lintは全成功。既定の検証を成功したとは扱わず、3.15.0との整形差は別件とする。
 
+2026-12-05に、上記の整形差へ対応した。`bootstrap/setup-proton-pass.sh`のSecret Service確認を`if ! busctl …; then`へ書き換え、shfmt 3.14.1・3.15.0の両方で整形差がないことを確認した。偽busctlの終了コード0・1・42・127で、変更前後の終了状態とエラーメッセージが一致した。既定の3.15.0による`make check`も成功し、unittest 482件・Bats 18件、skip 0件だった。ツールの版指定や検証対象は変更していない。
+
 文書はnatural-japanese・textlintで確認した。正本という依頼の用語、既存の引用・監査記録、技術用語の反復などの指摘は意味を保つため維持する。新規依存の導入、実機適用・認証、外部通信、commit・pushは行っていない。
 
 <details>

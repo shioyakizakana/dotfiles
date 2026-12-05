@@ -96,12 +96,12 @@ check_keyring_environment() {
     error 'busctlが見つかりません'
     return 1
   }
-  busctl --user --timeout=5 introspect \
+  if ! busctl --user --timeout=5 introspect \
     org.freedesktop.secrets /org/freedesktop/secrets \
-    org.freedesktop.Secret.Service >/dev/null 2>&1 || {
+    org.freedesktop.Secret.Service >/dev/null 2>&1; then
     error 'Secret Serviceにアクセスできません'
     return 1
-  }
+  fi
 }
 
 initialize_environment() {
