@@ -26,6 +26,15 @@
   {{- fail "Proton Pass providerにはenvまたはkeyringを指定してください" -}}
 {{- end -}}
 
+{{- $gitUserName := promptStringOnce . "gitUserName" "Git user.name" -}}
+{{- $gitUserEmail := promptStringOnce . "gitUserEmail" "Git user.email" -}}
+{{- $gitSigningKey := promptStringOnce . "gitSigningKey" "Git user.signingkey" -}}
+{{- range $key, $value := dict "gitUserName" $gitUserName "gitUserEmail" $gitUserEmail "gitSigningKey" $gitSigningKey -}}
+  {{- if or (eq (trim $value) "") (regexMatch "[[:cntrl:]]" $value) -}}
+    {{- fail (printf "%sには空欄・制御文字を含まないGit設定値を入力してください" $key) -}}
+  {{- end -}}
+{{- end -}}
+
 {{/* 初回も展開先を参照する。make wrapperで先に展開し、生のテンプレートは実行しない。 */}}
 {{- $command := joinPath .chezmoi.homeDir ".local/bin/proton-pass" -}}
 
@@ -43,6 +52,9 @@
   qemuUbuntu = {{ eq $linuxEnv "qemu-ubuntu" }}
   prootUbuntu = {{ eq $linuxEnv "proot-ubuntu" }}
   protonPassProvider = {{ $provider | quote }}
+  gitUserName = {{ $gitUserName | quote }}
+  gitUserEmail = {{ $gitUserEmail | quote }}
+  gitSigningKey = {{ $gitSigningKey | quote }}
 
 [diff]
   exclude = [

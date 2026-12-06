@@ -13,6 +13,7 @@
 | 対象 | 到達点・残件の参照先 |
 | --- | --- |
 | 文書体系 | READMEを概要へ整理し、文書案内・初期構築を追加。Proton Pass・Neovimの履歴を分離。実行コード・展開仕様は変更しない |
+| Git設定 | `gitUserName`・`gitUserEmail`・`gitSigningKey`を初期入力してローカルデータから生成。Git生成時のVault依存を外し、グローバルPATは維持。[既存環境の移行](setup/bootstrap.md#24-既存環境のgit設定を移行する)が必要 |
 | Mermaid | CLIで全7図を生成・目視確認済み。Termuxアプリ上のTermux・prootではKittyによるインライン表示へ対応せず、Android側で画像を確認する。[実機結果と表示方針](setup/dependencies.md#実端末での確認と表示方針2026-12-05)。miseの不足確認は診断出力があれば停止するよう修正。当時の実通信が遅れた原因は未特定。[調査結果](setup/dependencies.md#cli導入後の確認2026-12-04) |
 | 鍵キャッシュ | PR #37で起動失敗・中断時の後始末を実装済み。次はTermuxでの今回修正と実機異常系の確認。[現行状態](setup/proton-pass.md#現在の状態) |
 | Yazi | proot・Termuxで対象4操作を利用者確認済み。他環境と全公開依存のrevision一致は未確認。[検証結果](testing/yazi-public-plugins.md) |
@@ -21,6 +22,8 @@
 | 監査 | [DF管理表](reviews/dotfiles-audit.md#b-改善項目の一覧)を参照。適用と機能確認を区別する |
 
 次の作業候補は鍵キャッシュ修正のTermux確認、その後TideFTPの実機残件。原因未特定のタイムアウト等は復帰成功と分けて調査する。SOPS・mise連携は対象プロジェクトが決まってから設計する。
+
+Git設定の切り離し後の`make check`は、再実行でunittest 491件・Bats 18件が成功し、skip 0件。初回は既存の`test_empty_cache_expires_without_extending_on_status`が、キャッシュ起動時の「リポジトリ内保存」判定で失敗した。単独再実行と全体再実行は成功したが、原因は未特定。キャッシュ本体や判定条件は変更していない。Git設定の実環境への適用・GPG署名確認は未実施。
 
 ### 文書再編時の検証（2026-12-04）
 

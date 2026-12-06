@@ -11,7 +11,7 @@
 | `home/dot_local/bin/executable_init-proton-pass.tmpl` | provider確認と通常ラッパーへの委譲 |
 | `home/dot_local/bin/executable_proton-pass.tmpl` | PATの復号とCLI・キャッシュへの環境変数の受け渡し |
 | `home/dot_local/bin/private_executable_proton-pass-key-cache.py.tmpl` | 常駐プロセス、メモリ内の鍵、ソケット、TTL、接続元UID |
-| `home/dot_gitconfig.tmpl` | protonPassを使う参照。実際の展開結果を取得せず呼び出しを調べる |
+| `home/dot_gitconfig.tmpl` | ローカルGitデータからの生成。実値を取得せず、参照元と出力をダミーで確認する |
 
 ## 確認観点
 

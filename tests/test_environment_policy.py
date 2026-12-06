@@ -14,6 +14,16 @@ from mise_config import load_mise_config
 
 ROOT = Path(__file__).resolve().parents[1]
 CHEZMOI = shutil.which("chezmoi")
+GIT_PROMPTS = [
+    "--promptString", "Git user.name=Example User",
+    "--promptString", "Git user.email=user@example.invalid",
+    "--promptString", "Git user.signingkey=TEST_SIGNING_KEY_ID",
+]
+GIT_DATA = {
+    "gitUserName": "Example User",
+    "gitUserEmail": "user@example.invalid",
+    "gitSigningKey": "TEST_SIGNING_KEY_ID",
+}
 
 
 @unittest.skipUnless(CHEZMOI, "chezmoiが必要です")
@@ -418,7 +428,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
              "--cache", str(self.base / "init-cache"),
              "--persistent-state", str(self.base / "init-state.db"),
              "--refresh-externals=never", "--no-tty", "--use-builtin-git=true",
-             "init", "--apply=false", "--data=false",
+             "init", "--apply=false", "--data=false", *GIT_PROMPTS,
              "--promptString", "Machine type (personal/work)=personal",
              "--promptString", "Execute Linux Environment (native-ubuntu/wsl-ubuntu/qemu-ubuntu/proot-ubuntu/termux)=termux",
              "--promptString", "Execute Linux Environment (termux/qemu-ubuntu/proot-ubuntu)=termux"],
@@ -432,6 +442,8 @@ class EnvironmentPolicyTests(unittest.TestCase):
         self.assertTrue(config.is_file(), "initが設定テンプレートを発見できていません")
         generated = tomllib.loads(config.read_text())
         self.assertTrue(generated["data"]["termux"])
+        for key, value in GIT_DATA.items():
+            self.assertEqual(generated["data"][key], value)
         self.assertEqual(generated["data"]["protonPassProvider"], "env")
         self.assertEqual(generated["protonPass"]["command"],
                          str(destination / ".local/bin/proton-pass"))
@@ -452,7 +464,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
                 )
                 result = self.run_chezmoi(
                     [
-                        "execute-template", "--init",
+                        "execute-template", "--init", *GIT_PROMPTS,
                         "--promptString", "Machine type (personal/work)=personal",
                         "--promptString", f"{prompt}={linux_env}",
                     ],
@@ -469,7 +481,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
 
     def render_init(self, linux_env, provider="env", flags=None):
         return self.run_chezmoi(
-            ["execute-template", "--init",
+            ["execute-template", "--init", *GIT_PROMPTS,
              "--promptString", "Machine type (personal/work)=personal",
              "--promptString",
              "Execute Linux Environment (native-ubuntu/wsl-ubuntu/qemu-ubuntu/proot-ubuntu/termux)=" + linux_env,
@@ -484,6 +496,60 @@ class EnvironmentPolicyTests(unittest.TestCase):
                     result = self.render_init(linux_env, provider)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(tomllib.loads(result.stdout)["data"]["protonPassProvider"], provider)
+
+    def test_reinit_preserves_git_values_instead_of_prompt_answers(self):
+        saved = {
+            "gitUserName": 'Example "User" \\ 研究',
+            "gitUserEmail": "saved@example.invalid",
+            "gitSigningKey": "SAVED_KEY_ID!",
+        }
+        result = self.render_init("proot-ubuntu", flags=saved)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = tomllib.loads(result.stdout)["data"]
+        for key, value in saved.items():
+            self.assertEqual(data[key], value)
+
+    def test_init_rejects_empty_and_control_characters_in_git_values(self):
+        for key in GIT_DATA:
+            for value in ("", "  ", "value\n[user]", "value\tother"):
+                with self.subTest(key=key, value=value):
+                    result = self.render_init("proot-ubuntu", flags={**GIT_DATA, key: value})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(key, result.stderr)
+
+    def test_git_config_uses_local_values_without_proton_pass(self):
+        for name in ("pass-cli", "proton-pass"):
+            command = self.prefix / "bin" / name
+            command.write_text("#!/bin/sh\nexit 99\n")
+            command.chmod(0o755)
+        values = {**GIT_DATA, "gitUserName": 'Example "User" \\ 研究'}
+        result = self.run_chezmoi(
+            ["execute-template"], values, text=(ROOT / "home/dot_gitconfig.tmpl").read_text(),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = self.base / "gitconfig"
+        config.write_text(result.stdout)
+        for key, data_key in (("user.name", "gitUserName"), ("user.email", "gitUserEmail"),
+                              ("user.signingkey", "gitSigningKey")):
+            read = subprocess.run(
+                [shutil.which("git"), "config", "--file", str(config), "--get", key],
+                env=self.environment, capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(read.returncode, 0, read.stderr)
+            self.assertEqual(read.stdout.rstrip("\n"), values[data_key])
+
+    def test_git_config_rejects_missing_or_invalid_local_values(self):
+        cases = [({}, "gitUserName")]
+        for key in GIT_DATA:
+            for value in ("", "value\n[user]", 123):
+                cases.append(({**GIT_DATA, key: value}, key))
+        for values, key in cases:
+            with self.subTest(values=values):
+                result = self.run_chezmoi(
+                    ["execute-template"], values, text=(ROOT / "home/dot_gitconfig.tmpl").read_text(),
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(key, result.stderr)
 
     def test_init_rejects_invalid_provider(self):
         result = self.render_init("native-ubuntu", "invalid")

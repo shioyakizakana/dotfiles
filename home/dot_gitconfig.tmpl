@@ -1,7 +1,13 @@
+{{- range $key := list "gitUserName" "gitUserEmail" "gitSigningKey" -}}
+  {{- $value := get $ $key -}}
+  {{- if or (not (kindIs "string" $value)) (eq (trim $value) "") (regexMatch "[[:cntrl:]]" $value) -}}
+    {{- fail (printf "%sが未設定または不正です。chezmoiの[data]にGit設定を追加してください" $key) -}}
+  {{- end -}}
+{{- end -}}
 [user]
-  name = shioyakizakana
-  email = {{ protonPass "pass://dotfiles/Github_Account/email" -}}
-  signingkey = {{ protonPass "pass://dotfiles/Github_Account/signingkey" -}}
+  name = "{{ .gitUserName | replace "\\" "\\\\" | replace "\"" "\\\"" }}"
+  email = "{{ .gitUserEmail | replace "\\" "\\\\" | replace "\"" "\\\"" }}"
+  signingkey = "{{ .gitSigningKey | replace "\\" "\\\\" | replace "\"" "\\\"" }}"
 
 [core]
   autoCRLF = false

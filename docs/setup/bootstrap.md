@@ -144,6 +144,13 @@ chezmoi init shioyakizakana
 | `machineType` | `personal` / `work` |
 | 実行環境の入力 | `native-ubuntu` / `wsl-ubuntu` / `qemu-ubuntu` / `proot-ubuntu` / `termux` |
 | `protonPassProvider` | Ubuntu系で`keyring` / `env`を選択。Termux・prootは`env` |
+| `gitUserName` | Gitの`user.name`。各端末のローカル設定へ保存 |
+| `gitUserEmail` | Gitの`user.email` |
+| `gitSigningKey` | Gitの`user.signingkey`。GPGの署名鍵ID・指紋などを入力し、秘密鍵本体は入力しない |
+
+Gitの3項目は`promptStringOnce`で入力し、chezmoiのローカル設定の`[data]`へ保存する。保存済みの文字列は再初期化でも再利用し、通常のテンプレート生成では入力を求めない。空欄・空白のみ・制御文字を含む値は受け付けない。メールアドレスや署名鍵IDをVaultから取得する処理はなく、Git設定の生成にProton Passへのログインは不要である。GPG秘密鍵の導入・署名できる状態の準備は別途行う。
+
+グローバルPAT、provider、認証ラッパーとchezmoiの`[protonPass]`連携設定は維持する。今後のサービスAPIキー等の取得に備える運用であり、Git設定の切り離しを理由にPATの失効・削除や認証方式の変更は行わない。
 
 入力した環境名は`nativeUbuntu`、`wslUbuntu`、`qemuUbuntu`、`prootUbuntu`、`termux`のフラグへ変換する。保存される`linuxEnv`は環境名ではなく、Linux系環境かどうかを表す真偽値。再初期化では既存の環境フラグとproviderを引き継ぐ。
 
@@ -156,6 +163,36 @@ chezmoi execute-template '{{ .protonPassProvider }}'
 ```
 
 設定内容を修正する場合は、chezmoiのローカル設定ファイルを編集する。(デフォルトは`~/.config/chezmoi/chezmoi.toml`)
+
+### 2.4 既存環境のGit設定を移行する
+
+Git用の3項目がない既存環境では、テンプレート生成は説明付きで停止し、Vault参照には戻らない。切り替え前に既存のchezmoiローカル設定をリポジトリ外へバックアップし、現在使用しているGit設定値を利用者が確認する。以下は実環境で行う操作であり、Codexの検証では実行していない。
+
+```shell
+git config --global --get user.name
+git config --global --get user.email
+git config --global --get user.signingkey
+```
+
+標準では`~/.config/chezmoi/chezmoi.toml`の既存`[data]`へ、次の3項目を実際の値に置き換えて追加する。`[data]`を二重に作らず、環境フラグ・provider・その他の設定を維持する。設定ファイルはGitへ追加しない。
+
+```toml
+[data]
+gitUserName = "Example User"
+gitUserEmail = "user@example.invalid"
+gitSigningKey = "YOUR_GPG_KEY_ID_OR_FINGERPRINT"
+```
+
+初期入力を使う場合は、ローカル設定をバックアップしたうえで`chezmoi init --apply=false`を実行する方法もある。既存テンプレートが出力しない独自設定は再生成で失われ得るため、独自設定がある環境では上記の追記を使う。
+
+設定後はGit設定だけの差分を確認し、問題がなければ適用する。導入・認証スクリプトとexternalsの更新を対象にしない。
+
+```shell
+chezmoi --refresh-externals=never diff --exclude=scripts "$HOME/.gitconfig"
+chezmoi --refresh-externals=never apply --exclude=scripts "$HOME/.gitconfig"
+```
+
+生成値の一致と、必要なら実際のGPG署名を確認する。グローバルPATやageファイルを削除する操作は不要。Git設定の値を戻す場合は、移行前に確認した3値を`[data]`へ設定し直して同じ対象へ適用する。
 
 ## 3. Proton Pass CLIの初期構築
 
