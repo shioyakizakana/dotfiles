@@ -30,6 +30,7 @@ AGENTS.md
 {{ $prootKeyring := and $ubuntu (get . "prootUbuntu") }}
 {{ if not $prootKeyring }}
 .local/bin/tideftp-proot
+.local/bin/proton-drive-ubuntu
 {{ end }}
 {{ if not (or (get . "termux") $prootKeyring) }}
 .local/bin/tideftp-keyring

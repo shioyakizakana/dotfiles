@@ -28,6 +28,7 @@ PROTON_PASS_PROFILE ?= global
 .PHONY: help diff apply status require require-bootstrap wrapper bootstrap
 .PHONY: check check-commit check-push test test-unit test-smoke lint
 .PHONY: bootstrap-tools bootstrap-neovim-tools update-bats update-resvg
+.PHONY: proton-drive-wrapper
 
 # ========================================
 # help
@@ -40,6 +41,7 @@ help:
 		'  status  : chezmoi管理ファイルの状態確認' \
 		'  require  : セットアップ実行環境の診断' \
 		'  wrapper  : Proton Passラッパー・鍵キャッシュ・初期登録・バックアップコマンドを限定展開' \
+		'  proton-drive-wrapper : proot用Proton Driveラッパーだけを限定展開' \
 		'  bootstrap   : chezmoi設定に従って認証の初期セットアップを実行' \
 		'  bootstrap-tools : 環境別の基礎ツールを導入（Termuxはpkg対応開発ツールも含む）' \
 		'  bootstrap-neovim-tools : Termux向けのLSP・整形・診断ツールを導入' \
@@ -52,6 +54,9 @@ help:
 		'  test-unit   : 必須依存とskipを確認してunittestを実行' \
 		'  test-smoke  : Batsの配置テストを実行' \
 		'  lint        : 対象を限定した構文・静的検査を実行'
+
+proton-drive-wrapper:
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu"
 
 # 設定適用・認証用のrequireには依存させない。
 check: lint test

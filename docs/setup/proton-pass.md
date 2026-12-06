@@ -447,6 +447,31 @@ flowchart LR
 
 利用者がproot Ubuntuのglobal PATを対象に`create`・`restore`・`check`を実行し、実ファイルの保存・別領域への復元・公開鍵の対応・復号が正常に機能したと報告した。今回の報告は本番への再配置や別媒体・別端末からの復旧を確認した結果とは区別する。
 
+### Proot UbuntuのProton Drive専用ラッパー
+
+`proton-drive-ubuntu`は、手動導入した`~/.local/bin/proton-drive`を呼び出す。CLI本体の導入・更新・ログインは行わない。chezmoiではproot Ubuntuだけに展開し、Termux本体や他のUbuntuには展開しない。
+
+利用者の診断では、Ubuntuの`pass`がPATH上のTermux版`gpg2`を優先し、Ubuntu版gpg-agentとの組み合わせで復号に失敗した。Ubuntu側だけのPATHではDriveへ接続できた。ラッパーは子プロセスのPATHを`/usr/bin:/bin`に限定し、`PROTON_DRIVE_CREDENTIALS_STORE=pass`を指定する。シェル全体のPATH、GPG鍵、既存の認証情報は変更しない。
+
+Proot Ubuntu内でCLI本体、Ubuntu版のpassとGnuPG、暗号化・復号可能なGPG鍵、初期化済みpassword-storeを用意する。保存先は既存の`PASSWORD_STORE_DIR`を継承する。未指定ならpassの既定の保存先を使うため、独自の保存先を使っている場合は同じシェルで指定する。`GNUPGHOME`や`GPG_TTY`も継承し、ラッパーでは設定し直さない。
+
+```shell
+# 利用者が内容を確認した後、ラッパー1本だけを展開する。
+make proton-drive-wrapper
+
+# 今回の利用者環境で使っている保存先。
+export PASSWORD_STORE_DIR="$HOME/.local/share/proton-drive/password-store"
+export GPG_TTY="$(tty)"
+proton-drive-ubuntu filesystem list /my-files
+
+# 未認証の場合だけ実行し、表示されたURLをブラウザで開く。
+proton-drive-ubuntu auth login
+```
+
+通常操作も`proton-drive-ubuntu`経由で実行する。共通エイリアスを適用したBash・Zshでは、ラッパーが見つかる場合だけ`pdrive`が定義され、`pdrive filesystem list /my-files`のように短縮できる。zenoの起動は不要で、スクリプトでは元のコマンド名を使う。直接`proton-drive`を起動するとPATHの分離は行われない。PATHを限定するため、Termux側のブラウザを自動起動できない場合は表示URLを手動で開く。Termux本体ではこのラッパーを使わず、Termux版CLIとGnuPGを使う。将来miseへ管理を移す際は、CLIの呼び出し先と子プロセスのPATH分離を再検証する。
+
+2026-12-06に、偽CLIと隔離HOMEで引数・終了コード・環境変数の継承、Termux相当のgpg2の除外、CLI不在時の停止、Makeターゲットの限定適用を確認した。専用テスト3件と環境別の展開テスト35件が成功した。利用者がラッパーを展開し、GPG鍵のパスフレーズ入力後に案内した接続確認が正常に機能したと報告した。短縮エイリアスも展開・適用後に想定どおりCLIを利用できたと報告した。ラッパー経由の転送・再取得・復旧確認は未確認。
+
 ## プロファイル別の保存構造
 
 グローバルの既存配置は移動しない。プロジェクトのPAT・CLI暗号化鍵は${XDG_DATA_HOME:-$HOME/.local/share}/proton-pass/projects/NAME/配下、セッションは各cli/.session以下に分ける。プロジェクトのキャッシュは$HOME/.cache/proton-pass-key-cache/projects/NAME/であり、XDG_CACHE_HOMEによる自動切替は行わない。専用ディレクトリは0700、暗号文は0600を要求する。

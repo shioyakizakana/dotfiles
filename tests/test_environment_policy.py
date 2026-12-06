@@ -53,6 +53,8 @@ class EnvironmentPolicyTests(unittest.TestCase):
                             tideftp.with_name(f"symlink_tideftp-{name}"))
         tideftp.with_name("executable_install-termux-tideftp.tmpl").write_text("raise SystemExit(99)\n")
         tideftp.with_name("executable_tideftp").write_text("fixture binary; must not execute\n")
+        shutil.copyfile(ROOT / "home/dot_local/bin/executable_proton-drive-ubuntu",
+                        tideftp.with_name("executable_proton-drive-ubuntu"))
         mise = self.source / "dot_config/mise/config.toml.tmpl"
         mise.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_config/mise/config.toml.tmpl", mise)
@@ -165,9 +167,11 @@ class EnvironmentPolicyTests(unittest.TestCase):
                     shared = proot or flags.get("termux", False)
                     self.assertEqual("dot_local/bin/executable_tideftp-keyring.tmpl" in entries, shared)
                     self.assertEqual("dot_local/bin/symlink_tideftp-proot" in entries, proot)
+                    self.assertEqual("dot_local/bin/executable_proton-drive-ubuntu" in entries, proot)
         for os_name in ("darwin", "windows"):
             entries = self.managed({"prootUbuntu": True}, os_name)
             self.assertNotIn("dot_local/bin/symlink_tideftp-proot", entries)
+            self.assertNotIn("dot_local/bin/executable_proton-drive-ubuntu", entries)
             self.assertNotIn("dot_local/bin/executable_tideftp-keyring.tmpl", entries)
 
     def test_proot_keyring_uses_ubuntu_binaries_with_inherited_prefix(self):

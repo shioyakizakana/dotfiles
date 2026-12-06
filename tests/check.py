@@ -33,6 +33,7 @@ BASH_FILES = (
     "home/dot_config/bash/completions/proton-pass.bash",
     "home/dot_local/bin/executable_update-agent-skills",
     "home/dot_local/bin/executable_textlint-ja",
+    "home/dot_local/bin/executable_proton-drive-ubuntu",
 )
 TEMPLATE_BASH_FILES = (
     "home/.chezmoiscripts/run_after_install-apt.sh.tmpl",

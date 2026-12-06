@@ -26,6 +26,7 @@
 | Nimの固定版・CPU別配布URL・公式SHA256 | `tests/test_nim_config.py` |
 | provider・認証前の停止・ラッパー | `tests/test_proton_pass_setup.py` |
 | globalのアーカイブ保存・隔離復旧・復号確認 | `tests/test_proton_pass_backup.py`。ダミー値だけを使い、実バックアップにはアクセスしない |
+| proot用Proton DriveのPATH分離・CLIへの委譲・限定展開 | `tests/test_proton_drive_wrapper.py`、環境別の対象は`tests/test_environment_policy.py` |
 | PAT継承・鍵キャッシュ | `tests/test_proton_pass_key_cache.py` |
 | PAT更新・復旧・同時利用・実プロセスでのキャッシュ期限 | `tests/test_proton_pass_recovery.py` |
 | プロジェクト初期登録の専用コマンド・Bash/Zshの補完候補と認証を実行しない動作 | `tests/test_proton_pass_completion.py` |

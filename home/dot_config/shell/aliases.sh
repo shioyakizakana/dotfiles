@@ -7,6 +7,7 @@ command -v rg >/dev/null 2>&1 && alias grep='rg'
 # tlrcもTermuxで維持するtealdeerも、実行コマンドはtldr。
 command -v tldr >/dev/null 2>&1 && alias man='tldr'
 command -v fd >/dev/null 2>&1 && alias find='fd'
+command -v proton-drive-ubuntu >/dev/null 2>&1 && alias pdrive='proton-drive-ubuntu'
 
 if command -v eza >/dev/null 2>&1; then
   alias ls='eza --group-directories-first'

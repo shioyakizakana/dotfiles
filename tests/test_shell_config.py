@@ -354,6 +354,20 @@ class ShellConfigTests(unittest.TestCase):
                 self.assertIn(f"~/.{shell}rc", result.stdout)
                 self.assertIn("nvim +LazyGit", result.stdout)
 
+    def test_drive_alias_requires_wrapper_and_preserves_arguments_and_exit_status(self):
+        for shell in ("bash", "zsh"):
+            with self.subTest(shell=shell, available=False):
+                result = self.run_shell(shell, "alias pdrive")
+                self.assertNotEqual(result.returncode, 0)
+        self.stub("proton-drive-ubuntu", 'printf "<%s>\\n" "$@"\nexit 42\n')
+        for shell in ("bash", "zsh"):
+            with self.subTest(shell=shell, available=True):
+                result = self.run_shell(shell, 'pdrive filesystem list "/my-files/space and 日本語" ""')
+                self.assertEqual(result.returncode, 42, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), [
+                    "<filesystem>", "<list>", "</my-files/space and 日本語>", "<>",
+                ])
+
     def test_missing_replacement_tools_leave_standard_commands_available(self):
         for name in ("cat", "rm", "grep", "man", "find", "ls"):
             self.stub(name, f'printf "standard-{name}\\n"\n')

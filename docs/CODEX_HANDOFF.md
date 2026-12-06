@@ -18,6 +18,7 @@
 | 鍵キャッシュ | PR #37で起動失敗・中断時の後始末を実装済み。次はTermuxでの今回修正と実機異常系の確認。[現行状態](setup/proton-pass.md#現在の状態) |
 | age耐量子移行 | 新規identityは`age-keygen -pq`で生成する。利用者がglobalの再配置・実ログイン、キャッシュlock→unlock、info、許可vaultの参照、ssh-agent起動を確認。プロジェクト別PATは未使用。他環境とバックアップは[実機結果と残る確認範囲](setup/proton-pass.md#利用者のglobal移行結果2026-12-05)を参照 |
 | globalのバックアップ | `proton-pass-backup.py`のcreate・restore・checkを追加。利用者がproot Ubuntuのglobalで実ファイルの保存・別領域への復元・公開鍵対応・復号を確認。本番の自動上書きは行わない。他環境・別媒体からの復旧は[手順と確認範囲](setup/proton-pass.md#globalのアーカイブ保存と復旧確認)を参照 |
+| Proton Drive | proot専用の`proton-drive-ubuntu`を追加し、Termux版gpg2の混入を子プロセスのPATH限定で防ぐ。利用者が展開後の接続成功と、Bash・Zshの短縮エイリアス`pdrive`の適用後の利用成功を確認。転送・再取得・復旧は未確認。[運用手順](setup/proton-pass.md#proot-ubuntuのproton-drive専用ラッパー) |
 | Yazi | proot・Termuxで対象4操作を利用者確認済み。他環境と全公開依存のrevision一致は未確認。[検証結果](testing/yazi-public-plugins.md) |
 | TideFTP | 導入・更新・キーリング・補完は実装済み。共通化後のTermux操作、proot再接続、実シェル補完等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲) |
 | Neovim | 依存移行・DAP・スナップショット・NV-06は確認済み範囲で対応済み。初回取得・失敗復旧、sqls実DB、他環境等は[NV表](setup/neovim-dependencies.md#修正候補と推奨順序) |
