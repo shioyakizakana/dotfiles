@@ -30,11 +30,13 @@ proot UbuntuではHomebrewを省くため、Brewfileの内容は準備されな�
 
 | ファイル | 共通化する内容 |
 | --- | --- |
-| `env.sh` | TMPDIR、Go・pnpm・fzfのパス、EDITOR、LANG・LANGUAGE、既存ディレクトリのPATH追加 |
+| `env.sh` | TMPDIR、Go・pnpm・fzfのパス、EDITOR、LANG・LANGUAGE、既存ディレクトリのPATH追加、端末取得時のGPG_TTY更新 |
 | `aliases.sh` | コマンド置換、eza、ホーム・chezmoiへの移動、LazyGit起動、upd |
 | `functions.sh` | Neovimのlockfileスナップショットを操作する`nvim_snapshot`関数 |
 
 BashもZshと同じ共通設定を使う。PATHは存在するディレクトリだけを末尾へ追加し、再読み込みで同じ項目を増やさない。
+
+`GPG_TTY`は`tty`で現在の端末を取得できた場合だけ更新する。取得失敗や`tty`不在時は既存値を維持し、未設定なら未設定のままとする。`PASSWORD_STORE_DIR`は共通環境へ追加せず、Proton Drive専用ラッパー内で既定値を補う。
 
 ### PATHとランタイムの扱い
 

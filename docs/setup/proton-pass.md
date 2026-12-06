@@ -453,15 +453,14 @@ flowchart LR
 
 利用者の診断では、Ubuntuの`pass`がPATH上のTermux版`gpg2`を優先し、Ubuntu版gpg-agentとの組み合わせで復号に失敗した。Ubuntu側だけのPATHではDriveへ接続できた。ラッパーは子プロセスのPATHを`/usr/bin:/bin`に限定し、`PROTON_DRIVE_CREDENTIALS_STORE=pass`を指定する。シェル全体のPATH、GPG鍵、既存の認証情報は変更しない。
 
-Proot Ubuntu内でCLI本体、Ubuntu版のpassとGnuPG、暗号化・復号可能なGPG鍵、初期化済みpassword-storeを用意する。保存先は既存の`PASSWORD_STORE_DIR`を継承する。未指定ならpassの既定の保存先を使うため、独自の保存先を使っている場合は同じシェルで指定する。`GNUPGHOME`や`GPG_TTY`も継承し、ラッパーでは設定し直さない。
+Proot Ubuntu内でCLI本体、Ubuntu版のpassとGnuPG、暗号化・復号可能なGPG鍵、初期化済みpassword-storeを用意する。ラッパーは`PASSWORD_STORE_DIR`が未指定または空なら`~/.local/share/proton-drive/password-store`を補い、明示した保存先は維持する。共通環境には設定しないため、通常の`pass`の保存先は変更しない。`GNUPGHOME`と`GPG_TTY`は継承する。Bash・Zshの共通`env.sh`は、現在の端末を取得できた場合だけ`GPG_TTY`を更新する。
 
 ```shell
 # 利用者が内容を確認した後、ラッパー1本だけを展開する。
 make proton-drive-wrapper
 
-# 今回の利用者環境で使っている保存先。
-export PASSWORD_STORE_DIR="$HOME/.local/share/proton-drive/password-store"
-export GPG_TTY="$(tty)"
+# 共通env.shの適用後、新しい対話シェルから接続を確認する。
+# 保存先を変更する場合だけ、そのシェルでPASSWORD_STORE_DIRを指定する。
 proton-drive-ubuntu filesystem list /my-files
 
 # 未認証の場合だけ実行し、表示されたURLをブラウザで開く。
@@ -471,6 +470,8 @@ proton-drive-ubuntu auth login
 通常操作も`proton-drive-ubuntu`経由で実行する。共通エイリアスを適用したBash・Zshでは、ラッパーが見つかる場合だけ`pdrive`が定義され、`pdrive filesystem list /my-files`のように短縮できる。zenoの起動は不要で、スクリプトでは元のコマンド名を使う。直接`proton-drive`を起動するとPATHの分離は行われない。PATHを限定するため、Termux側のブラウザを自動起動できない場合は表示URLを手動で開く。Termux本体ではこのラッパーを使わず、Termux版CLIとGnuPGを使う。将来miseへ管理を移す際は、CLIの呼び出し先と子プロセスのPATH分離を再検証する。
 
 2026-12-06に、偽CLIと隔離HOMEで引数・終了コード・環境変数の継承、Termux相当のgpg2の除外、CLI不在時の停止、Makeターゲットの限定適用を確認した。専用テスト3件と環境別の展開テスト35件が成功した。利用者がラッパーを展開し、GPG鍵のパスフレーズ入力後に案内した接続確認が正常に機能したと報告した。短縮エイリアスも展開・適用後に想定どおりCLIを利用できたと報告した。ラッパー経由の転送・再取得・復旧確認は未確認。
+
+2026-12-07に、利用者が環境変数対応を`chezmoi apply`で反映し、新しいシェルで`proton-drive-ubuntu filesystem list /my-files`を実行して、ルート11フォルダが列挙されたと報告した。環境変数対応時の`make check`はunittest 546件・Bats 18件が成功し、skipは0件だった。隔離HOMEのBash・Zshで、実際の疑似端末からの`GPG_TTY`更新と、端末がない場合の既存値維持も確認した。階層記法での実Driveの予定比較・両監査と、転送・再取得・復旧は引き続き未確認とする。メールアドレスを含む一覧の生出力は記録しない。
 
 ## プロファイル別の保存構造
 

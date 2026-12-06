@@ -62,6 +62,20 @@ sys.exit(42)
         self.assertNotEqual(data["gpg2"], str(self.termux / "gpg2"))
         self.assertEqual(os.environ.get("PATH"), original_path)
 
+    def test_password_store_default_and_explicit_override(self):
+        self.binary.write_text('#!/usr/bin/python3\nimport os\nprint(os.environ["PASSWORD_STORE_DIR"])\n')
+        self.binary.chmod(0o755)
+        default = str(self.home / ".local/share/proton-drive/password-store")
+        for value, expected in ((None, default), ("", default), ("/custom store", "/custom store")):
+            with self.subTest(value=value):
+                if value is None:
+                    self.environment.pop("PASSWORD_STORE_DIR", None)
+                else:
+                    self.environment["PASSWORD_STORE_DIR"] = value
+                result = self.run_wrapper()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, expected + "\n")
+
     def test_missing_or_nonexecutable_cli_stops(self):
         for present in (False, True):
             with self.subTest(present=present):

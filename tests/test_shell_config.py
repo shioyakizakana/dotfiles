@@ -224,6 +224,31 @@ class ShellConfigTests(unittest.TestCase):
                 self.assertEqual(paths[0], str(self.bin))
                 self.assertEqual([path for path in paths if path in expected], expected)
 
+    def test_gpg_tty_updates_on_success_and_preserves_inherited_value_on_failure(self):
+        for shell in ("bash", "zsh"):
+            for status, expected in ((0, "/dev/pts/fixture"), (1, "/dev/pts/inherited")):
+                with self.subTest(shell=shell, status=status):
+                    self.stub("tty", f'printf "/dev/pts/fixture\\n"\nexit {status}\n')
+                    result = self.run_shell(shell,
+                        f'"{BASH}" -c \'printf "%s\\n" "$GPG_TTY"\'',
+                        GPG_TTY="/dev/pts/inherited")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, expected + "\n")
+
+    def test_gpg_tty_stays_unset_without_terminal_or_tty_command(self):
+        for shell in ("bash", "zsh"):
+            for available in (False, True):
+                with self.subTest(shell=shell, available=available):
+                    if available:
+                        self.stub("tty", 'printf "not a tty\\n"\nexit 1\n')
+                    else:
+                        (self.bin / "tty").unlink(missing_ok=True)
+                    result = self.run_shell(shell, 'printf "%s\\n" "${GPG_TTY-unset}"')
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "unset\n")
+                    self.assertNotIn("not a tty", result.stderr)
+                    self.assertNotIn("command not found", result.stderr)
+
     def test_reloading_common_environment_does_not_duplicate_paths(self):
         for shell in ("bash", "zsh"):
             with self.subTest(shell=shell):

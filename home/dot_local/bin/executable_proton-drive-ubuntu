@@ -4,6 +4,7 @@ set -euo pipefail
 # passがTermux版gpg2を優先しないよう、子プロセスもUbuntu側へ限定する。
 export PATH=/usr/bin:/bin
 export PROTON_DRIVE_CREDENTIALS_STORE=pass
+export PASSWORD_STORE_DIR="${PASSWORD_STORE_DIR:-$HOME/.local/share/proton-drive/password-store}"
 
 if [[ ! -x "$HOME/.local/bin/proton-drive" ]]; then
   printf '%s\n' 'Proton Drive CLIを~/.local/bin/proton-driveへ導入してください' >&2
