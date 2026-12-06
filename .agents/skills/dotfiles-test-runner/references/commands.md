@@ -27,6 +27,8 @@
 | provider・認証前の停止・ラッパー | `tests/test_proton_pass_setup.py` |
 | globalのアーカイブ保存・隔離復旧・復号確認 | `tests/test_proton_pass_backup.py`。ダミー値だけを使い、実バックアップにはアクセスしない |
 | proot用Proton DriveのPATH分離・CLIへの委譲・限定展開 | `tests/test_proton_drive_wrapper.py`、環境別の対象は`tests/test_environment_policy.py` |
+| Proton DriveのTOML構成・作成予定・不足フォルダ作成・再実行 | `tests/test_proton_drive_directories.py`。実接続せず偽CLIで確認する |
+| Proton Driveの構造監査・設定外の許容・取得失敗時の未確認判定 | `tests/test_proton_drive_audit.py`。偽CLIで読み取り専用性と終了コードを確認する |
 | PAT継承・鍵キャッシュ | `tests/test_proton_pass_key_cache.py` |
 | PAT更新・復旧・同時利用・実プロセスでのキャッシュ期限 | `tests/test_proton_pass_recovery.py` |
 | プロジェクト初期登録の専用コマンド・Bash/Zshの補完候補と認証を実行しない動作 | `tests/test_proton_pass_completion.py` |

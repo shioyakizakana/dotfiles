@@ -3,6 +3,8 @@
 import json
 import os
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -71,20 +73,66 @@ sys.exit(42)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("~/.local/bin/proton-drive", result.stderr)
 
-    def test_make_target_only_applies_wrapper(self):
+    def test_make_targets_only_apply_requested_files(self):
         chezmoi = self.binary.with_name("chezmoi")
         chezmoi.write_text("#!/usr/bin/python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
         chezmoi.chmod(0o755)
-        result = subprocess.run(
-            ["/usr/bin/make", "-s", "-f", str(ROOT / "Makefile"),
-             "proton-drive-wrapper", f"HOME={self.home}"],
-            env=self.environment, capture_output=True, text=True, timeout=10,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout), [
-            "--source", str(ROOT), "apply", "--include=files",
-            "--refresh-externals=never", str(self.binary.with_name("proton-drive-ubuntu")),
+        for target, extra in (("proton-drive-wrapper", []), ("proton-drive-directories-install", [
+            str(self.binary.with_name("setup-proton-drive-directories.py")),
+            str(self.binary.with_name("audit-proton-drive-directories.py")),
+            str(self.home / ".local/lib/proton_drive_directories.py"),
+            str(self.home / ".config/proton-drive/directories.toml"),
+        ])):
+            with self.subTest(target=target):
+                result = subprocess.run(
+                    ["/usr/bin/make", "-s", "-f", str(ROOT / "Makefile"), target, f"HOME={self.home}"],
+                    env=self.environment, capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), [
+                    "--source", str(ROOT), "apply", "--include=files", "--refresh-externals=never",
+                    str(self.binary.with_name("proton-drive-ubuntu")), *extra,
+                ])
+
+    @unittest.skipUnless(shutil.which("chezmoi"), "chezmoiが必要です")
+    def test_install_creates_missing_parents_and_deploys_only_requested_files(self):
+        destination = self.home / "fresh home"
+        destination.mkdir()
+        source = self.home / "isolated source"
+        source.mkdir()
+        files = {
+            "dot_local/bin/executable_proton-drive-ubuntu": ".local/bin/proton-drive-ubuntu",
+            "dot_local/bin/executable_setup-proton-drive-directories.py": ".local/bin/setup-proton-drive-directories.py",
+            "dot_local/bin/executable_audit-proton-drive-directories.py": ".local/bin/audit-proton-drive-directories.py",
+            "dot_local/lib/proton_drive_directories.py": ".local/lib/proton_drive_directories.py",
+            "dot_config/proton-drive/directories.toml": ".config/proton-drive/directories.toml",
+            "dot_unrelated": ".unrelated",
+        }
+        for name in files:
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture content; must not execute\n")
+        config = self.home / "isolated-config.json"
+        config.write_text("{}\n")
+        command = shlex.join([
+            shutil.which("chezmoi"), "--config", str(config), "--source", str(source),
+            "--destination", str(destination), "--cache", str(self.home / "cache"),
+            "--persistent-state", str(self.home / "state.db"), "--no-tty",
         ])
+        for attempt in range(2):
+            with self.subTest(attempt=attempt):
+                result = subprocess.run(
+                    ["/usr/bin/make", "-s", "-f", str(ROOT / "Makefile"),
+                     "proton-drive-directories-install", f"HOME={destination}", f"CHEZMOI={command}"],
+                    env={**self.environment, "HOME": str(destination)},
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for target in files.values():
+                    if target == ".unrelated":
+                        self.assertFalse((destination / target).exists())
+                    else:
+                        self.assertEqual((destination / target).read_text(), "fixture content; must not execute\n")
 
 
 if __name__ == "__main__":

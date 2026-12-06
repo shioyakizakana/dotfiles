@@ -1,0 +1,24 @@
+[drive]
+# 操作範囲は/my-filesに限定する。
+root = "/my-files"
+
+[directories]
+# 各テーブルのキーは直下のフォルダ。配列にはその配下の相対パスを指定する。
+# 空配列はフォルダ本体だけを作成する。設定にないフォルダは削除しない。
+# 監査では最低限必要な構成として扱い、設定外の追加フォルダを許可する。
+"00_inbox" = []
+"10_personal" = []
+"20_documents" = []
+"30_knowledge" = []
+"40_development" = []
+"50_creative" = []
+"60_media" = []
+"70_backup" = []
+"80_shared" = []
+"90_archive" = []
+"99_system" = []
+
+# 階層テーブルも使える。上の同じキーの配列定義を外してから有効にする。
+# [directories.10_personal]
+# identity = []
+# finance = ["banking", "insurance", "tax"]

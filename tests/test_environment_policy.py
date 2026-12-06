@@ -55,6 +55,16 @@ class EnvironmentPolicyTests(unittest.TestCase):
         tideftp.with_name("executable_tideftp").write_text("fixture binary; must not execute\n")
         shutil.copyfile(ROOT / "home/dot_local/bin/executable_proton-drive-ubuntu",
                         tideftp.with_name("executable_proton-drive-ubuntu"))
+        shutil.copyfile(ROOT / "home/dot_local/bin/executable_setup-proton-drive-directories.py",
+                        tideftp.with_name("executable_setup-proton-drive-directories.py"))
+        shutil.copyfile(ROOT / "home/dot_local/bin/executable_audit-proton-drive-directories.py",
+                        tideftp.with_name("executable_audit-proton-drive-directories.py"))
+        shared_drive = self.source / "dot_local/lib/proton_drive_directories.py"
+        shared_drive.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "home/dot_local/lib/proton_drive_directories.py", shared_drive)
+        drive = self.source / "dot_config/proton-drive/directories.toml"
+        drive.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "home/dot_config/proton-drive/directories.toml", drive)
         mise = self.source / "dot_config/mise/config.toml.tmpl"
         mise.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_config/mise/config.toml.tmpl", mise)
@@ -168,10 +178,18 @@ class EnvironmentPolicyTests(unittest.TestCase):
                     self.assertEqual("dot_local/bin/executable_tideftp-keyring.tmpl" in entries, shared)
                     self.assertEqual("dot_local/bin/symlink_tideftp-proot" in entries, proot)
                     self.assertEqual("dot_local/bin/executable_proton-drive-ubuntu" in entries, proot)
+                    self.assertEqual("dot_local/bin/executable_setup-proton-drive-directories.py" in entries, proot)
+                    self.assertEqual("dot_local/bin/executable_audit-proton-drive-directories.py" in entries, proot)
+                    self.assertEqual("dot_local/lib/proton_drive_directories.py" in entries, proot)
+                    self.assertEqual("dot_config/proton-drive/directories.toml" in entries, proot)
         for os_name in ("darwin", "windows"):
             entries = self.managed({"prootUbuntu": True}, os_name)
             self.assertNotIn("dot_local/bin/symlink_tideftp-proot", entries)
             self.assertNotIn("dot_local/bin/executable_proton-drive-ubuntu", entries)
+            self.assertNotIn("dot_local/bin/executable_setup-proton-drive-directories.py", entries)
+            self.assertNotIn("dot_local/bin/executable_audit-proton-drive-directories.py", entries)
+            self.assertNotIn("dot_local/lib/proton_drive_directories.py", entries)
+            self.assertNotIn("dot_config/proton-drive/directories.toml", entries)
             self.assertNotIn("dot_local/bin/executable_tideftp-keyring.tmpl", entries)
 
     def test_proot_keyring_uses_ubuntu_binaries_with_inherited_prefix(self):

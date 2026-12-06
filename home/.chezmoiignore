@@ -31,6 +31,10 @@ AGENTS.md
 {{ if not $prootKeyring }}
 .local/bin/tideftp-proot
 .local/bin/proton-drive-ubuntu
+.local/bin/setup-proton-drive-directories.py
+.local/bin/audit-proton-drive-directories.py
+.local/lib/proton_drive_directories.py
+.config/proton-drive/directories.toml
 {{ end }}
 {{ if not (or (get . "termux") $prootKeyring) }}
 .local/bin/tideftp-keyring
