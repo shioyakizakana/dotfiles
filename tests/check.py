@@ -187,8 +187,10 @@ def run_lint():
     load_mise_config()
     ast.parse((ROOT / "home/dot_local/bin/executable_setup-proton-drive-directories.py").read_text())
     ast.parse((ROOT / "home/dot_local/bin/executable_audit-proton-drive-directories.py").read_text())
+    ast.parse((ROOT / "home/dot_local/bin/executable_audit-proton-drive-names.py").read_text())
     ast.parse((ROOT / "home/dot_local/lib/proton_drive_directories.py").read_text())
     tomllib.loads((ROOT / "home/dot_config/proton-drive/directories.toml").read_text())
+    tomllib.loads((ROOT / "home/dot_config/proton-drive/naming.toml").read_text())
     for path in sorted((ROOT / "home/dot_config/yazi").glob("*.toml")):
         tomllib.loads(path.read_text())
     # Go templateを静的検査へ直接渡さない。ダミー展開は既存unittestが担当する。

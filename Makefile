@@ -62,7 +62,7 @@ proton-drive-wrapper:
 
 proton-drive-directories-install:
 	@mkdir -p -- "$(HOME)/.local/bin" "$(HOME)/.local/lib" "$(HOME)/.config/proton-drive"
-	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu" "$(HOME)/.local/bin/setup-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-directories.py" "$(HOME)/.local/lib/proton_drive_directories.py" "$(HOME)/.config/proton-drive/directories.toml"
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu" "$(HOME)/.local/bin/setup-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-names.py" "$(HOME)/.local/lib/proton_drive_directories.py" "$(HOME)/.config/proton-drive/directories.toml" "$(HOME)/.config/proton-drive/naming.toml"
 
 # 設定適用・認証用のrequireには依存させない。
 check: lint test

@@ -80,8 +80,10 @@ sys.exit(42)
         for target, extra in (("proton-drive-wrapper", []), ("proton-drive-directories-install", [
             str(self.binary.with_name("setup-proton-drive-directories.py")),
             str(self.binary.with_name("audit-proton-drive-directories.py")),
+            str(self.binary.with_name("audit-proton-drive-names.py")),
             str(self.home / ".local/lib/proton_drive_directories.py"),
             str(self.home / ".config/proton-drive/directories.toml"),
+            str(self.home / ".config/proton-drive/naming.toml"),
         ])):
             with self.subTest(target=target):
                 result = subprocess.run(
@@ -104,6 +106,8 @@ sys.exit(42)
             "dot_local/bin/executable_proton-drive-ubuntu": ".local/bin/proton-drive-ubuntu",
             "dot_local/bin/executable_setup-proton-drive-directories.py": ".local/bin/setup-proton-drive-directories.py",
             "dot_local/bin/executable_audit-proton-drive-directories.py": ".local/bin/audit-proton-drive-directories.py",
+            "dot_local/bin/executable_audit-proton-drive-names.py": ".local/bin/audit-proton-drive-names.py",
+            "dot_config/proton-drive/naming.toml": ".config/proton-drive/naming.toml",
             "dot_local/lib/proton_drive_directories.py": ".local/lib/proton_drive_directories.py",
             "dot_config/proton-drive/directories.toml": ".config/proton-drive/directories.toml",
             "dot_unrelated": ".unrelated",

@@ -1,0 +1,18 @@
+# 日時形式は対象を明示した場合だけ検査する。パスは/my-filesからの相対パス。
+# *や?は1階層内で一致する。再帰パターン**は使わない。
+[dates]
+# 平坦な記法も使える。例:
+# "10_personal/finance/tax/*/*.pdf" = { format = "YYYY-MM-DD", match = "prefix" }
+
+# 階層テーブルの例。使う場合はテーブル見出しとルールの両方を有効にする。
+# [dates.60_media]
+# "photos/*/*" = { format = "YYYY-MM", match = "name" }
+
+# [dates.70_backup.configurations]
+# "proton-pass/*" = { format = "YYYY-MM-DDTHHMMSSZ", match = "name" }
+
+[dates.60_media]
+"photos/*/*" = { format = "YYYY-MM", match = "name" }
+
+[dates.70_backup.configurations]
+"proton-pass/*" = { format = "YYYY-MM-DDTHHMMSSZ", match = "name" }

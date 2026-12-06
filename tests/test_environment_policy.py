@@ -62,9 +62,12 @@ class EnvironmentPolicyTests(unittest.TestCase):
         shared_drive = self.source / "dot_local/lib/proton_drive_directories.py"
         shared_drive.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_local/lib/proton_drive_directories.py", shared_drive)
+        shutil.copyfile(ROOT / "home/dot_local/bin/executable_audit-proton-drive-names.py",
+                        tideftp.with_name("executable_audit-proton-drive-names.py"))
         drive = self.source / "dot_config/proton-drive/directories.toml"
         drive.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_config/proton-drive/directories.toml", drive)
+        shutil.copyfile(ROOT / "home/dot_config/proton-drive/naming.toml", drive.with_name("naming.toml"))
         mise = self.source / "dot_config/mise/config.toml.tmpl"
         mise.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / "home/dot_config/mise/config.toml.tmpl", mise)
@@ -180,6 +183,8 @@ class EnvironmentPolicyTests(unittest.TestCase):
                     self.assertEqual("dot_local/bin/executable_proton-drive-ubuntu" in entries, proot)
                     self.assertEqual("dot_local/bin/executable_setup-proton-drive-directories.py" in entries, proot)
                     self.assertEqual("dot_local/bin/executable_audit-proton-drive-directories.py" in entries, proot)
+                    self.assertEqual("dot_local/bin/executable_audit-proton-drive-names.py" in entries, proot)
+                    self.assertEqual("dot_config/proton-drive/naming.toml" in entries, proot)
                     self.assertEqual("dot_local/lib/proton_drive_directories.py" in entries, proot)
                     self.assertEqual("dot_config/proton-drive/directories.toml" in entries, proot)
         for os_name in ("darwin", "windows"):
@@ -188,6 +193,8 @@ class EnvironmentPolicyTests(unittest.TestCase):
             self.assertNotIn("dot_local/bin/executable_proton-drive-ubuntu", entries)
             self.assertNotIn("dot_local/bin/executable_setup-proton-drive-directories.py", entries)
             self.assertNotIn("dot_local/bin/executable_audit-proton-drive-directories.py", entries)
+            self.assertNotIn("dot_local/bin/executable_audit-proton-drive-names.py", entries)
+            self.assertNotIn("dot_config/proton-drive/naming.toml", entries)
             self.assertNotIn("dot_local/lib/proton_drive_directories.py", entries)
             self.assertNotIn("dot_config/proton-drive/directories.toml", entries)
             self.assertNotIn("dot_local/bin/executable_tideftp-keyring.tmpl", entries)
