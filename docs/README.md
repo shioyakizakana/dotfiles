@@ -146,6 +146,7 @@ flowchart TD
 │   │   ├── bin/
 │   │   │   ├── executable_init-proton-pass.tmpl
 │   │   │   ├── executable_setup-proton-pass-project.tmpl
+│   │   │   ├── executable_proton-pass-backup.py.tmpl
 │   │   │   ├── executable_proton-pass.tmpl
 │   │   │   ├── private_executable_proton-pass-key-cache.py.tmpl
 │   │   │   ├── executable_update_apps.tmpl

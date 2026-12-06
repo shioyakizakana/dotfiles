@@ -12,6 +12,7 @@
 | `home/dot_local/bin/executable_proton-pass.tmpl` | PATの復号とCLI・キャッシュへの環境変数の受け渡し |
 | `home/dot_local/bin/private_executable_proton-pass-key-cache.py.tmpl` | 常駐プロセス、メモリ内の鍵、ソケット、TTL、接続元UID |
 | `home/dot_gitconfig.tmpl` | ローカルGitデータからの生成。実値を取得せず、参照元と出力をダミーで確認する |
+| `home/dot_local/bin/executable_proton-pass-backup.py.tmpl` | アーカイブの入力境界、既存ファイルの保護、復号結果の非表示。本番のバックアップは開かない |
 
 ## 確認観点
 

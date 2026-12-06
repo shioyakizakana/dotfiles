@@ -178,6 +178,7 @@ def run_lint():
     for path in sorted((ROOT / "tests").glob("*.py")):
         ast.parse(path.read_text(), filename=str(path))
     for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
+                 "home/dot_local/bin/executable_proton-pass-backup.py.tmpl",
                  "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
                  "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
                  "home/dot_local/bin/executable_tideftp-keyring.tmpl"):

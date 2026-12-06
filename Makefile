@@ -22,6 +22,7 @@ TEST_PYTHON ?= python3
 PROTON_PASS_WRAPPER := $(HOME)/.local/bin/proton-pass
 PROTON_PASS_CACHE := $(HOME)/.local/bin/proton-pass-key-cache.py
 PROTON_PASS_PROJECT_SETUP := $(HOME)/.local/bin/setup-proton-pass-project
+PROTON_PASS_BACKUP := $(HOME)/.local/bin/proton-pass-backup.py
 PROTON_PASS_PROFILE ?= global
 
 .PHONY: help diff apply status require require-bootstrap wrapper bootstrap
@@ -38,7 +39,7 @@ help:
 		'  apply   : chezmoiの設定を反映' \
 		'  status  : chezmoi管理ファイルの状態確認' \
 		'  require  : セットアップ実行環境の診断' \
-		'  wrapper  : Proton Passラッパー・鍵キャッシュ・プロジェクト初期登録コマンドを限定展開' \
+		'  wrapper  : Proton Passラッパー・鍵キャッシュ・初期登録・バックアップコマンドを限定展開' \
 		'  bootstrap   : chezmoi設定に従って認証の初期セットアップを実行' \
 		'  bootstrap-tools : 環境別の基礎ツールを導入（Termuxはpkg対応開発ツールも含む）' \
 		'  bootstrap-neovim-tools : Termux向けのLSP・整形・診断ツールを導入' \
@@ -117,7 +118,7 @@ require:
 # ========================================
 wrapper: require
 	@echo "==> Proton Passラッパーを展開"
-	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(PROTON_PASS_WRAPPER)" "$(PROTON_PASS_CACHE)" "$(PROTON_PASS_PROJECT_SETUP)"
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(PROTON_PASS_WRAPPER)" "$(PROTON_PASS_CACHE)" "$(PROTON_PASS_PROJECT_SETUP)" "$(PROTON_PASS_BACKUP)"
 	@test -x "$(PROTON_PASS_WRAPPER)" || { \
 		echo "ERROR: ラッパーが実行可能ではありません" >&2; \
 		exit 1; \
@@ -128,6 +129,10 @@ wrapper: require
 	}
 	@test -x "$(PROTON_PASS_PROJECT_SETUP)" || { \
 		echo "ERROR: プロジェクト初期登録コマンドが実行可能ではありません" >&2; \
+		exit 1; \
+	}
+	@test -x "$(PROTON_PASS_BACKUP)" || { \
+		echo "ERROR: バックアップコマンドが実行可能ではありません" >&2; \
 		exit 1; \
 	}
 

@@ -493,17 +493,21 @@ printf '%s\\n' "$HOME/.local/share/proton-pass/projects/demo"
         project_setup = self.base / "setup-proton-pass-project"
         project_setup.write_text("fixture\n")
         project_setup.chmod(0o755)
+        backup = self.base / "proton-pass-backup.py"
+        backup.write_text("fixture\n")
+        backup.chmod(0o755)
         self.stub("chezmoi", 'printf "%s\\n" "$@" >> "$TRACE"\n')
         result = subprocess.run(
             [MAKE, "--no-print-directory", "-f", str(ROOT / "Makefile"), "wrapper",
              f"CHEZMOI_BIN={self.bin / 'chezmoi'}", f"PROTON_PASS_WRAPPER={wrapper}",
-             f"PROTON_PASS_CACHE={cache}", f"PROTON_PASS_PROJECT_SETUP={project_setup}", "--assume-old=require"],
+             f"PROTON_PASS_CACHE={cache}", f"PROTON_PASS_PROJECT_SETUP={project_setup}",
+             f"PROTON_PASS_BACKUP={backup}", "--assume-old=require"],
             env=self.env, capture_output=True, text=True, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text().splitlines(), [
             "--source", str(ROOT), "apply", "--include=files", "--refresh-externals=never",
-            str(wrapper), str(cache), str(project_setup),
+            str(wrapper), str(cache), str(project_setup), str(backup),
         ])
 
     @unittest.skipUnless(MAKE, "makeが必要です")

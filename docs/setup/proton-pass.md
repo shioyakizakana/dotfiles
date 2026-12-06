@@ -172,7 +172,7 @@ bootstrapはage identity・暗号化PATなどを作成または検証し、ロ�
 make wrapper
 ```
 
-このターゲットは`proton-pass`、`proton-pass-key-cache.py`、`setup-proton-pass-project`を限定展開する。chezmoiのスクリプト実行とexternalsの更新を除外する。
+このターゲットは`proton-pass`、`proton-pass-key-cache.py`、`setup-proton-pass-project`、`proton-pass-backup.py`を限定展開する。chezmoiのスクリプト実行とexternalsの更新を除外する。
 `init-proton-pass`は通常の全体適用で更新する。
 
 ## 4. ラッパーを通した認証と適用を確認する
@@ -405,6 +405,47 @@ Codexによる実環境での棚卸し・バックアップ・復号・再暗号
 
 利用者は4種の控えを、運用PATに許可していない専用Vaultへ保管したと報告した。専用Vaultはアプリ・Webから開くことができ、Protonアカウントのメールアドレスとパスワードは別のパスワードマネージャーでも管理している。その後、proot Ubuntuのglobalでアーカイブの作成・別領域への復元・公開鍵対応と復号の確認に成功した。別媒体へのアーカイブ保管、他環境での実データ移行、旧バックアップの扱いは別途確認する。
 
+
+### globalのアーカイブ保存と復旧確認
+
+`proton-pass-backup.py`は、暗号化identity・recipient・PAT暗号文・CLI鍵暗号文の4ファイルを扱う。今回のglobalのenv方式が対象で、プロジェクト別PATやkeyringの内容、CLIセッション、キャッシュは含めない。Vaultへ控えた秘密鍵や平文PATではなく、現在使用中の暗号文ファイルをそのまま保存する。
+
+`create`は既存の`AGE_IDENTITY_FILE`・`AGE_IDENTITY_DIR`・`AGE_RECIPIENT_FILE`・`XDG_DATA_HOME`を参照する。保存先は権限を設定できるプライベートなローカル領域とし、外部媒体への移送は作成後に行う。アーカイブ内の名前は標準の4パスへ揃えるため、独自パスへの本番復旧は利用者が配置先を確認する。
+
+Python 3.11以上の標準ライブラリを使う。`create`と`restore`は復号せず、`check`だけがage・age-keygenを使う。保存先の親は事前に用意し、保存先・復旧先には存在しない新しいディレクトリを指定する。リポジトリ内やリンクを含むパス、既存ディレクトリへの書き込みは拒否する。
+
+```shell
+# make wrapperでコマンドを展開した後に実行する。
+proton-pass-backup.py create "$HOME/proton-pass-backup-20261205"
+proton-pass-backup.py restore "$HOME/proton-pass-backup-20261205" "$HOME/proton-pass-restore-check"
+proton-pass-backup.py check "$HOME/proton-pass-restore-check"
+```
+
+適用前にリポジトリから利用する場合は、`python3 home/dot_local/bin/executable_proton-pass-backup.py.tmpl`に同じ引数を渡せる。これはスクリプト自体の実行であり、chezmoiの適用は行わない。Codexは実データに対して実行していない。
+
+```mermaid
+flowchart LR
+    L[現用の暗号文4件] -->|create| B[tarとチェックサム]
+    B -->|restore| R[新しい復旧ディレクトリ]
+    R -->|check| V[公開鍵の一致と復号を確認]
+    V -->|利用者が明示して配置| P[本番の参照先]
+```
+
+| 操作 | 処理と成功の意味 |
+| --- | --- |
+| `create DIR` | 現用の4ファイルを`proton-pass-global-pq.tar`と`SHA256SUMS`へ保存。作成中に元ファイルが変われば失敗する。復号可否の確認はまだ行わない |
+| `restore BACKUP_DIR NEW_DIR` | チェックサム・4ファイルの構成・サイズ・通常ファイルであることを検証して、新しい領域へ復元。余分な項目・欠落・重複・リンクなどを拒否。本番は上書きしない |
+| `check DIR` | identityから公開鍵を導出してrecipientと比較し、PATとCLI鍵の復号成功を確認。秘密鍵・復号結果は画面やファイルへ出さず、ログインやキャッシュ起動も行わない |
+
+`check`の入力は、バックアップしたidentityのパスフレーズをすべての案内で使う。途中で入力を誤った場合は同じ`check DIR`を再実行でき、再展開や鍵生成は不要。処理が失敗した保存先・復旧先は残るため、出力の存在だけで成功扱いしない。ファイルは1件1MiB、アーカイブは8MiBまでで、ASCII armor形式には対応しない。チェックサムは破損検出用で、アーカイブの真正性を証明する署名ではない。
+
+保存先はディレクトリ0700、ファイル0600で作成する。保存先にアーカイブとチェックサムの2ファイルが揃い、別媒体からの`restore`・`check`が成功してから保管済みとする。同じAndroid端末のTermuxとprootだけに複製せず、別端末や外部媒体にも保管する。パスフレーズの取り出しは、このCLI・PAT・identityだけに依存させない。age-inspectによる暗号方式確認、実ログイン、PATのサービス側の有効性は`check`の対象外。
+
+実際に本番へ復旧する際は、関連処理とキャッシュを止め、現在の一式を別保管する。復元先の`age/id_proton_pat.age`・`age/proton-pass-recipient.txt`を、現在のidentity・recipientの参照先へ、`proton-pass/token.age`・`proton-pass/encryption-key.age`を現在のglobal保存先へ、`install -T -m 600`で一式として戻す。`AGE_IDENTITY_FILE`・`AGE_IDENTITY_DIR`・`AGE_RECIPIENT_FILE`・`XDG_DATA_HOME`の指定も確認し、旧新を混在させない。戻したファイルと復元先のバイト一致を確認後、`init-proton-pass`と主要CLI操作を検証する。自動上書き・自動ログインは用意しない。
+
+ダミー値による専用テスト11件と、既定の`make check`（unittest 502件・Bats 18件、skip 0件）が成功した。使い捨てのPQ鍵と実ageでもcreate→restore→checkが成功し、3回の対話入力と平文の非表示を確認した。Termux形式のシバンは隔離したLinuxの疑似PREFIXで展開・起動を確認した結果であり、実Termuxでのアーカイブ操作は未確認。
+
+利用者がproot Ubuntuのglobal PATを対象に`create`・`restore`・`check`を実行し、実ファイルの保存・別領域への復元・公開鍵の対応・復号が正常に機能したと報告した。今回の報告は本番への再配置や別媒体・別端末からの復旧を確認した結果とは区別する。
 
 ## プロファイル別の保存構造
 

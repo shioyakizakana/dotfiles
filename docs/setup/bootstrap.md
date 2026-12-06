@@ -204,7 +204,7 @@ chezmoi --refresh-externals=never apply --exclude=scripts "$HOME/.gitconfig"
 ```shell
 cd "$HOME/.local/share/chezmoi"
 make bootstrap
-# 初回の全体適用より前に、ラッパー・鍵キャッシュ・プロジェクト初期登録コマンドを展開する。
+# 初回の全体適用より前に、ラッパー・鍵キャッシュ・初期登録・バックアップコマンドを展開する。
 make wrapper
 ```
 

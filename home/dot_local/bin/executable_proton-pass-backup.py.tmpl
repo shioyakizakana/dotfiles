@@ -1,0 +1,207 @@
+#!{{ if get . "termux" }}{{ $prefix := env "PREFIX" }}{{ if not (hasPrefix "/" $prefix) }}{{ fail "TermuxのPREFIXには絶対パスが必要です" }}{{ end }}{{ joinPath $prefix "bin/env" }}{{ else }}/usr/bin/env{{ end }} python3
+"""globalの暗号文を保存し、本番を上書きせず復旧を確認する。"""
+
+import argparse
+import hashlib
+import io
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+
+
+FILES = (
+    "age/id_proton_pat.age",
+    "age/proton-pass-recipient.txt",
+    "proton-pass/token.age",
+    "proton-pass/encryption-key.age",
+)
+ARCHIVE = "proton-pass-global-pq.tar"
+FILE_LIMIT = 1024 * 1024
+ARCHIVE_LIMIT = 8 * FILE_LIMIT
+
+
+class BackupError(Exception):
+    pass
+
+
+def fail(message):
+    raise BackupError(message)
+
+
+def safe_path(path):
+    path = Path(os.path.abspath(Path(path).expanduser()))
+    if any(parent.is_symlink() for parent in (path, *path.parents)):
+        fail("シンボリックリンクを含むパスは使用できません")
+    return path
+
+
+def read_file(path, limit=FILE_LIMIT):
+    path = safe_path(path)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            fail("通常ファイル以外は使用できません")
+        content = stream.read(limit + 1)
+    if not content or len(content) > limit:
+        fail("ファイルが空か、サイズ上限を超えています")
+    return content
+
+
+def validate_contents(contents):
+    for name, content in contents.items():
+        if name.endswith(".age"):
+            if not content.startswith(b"age-encryption.org/v1\n"):
+                fail("暗号化されていないファイル、または非対応のage形式です")
+        elif not re.fullmatch(rb"age1[a-z0-9]+\n?", content):
+            fail("recipientの形式が不正です")
+
+
+def new_directory(path):
+    path = safe_path(path)
+    for parent in (path, *path.parents):
+        if (parent / ".git").exists() or (parent / ".chezmoiroot").exists():
+            fail("バックアップ・復旧先をリポジトリ内には作成できません")
+    if path.exists():
+        fail("保存先・復旧先には、まだ存在しない新しいディレクトリを指定してください")
+    path.mkdir(mode=0o700)
+    return path
+
+
+def live_paths():
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    identity_dir = Path(os.environ.get("AGE_IDENTITY_DIR") or base / "age")
+    return dict(zip(FILES, (
+        Path(os.environ.get("AGE_IDENTITY_FILE") or identity_dir / "id_proton_pat.age"),
+        Path(os.environ.get("AGE_RECIPIENT_FILE") or identity_dir / "proton-pass-recipient.txt"),
+        base / "proton-pass/token.age",
+        base / "proton-pass/encryption-key.age",
+    )))
+
+
+def create(destination):
+    paths = live_paths()
+    contents = {name: read_file(path) for name, path in paths.items()}
+    validate_contents(contents)
+    destination = new_directory(destination)
+    with (destination / ARCHIVE).open("xb") as stream:
+        with tarfile.open(fileobj=stream, mode="w") as archive:
+            for name, content in contents.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(content)
+                info.mode = 0o600
+                archive.addfile(info, io.BytesIO(content))
+    if any(read_file(paths[name]) != content for name, content in contents.items()):
+        fail("作成中に元ファイルが変わりました。このバックアップは使用しないでください")
+    digest = hashlib.sha256(read_file(destination / ARCHIVE, ARCHIVE_LIMIT)).hexdigest()
+    with (destination / "SHA256SUMS").open("x") as stream:
+        stream.write(f"{digest}  {ARCHIVE}\n")
+    print(f"暗号文4ファイルを保存しました: {destination}")
+    print("restoreとcheckで復旧を確認してから、検証済みのバックアップとして保管してください")
+
+
+def restore(source, destination):
+    source = safe_path(source)
+    manifest = read_file(source / "SHA256SUMS", 256)
+    match = re.fullmatch(rb"([0-9a-f]{64})  " + ARCHIVE.encode() + rb"\n", manifest)
+    if not match:
+        fail("SHA256SUMSの形式が不正です")
+    payload = read_file(source / ARCHIVE, ARCHIVE_LIMIT)
+    if hashlib.sha256(payload).hexdigest().encode() != match[1]:
+        fail("アーカイブのチェックサムが一致しません")
+    contents = {}
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
+        for member in archive:
+            if (member.name not in FILES or member.name in contents
+                    or member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE)
+                    or member.issparse() or not 0 < member.size <= FILE_LIMIT):
+                fail("アーカイブに不正な項目があります")
+            with archive.extractfile(member) as stream:
+                contents[member.name] = stream.read(FILE_LIMIT + 1)
+            if len(contents[member.name]) != member.size:
+                fail("アーカイブのファイルサイズが不正です")
+    if set(contents) != set(FILES):
+        fail("復旧に必要な4ファイルが揃っていません")
+    validate_contents(contents)
+    destination = new_directory(destination)
+    # 外部アーカイブのパス・リンク・権限を展開処理へ渡さない。
+    for name, content in contents.items():
+        path = destination / name
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        with path.open("xb") as stream:
+            stream.write(content)
+    print(f"暗号文4ファイルを復元しました: {destination}")
+    print("本番は変更していません。checkでパスフレーズと復号を確認してください")
+
+
+def check(directory):
+    directory = safe_path(directory)
+    contents = {name: read_file(directory / name) for name in FILES}
+    validate_contents(contents)
+    age = shutil.which("age")
+    keygen = shutil.which("age-keygen")
+    if not age or not keygen:
+        fail("checkにはageとage-keygenが必要です")
+    identity = directory / FILES[0]
+    print("identityと公開鍵を確認します。バックアップしたidentityのパスフレーズを入力してください", flush=True)
+    process = subprocess.Popen([age, "-d", str(identity)], stdout=subprocess.PIPE)
+    try:
+        with process.stdout:
+            result = subprocess.run([keygen, "-y"], stdin=process.stdout,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        status = process.wait()
+        if status != 0 or result.returncode != 0:
+            fail("identityの復号または公開鍵の導出に失敗しました")
+        if result.stdout.strip() != contents[FILES[1]].strip():
+            fail("identityと公開鍵が一致しません")
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    for name in FILES[2:]:
+        print(f"復号を確認します。同じパスフレーズを入力してください: {name}", flush=True)
+        result = subprocess.run([age, "-d", "-i", str(identity), str(directory / name)],
+                                stdout=subprocess.DEVNULL)
+        if result.returncode != 0:
+            fail("PATまたはCLI鍵の復号に失敗しました")
+    print("4ファイルの対応と復号を確認しました。実ログインは行っていません")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="globalの暗号文4ファイルの保存・復旧確認。Python 3.11以上")
+    commands = parser.add_subparsers(dest="command", required=True)
+    create_parser = commands.add_parser("create", help="現用4ファイルを新しいディレクトリへ保存（復号なし）")
+    create_parser.add_argument("destination")
+    restore_parser = commands.add_parser("restore", help="アーカイブを新しいディレクトリへ復元（復号なし）")
+    restore_parser.add_argument("source")
+    restore_parser.add_argument("destination")
+    check_parser = commands.add_parser("check", help="復元した4ファイルを対話的に復号確認（平文出力なし）")
+    check_parser.add_argument("directory")
+    arguments = parser.parse_args()
+    os.umask(0o077)
+    try:
+        if arguments.command == "create":
+            create(arguments.destination)
+        elif arguments.command == "restore":
+            restore(arguments.source, arguments.destination)
+        else:
+            check(arguments.directory)
+    except BackupError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except (OSError, ValueError, tarfile.TarError):
+        # 例外の詳細にはファイル内容が混ざり得るため、秘密値を含まない説明だけを出す。
+        print("処理に失敗しました。入力・パス・権限を確認してください。既存ファイルは上書きしていません", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("中断しました。本番ファイルは変更していません", file=sys.stderr)
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
