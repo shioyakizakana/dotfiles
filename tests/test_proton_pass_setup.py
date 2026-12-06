@@ -81,6 +81,41 @@ main "$@"
             env=self.env, capture_output=True, text=True, timeout=10,
         )
 
+    def run_identity_creation(self, **environment):
+        for name in ("mktemp", "mv", "rm"):
+            self.stub(name, 'exec ' + shlex.quote(shutil.which(name)) + ' "$@"\n')
+        self.stub("age-keygen", r'''
+printf 'age-keygen %s\n' "$*" >> "$TRACE"
+[[ "$*" == -pq ]] || exit 98
+[[ "${KEYGEN_EXIT:-0}" == 0 ]] || exit "$KEYGEN_EXIT"
+printf 'dummy test identity\n'
+''')
+        self.stub("age", r'''
+[[ "$*" == -p ]] || exit 98
+IFS= read -r identity || exit 1
+[[ "$identity" == 'dummy test identity' ]] || exit 98
+printf 'age-encryption.org/v1\ndummy encrypted identity\n'
+''')
+        return subprocess.run(
+            [BASH, "-c", 'source "$1"; AGE_IDENTITY_FILE="$2"; create_encrypted_identity',
+             "test", str(self.script), str(self.base / "identity.age")],
+            env={**self.env, **environment}, capture_output=True, text=True, timeout=10,
+        )
+
+    def test_new_identity_explicitly_uses_post_quantum_generation(self):
+        result = self.run_identity_creation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("age-keygen -pq\n", self.trace.read_text())
+        identity = self.base / "identity.age"
+        self.assertEqual(identity.read_text(), "age-encryption.org/v1\ndummy encrypted identity\n")
+        self.assertEqual(identity.stat().st_mode & 0o777, 0o600)
+
+    def test_unsupported_post_quantum_generation_does_not_publish_identity(self):
+        result = self.run_identity_creation(KEYGEN_EXIT="2")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.base / "identity.age").exists())
+        self.assertEqual(list(self.base.glob(".identity.*")), [])
+
     def test_publish_succeeds_without_hardlinks_and_preserves_permissions(self):
         self.stub("ln", "exit 1\n")
         self.stub("mv", 'exec ' + shlex.quote(shutil.which("mv")) + ' "$@"\n')

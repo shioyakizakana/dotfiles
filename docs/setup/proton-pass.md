@@ -67,6 +67,7 @@ flowchart LR
 - lock・期限切れはキャッシュを終了させるが、既にコピーされた鍵、起動済みCLI、取得済みの平文、サービス側のセッションを失効・消去しない。メモリの完全消去、swap・core dumpへの残留防止も実装の保証には含めない。
 - env方式ではCLI実行時に鍵、login時にPATをプロセス環境へ渡す。子プロセスへの継承や観測可能性はOS・CLI・実行内容にも依存する。取得した値の表示・ログ・Gitへの保存は呼び出し側でも防ぐ必要がある。
 - globalのkeyring方式も、解除済みSecret Serviceや同一ユーザーの侵害から独立した防御になるとは扱わない。利用条件と実装はenv方式と異なり、プロジェクト側keyringは未対応。
+- 従来のX25519鍵で暗号化したPAT・CLI鍵・バックアップには、将来の量子計算による解読リスクがある。identityをパスフレーズで保護していても、取得済みの暗号文に対するこのリスクは残る。[耐量子鍵への移行](#従来のage鍵から耐量子鍵への移行)の実施状況は、下記の利用者の移行結果を参照する。旧バックアップの更新・廃止は別途確認する。
 
 ### 侵害が疑われた場合の対応方針
 
@@ -218,6 +219,8 @@ PAT、秘密鍵、復号結果、環境変数の値の一覧は添付しない�
 新規構築時には、age identityを生成し、パスフレーズによって暗号化する。
 パスフレーズは安全な場所に保管しておく。
 
+新規identityは`age-keygen -pq`でML-KEM-768とX25519のハイブリッド鍵を明示して生成する。age・age-keygenはPQ鍵に対応するv1.3.0以上が必要で、非対応なら生成を中止する。既存のidentityや暗号文は自動交換しない。パスフレーズによるidentityの保護と、PATなどを暗号化する公開鍵の方式は別である。
+
 復号には暗号化identityとパスフレーズの両方が必要になる。どちらかを失うと、保存されたPATなどを復号できなくなる可能性がある。
 暗号化identityは別の安全な場所にバックアップし、パスフレーズも保管する。同じ暗号化identityのコピーだけでは、忘れたパスフレーズを復旧できない。
 
@@ -277,6 +280,131 @@ export AGE_IDENTITY_FILE="$HOME/.local/state/secure-keys/id_proton_pat.age"
 移行作業前には、既存identityと暗号化認証情報を安全な場所にバックアップしておく。
 
 新形式への移行完了後、旧平文identityを安全に廃止する。
+
+### 従来のage鍵から耐量子鍵への移行
+
+パスフレーズ付きidentityを既に使っている利用者向けの手動手順。保存先とPAT・CLI用暗号化鍵の値を維持し、暗号化先をPQ recipientへ切り替える。共有identityを使う全プロファイルとバックアップが対象で、既存bootstrapの再実行だけでは移行しない。
+
+age v1.4.0は非耐量子鍵の利用に警告を出す。identityの`age -p`による保護とは別の問題で、パスフレーズだけの変更では解消しない。[age公式解説](https://age-encryption.org/pq-warning)と[v1.4.0の変更](https://github.com/FiloSottile/age/releases/tag/v1.4.0)を参照する。取得済みの旧暗号文への将来の攻撃は、手元の再暗号化だけでは防げない。流出が疑われる場合は、[侵害時の対応方針](#侵害が疑われた場合の対応方針)に従い、資格情報の失効・再発行も別に計画する。
+
+```mermaid
+flowchart TD
+    O[旧identityと旧暗号文] --> D[パイプ内で復号]
+    N[パスフレーズ付きPQ identity] --> R[PQ recipient]
+    D --> E[別領域へ再暗号化]
+    R --> E
+    E --> V[新identityで復号し同一性を確認]
+    V --> C[全対象の検証後に切り替え]
+    O --> B[旧一式は復旧用に別保管]
+```
+
+#### 実施前の確認と停止
+
+1. 全利用環境のage・age-keygenがPQ鍵に対応することを確認する。PQ鍵はv1.3.0から利用できるが、以下の移行と`AGE_PQC_REQUIRED=YES`による検証はage v1.4.0で行う。古い版や`(devel)`という表示だけで対応済みとは判断しない。
+2. globalの`token.age`、env方式の`encryption-key.age`、`projects/NAME/`内の両ファイル、同じ旧鍵の別の暗号文とバックアップを棚卸しする。別identityの保存先は混ぜない。
+3. 同じ鍵・暗号文を使う全端末の自動処理、chezmoi操作、CLI操作を停止する。env方式では`proton-pass-key-cache.py lock`と、全プロジェクトの`proton-pass-key-cache.py --profile NAME lock`を実行し、statusで停止を確認する。
+4. `set -x`、端末録画、平文を記録するデバッグを無効にする。保存先が通常の実体ディレクトリであることを確認する。リンクや独自の保存先がある場合は、パスを確認するまで実行しない。
+
+#### 別領域で準備・再暗号化する
+
+専用のBashで実行する。`set -euo pipefail`により途中の失敗で停止するため、失敗後は切り替えへ進まない。`files`は例なので、棚卸しした全対象へ編集する。globalがkeyring方式なら存在しない`encryption-key.age`を含めず、プロジェクト未使用ならその2行を外す。ファイル名だけの一覧は`find "$data" \( -name token.age -o -name encryption-key.age \) -print`でも確認できるが、別の保存先やバックアップは別途確認する。
+
+```bash
+set -euo pipefail
+umask 077
+data="${XDG_DATA_HOME:-$HOME/.local/share}/proton-pass"
+identity_dir="${AGE_IDENTITY_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/age}"
+old_identity="${AGE_IDENTITY_FILE:-$identity_dir/id_proton_pat.age}"
+old_recipient="${AGE_RECIPIENT_FILE:-$identity_dir/proton-pass-recipient.txt}"
+files=(token.age encryption-key.age
+       projects/demo/token.age projects/demo/encryption-key.age)
+stage="$(mktemp -d "$identity_dir/pq-migration.XXXXXXXX")"
+printf '移行作業領域: %s\n' "$stage"
+install -d -m 700 "$stage/old/age" "$stage/old/proton-pass" \
+  "$stage/new/age" "$stage/new/proton-pass"
+for path in "$old_identity" "$old_recipient"; do
+  [[ -f "$path" && ! -L "$path" && -s "$path" ]]
+done
+install -m 600 "$old_identity" "$stage/old/age/id_proton_pat.age"
+install -m 600 "$old_recipient" "$stage/old/age/proton-pass-recipient.txt"
+for rel in "${files[@]}"; do
+  [[ -f "$data/$rel" && ! -L "$data/$rel" && -s "$data/$rel" ]]
+  install -d -m 700 "$stage/old/proton-pass/$(dirname -- "$rel")" \
+    "$stage/new/proton-pass/$(dirname -- "$rel")"
+  install -m 600 "$data/$rel" "$stage/old/proton-pass/$rel"
+done
+
+# 新しいパスフレーズを設定し、確認入力する。平文identityは保存しない。
+printf '新identityの生成: 新しいパスフレーズを設定してください\n' >&2
+age-keygen -pq | age -p -o "$stage/new/age/id_proton_pat.age"
+printf '新recipientの導出: 今設定した新パスフレーズを入力してください\n' >&2
+age -d "$stage/new/age/id_proton_pat.age" | age-keygen -y \
+  > "$stage/new/age/proton-pass-recipient.txt"
+recipient="$(<"$stage/new/age/proton-pass-recipient.txt")"
+[[ "$recipient" == age1pq1* && "$recipient" != *$'\n'* ]]
+for rel in "${files[@]}"; do
+  printf '再暗号化（旧パスフレーズ）: %s\n' "$rel" >&2
+  age -d -i "$stage/old/age/id_proton_pat.age" "$stage/old/proton-pass/$rel" \
+    | AGE_PQC_REQUIRED=YES age -r "$recipient" -o "$stage/new/proton-pass/$rel"
+  # ハッシュ値も表示・保存せず、内容の一致と両処理の成功を確認する。
+  printf '旧内容の確認（もう一度、旧パスフレーズ）: %s\n' "$rel" >&2
+  before="$(age -d -i "$stage/old/age/id_proton_pat.age" \
+    "$stage/old/proton-pass/$rel" | sha256sum)"
+  printf '新内容の確認（新パスフレーズ）: %s\n' "$rel" >&2
+  after="$(AGE_PQC_REQUIRED=YES age -d -i "$stage/new/age/id_proton_pat.age" \
+    "$stage/new/proton-pass/$rel" | sha256sum)"
+  [[ "$before" == "$after" ]]
+  unset before after
+done
+```
+
+作業領域は共有ストレージやGit配下を避け、ローカルの保護された場所に置く。表示された作業領域のパスと`files`の一覧を控える。旧鍵の復号時には従来の警告が出てもよい。新しい全暗号文に`age-inspect`を実行し、`mlkem768x25519`と耐量子暗号化の表示を確認する。他の利用環境でも新identityによる復号が成功することを平文を表示せず確認する。この時点では本番ファイルは変更していない。途中で失敗した作業領域は未検証として扱い、出力が存在するだけで再利用しない。
+
+各ファイルのループ内では、旧パスフレーズを再暗号化時と旧内容の確認時の2回、新パスフレーズを新内容の確認時の1回入力する。順序は「旧→旧→新」であり、ファイルごとに繰り返す。`Public key:`はage-keygenの標準エラー出力で、パスフレーズの入力ではない。入力案内と同じ行に表示される場合がある。
+
+#### 全対象を検証してから切り替える
+
+ここからは既存ファイルを上書きする。全端末での停止、全対象の列挙と一致確認、旧一式の保管先、新パスフレーズの復旧手段を再確認してから、同じBashの変数を使って実行する。再暗号化中に元ファイルが変わっていないことも確認する。
+
+```bash
+cmp -s "$old_identity" "$stage/old/age/id_proton_pat.age"
+cmp -s "$old_recipient" "$stage/old/age/proton-pass-recipient.txt"
+for rel in "${files[@]}"; do
+  cmp -s "$data/$rel" "$stage/old/proton-pass/$rel"
+done
+for rel in "${files[@]}"; do
+  install -m 600 "$stage/new/proton-pass/$rel" "$data/$rel"
+done
+install -m 600 "$stage/new/age/proton-pass-recipient.txt" "$old_recipient"
+install -m 600 "$stage/new/age/id_proton_pat.age" "$old_identity"
+```
+
+複数ファイルの切り替えは一括ではない。途中で失敗した場合は操作を再開せず、下の復旧を行う。CLIの`.session`、keyringの内容、PATとCLI鍵の値は変更しない。globalは`init-proton-pass`、各プロジェクトは`proton-pass --profile NAME login`で確認し、env方式のキャッシュを新identityで解除して通常操作を確認する。自動処理は全対象の確認後に再開する。
+
+復旧時は全利用を止めたままキャッシュをlockし、`$stage/old/proton-pass/$rel`を`$data/$rel`へ、`$stage/old/age/`のrecipientとidentityを元のパスへ、上と同じ`install -m 600`で全対象まとめて戻す。新旧を混在させない。元のパスフレーズで確認してから再開する。旧鍵が侵害されている疑いがある場合は、旧方式へ戻して通常運用を続けず、資格情報の失効・再発行を優先する。
+
+Bashが失敗で終了した場合は、復旧用のBashで`data`・`old_identity`・`old_recipient`・`files`を元と同じ値に設定し、`stage`には控えた既存領域のパスを指定する。復旧のために`mktemp`や新鍵生成からやり直さない。
+
+旧一式は移行直後に削除しない。確認後に新identityと新暗号文のバックアップへ更新し、旧バックアップの保持期間・アクセス制限・廃止方法を別途決める。保持中の旧暗号文は従来方式のリスクを持ち続ける。通常ファイルの削除だけで完全消去できるとは扱わない。
+
+#### Codexによる確認範囲（2026-12-05）
+
+実鍵・実PATにはアクセスせず、使い捨て鍵とダミーデータで旧方式からPQ方式への再暗号化、パスフレーズ付きPQ identity、復号内容の一致を確認した。prootのage v1.4.0とTermuxの`(devel)`版の両方で同じPQ暗号文・暗号化identityを復号できた。Termux版は`-pq`に対応する一方、鍵生成の既定は従来方式だった。他の端末や古いageへは結果を一般化しない。
+
+文書のコマンドをダミーのglobal・demo計4ファイルへ適用し、切り替え・全対象の復旧・内容の保持を確認した。隔離HOMEでは、keyring方式の`init-proton-pass`から実ageでPQ暗号文を復号し、偽CLIへダミーPATを渡せた。既存キャッシュの`decrypt_key`関数も、パスフレーズ付きPQ identityでダミーCLI鍵を復号できた。実サービスへの通信や、実環境のキャッシュ起動による検証ではない。
+
+Codexによる実環境での棚卸し・バックアップ・復号・再暗号化・切り替え・実認証は未実施。以下の利用者報告とは区別する。
+
+#### 利用者のglobal移行結果（2026-12-05）
+
+利用者がglobalの再暗号化・新一式の再配置と、新パスフレーズによる`init-proton-pass`のログイン成功を報告した。プロジェクト別PATは未使用で、今回の移行対象には含まれない。`age-inspect`では、identityが`scrypt`、PATとCLI用暗号化鍵が`mlkem768x25519`で、いずれも耐量子暗号化と表示された。
+
+再暗号化時はパスフレーズ入力で失敗が発生したが、確認用テストと再実行は成功した。入力順の取り違えは可能性として残り、入力ミスの有無は未確認。その後、利用者がスクリプト化した上書き処理は正常終了したと報告したが、ログイン時の復号は失敗した。暗号文の比較では、現用identityが旧版と一致し、新版と不一致だった。新一式の再配置後にログインでき、設定した新パスフレーズに誤りがないことも利用者が確認した。上書きスクリプト内の具体的な問題箇所は未特定。
+
+続いて、利用者がキャッシュのlock→unlock、`info`、許可したvaultの参照、ssh-agentの起動など、主要なCLI操作が正常に動くことを確認した。globalは暗号方式・配置・実ログイン・報告された主要操作まで確認済みとする。未許可vaultへのアクセス拒否や全CLI機能を検証した結果とは区別する。
+
+利用者は4種の控えを、運用PATに許可していない専用Vaultへ保管したと報告した。専用Vaultはアプリ・Webから開くことができ、Protonアカウントのメールアドレスとパスワードは別のパスワードマネージャーでも管理している。その後、proot Ubuntuのglobalでアーカイブの作成・別領域への復元・公開鍵対応と復号の確認に成功した。別媒体へのアーカイブ保管、他環境での実データ移行、旧バックアップの扱いは別途確認する。
+
 
 ## プロファイル別の保存構造
 
