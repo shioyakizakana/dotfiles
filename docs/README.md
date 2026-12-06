@@ -41,6 +41,9 @@ flowchart TD
 | 初期構築の順序・前提・適用時の注意 | [初期構築](setup/bootstrap.md) | READMEには概要と重要な注意 |
 | 導入担当・共通シェル・外部スキル・文章検証の準備 | [設定と依存](setup/dependencies.md) | 個別機能には必要条件だけ |
 | 認証・保存先・プロファイル・TTL・移行・復旧 | [Proton Pass](setup/proton-pass.md) | 操作概要と参照 |
+| Proton Driveの分類・命名・保存判断・バックアップ方針・保持期間 | [Proton Drive運用規約](proton-drive/README.md) | CLIの現行操作はProton Passの手順へ参照 |
+| Proton Driveで最低限必要なフォルダ構成 | [TOML設定](../home/dot_config/proton-drive/directories.toml) | 作成・監査に使う。分類の意味と手順は[ディレクトリ規約](proton-drive/directory-policy.md) |
+| Proton Driveの日時検査対象・形式 | [naming.toml](../home/dot_config/proton-drive/naming.toml) | [命名規約と検査](proton-drive/naming-policy.md#4-読み取り専用の命名検査) |
 | Neovim構成・NV状態・スナップショット | [Neovim](setup/neovim-dependencies.md) | DAP・Python・Nimの個別詳細へ委譲 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 環境固有の詳細を各専用手順へ委譲 |
 | 更新方針・日常更新 | [版管理](setup/tool-version-policy.md) | READMEには対象選択の概要 |
@@ -69,6 +72,10 @@ flowchart TD
 | [yazi-dependencies](setup/yazi-dependencies.md) | 公開依存・固定manifest・私的設定の扱い |
 | [tideftp](setup/tideftp.md)／[tideftp-termux](setup/tideftp-termux.md) | 共通運用とTermux固有の導入・起動 |
 | [tool-version-policy](setup/tool-version-policy.md) | 版管理・更新保留・日常更新 |
+
+### Proton Driveの運用規約
+
+[Proton Drive運用規約](proton-drive/README.md)は、分類・命名・保存判断・バックアップ・保持期間を定める正式採用済みの6文書。規約の採用と実際の配置変更・自動化の実装を区別する。CLIの現行操作は引き続き[既存手順](setup/proton-pass.md#proot-ubuntuのproton-drive専用ラッパー)を参照する。
 
 ### 検証方法と結果
 
