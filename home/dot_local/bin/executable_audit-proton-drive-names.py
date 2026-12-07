@@ -21,6 +21,7 @@ from proton_drive_directories import (
 
 
 DATE_FORMATS = {
+    "YYYY": (r"[0-9]{4}", "%Y", 4),
     "YYYY-MM-DD": (r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "%Y-%m-%d", 10),
     "YYYY-MM": (r"[0-9]{4}-[0-9]{2}", "%Y-%m", 7),
     "YYYY-MM-DDTHHMMSSZ": (r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z", "%Y-%m-%dT%H%M%SZ", 18),

@@ -74,6 +74,8 @@ class ProtonDriveNamesTests(ProtonDriveFixture):
 
     def test_date_calendar_width_prefix_and_utc_forms(self):
         cases = [
+            ("YYYY", "name", ["0001", "2026", "9999"], ["0000", "26", "02026", "2026-12", "２０２６"]),
+            ("YYYY", "prefix", ["2026_写真", "2026.txt"], ["2026-12", "20260", "2026写真"]),
             ("YYYY-MM-DD", "name", ["2024-02-29"], ["2026-02-29", "2026-13-01", "2026-1-01", "0000-01-01"]),
             ("YYYY-MM", "name", ["2026-12"], ["2026-00", "2026-12-01"]),
             ("YYYY-MM-DDTHHMMSSZ", "name", ["2026-12-06T235959Z"],
@@ -93,6 +95,24 @@ class ProtonDriveNamesTests(ProtonDriveFixture):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn(f"日時形式: {len(invalid)}件", result.stdout)
                 self.assertIn(f"({form}, {match}): {len(valid) + len(invalid)}件", result.stdout)
+
+    def test_year_and_month_photo_rules_match_one_folder_each(self):
+        self.dates({"60_media/photos/*": {"format": "YYYY", "match": "name"},
+                    "60_media/photos/*/*": {"format": "YYYY-MM", "match": "name"},
+                    "70_backup/configurations/proton-pass/*": {
+                        "format": "YYYY-MM-DDTHHMMSSZ", "match": "name"}})
+        self.set_state({"/my-files/60_media": "folder", "/my-files/60_media/photos": "folder",
+                        "/my-files/60_media/photos/2026": "folder",
+                        "/my-files/60_media/photos/2026/2026-12": "folder"})
+        before = self.state.read_text()
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('"60_media/photos/*" (YYYY, name): 1件', result.stdout)
+        self.assertIn('"60_media/photos/*/*" (YYYY-MM, name): 1件', result.stdout)
+        self.assertIn('"70_backup/configurations/proton-pass/*" (YYYY-MM-DDTHHMMSSZ, name): 0件',
+                      result.stdout)
+        self.assertIn("日時形式: 0件、未確認: 0件", result.stdout)
+        self.assert_read_only(before)
 
     def test_path_patterns_do_not_cross_levels_and_normalize_unicode(self):
         self.dates({"é/*/*.pdf": {"format": "YYYY-MM-DD", "match": "prefix"},
