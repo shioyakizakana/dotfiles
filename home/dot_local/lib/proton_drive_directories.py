@@ -4,11 +4,15 @@ from collections import defaultdict, deque
 import json
 import re
 import subprocess
+import sys
+import threading
+import time
 import tomllib
 import unicodedata
 
 
 ROOT = "/my-files"
+AUDIT_PROGRESS_INTERVAL = 5
 WINDOWS_FORBIDDEN = re.compile(r'[\\/:*?"<>|]')
 WINDOWS_RESERVED = re.compile(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", re.IGNORECASE)
 
@@ -118,29 +122,49 @@ def scan_structure(cli, inspect_children=None):
     observed = defaultdict(list)
     incomplete = {}
     pending = deque([""])
-    while pending:
-        parent = pending.popleft()
-        try:
-            children = read_children(cli, remote_path(parent))
-        except (SetupError, OSError, UnicodeError):
-            incomplete[parent] = "一覧を取得・解析できません。認証・GPG解除・接続を確認してください"
-            continue
-        if inspect_children is not None:
-            inspect_children(parent, children)
-        groups = defaultdict(list)
-        for name, kind in children:
-            if (name in (".", "..") or "/" in name or "\\" in name
-                    or any(unicodedata.category(char).startswith("C") for char in name)):
-                if kind == "folder":
-                    incomplete[parent] = "CLIで安全に指定できない名前があり、その配下を走査していません"
+    processed = 0
+    started = time.monotonic()
+    stopped = threading.Event()
+
+    def report_progress():
+        while not stopped.wait(AUDIT_PROGRESS_INTERVAL):
+            elapsed = int(time.monotonic() - started)
+            minutes, seconds = divmod(elapsed, 60)
+            print(f"監査中: 一覧処理 {processed}件終了、経過 {elapsed}秒（{minutes}分{seconds:02d}秒）",
+                  file=sys.stderr, flush=True)
+
+    print("監査を開始します。一覧取得の待機中も5秒ごとに進捗を表示します。", file=sys.stderr, flush=True)
+    progress = threading.Thread(target=report_progress, daemon=True)
+    progress.start()
+    try:
+        while pending:
+            parent = pending.popleft()
+            try:
+                children = read_children(cli, remote_path(parent))
+            except (SetupError, OSError, UnicodeError):
+                incomplete[parent] = "一覧を取得・解析できません。認証・GPG解除・接続を確認してください"
                 continue
-            path = f"{parent}/{name}" if parent else name
-            observed[normalized(path)].append((path, kind))
-            groups[normalized(name)].append((path, kind))
-        for entries in groups.values():
-            if len(entries) > 1:
-                if any(kind == "folder" for _, kind in entries):
-                    incomplete[entries[0][0]] = "同名または正規化で衝突する項目があり、配下を走査していません"
-            elif entries[0][1] == "folder":
-                pending.append(entries[0][0])
+            finally:
+                processed += 1
+            if inspect_children is not None:
+                inspect_children(parent, children)
+            groups = defaultdict(list)
+            for name, kind in children:
+                if (name in (".", "..") or "/" in name or "\\" in name
+                        or any(unicodedata.category(char).startswith("C") for char in name)):
+                    if kind == "folder":
+                        incomplete[parent] = "CLIで安全に指定できない名前があり、その配下を走査していません"
+                    continue
+                path = f"{parent}/{name}" if parent else name
+                observed[normalized(path)].append((path, kind))
+                groups[normalized(name)].append((path, kind))
+            for entries in groups.values():
+                if len(entries) > 1:
+                    if any(kind == "folder" for _, kind in entries):
+                        incomplete[entries[0][0]] = "同名または正規化で衝突する項目があり、配下を走査していません"
+                elif entries[0][1] == "folder":
+                    pending.append(entries[0][0])
+    finally:
+        stopped.set()
+        progress.join()
     return observed, incomplete

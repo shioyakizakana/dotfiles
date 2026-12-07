@@ -126,8 +126,7 @@ class ProtonDriveNamesTests(ProtonDriveFixture):
         before = self.state.read_text()
         nested = self.run_script()
         self.assertEqual(nested.returncode, 1, nested.stderr)
-        self.assertEqual((nested.returncode, nested.stdout, nested.stderr),
-                         (flat.returncode, flat.stdout, flat.stderr))
+        self.assertEqual((nested.returncode, nested.stdout), (flat.returncode, flat.stdout))
         self.assertIn('日時形式: 1件', nested.stdout)
         self.assert_read_only(before)
 
