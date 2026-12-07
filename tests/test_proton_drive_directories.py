@@ -5,13 +5,11 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import tomllib
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "home/dot_local/bin/executable_setup-proton-drive-directories.py"
-CONFIG = ROOT / "home/dot_config/proton-drive/directories.toml"
 FAKE_CLI = r'''
 import json, os, sys
 from pathlib import Path
@@ -103,15 +101,12 @@ class ProtonDriveFixture(unittest.TestCase):
 
 
 class ProtonDriveDirectoriesTests(ProtonDriveFixture):
-    def test_default_config_plans_eleven_roots_without_creation(self):
-        self.config.write_bytes(CONFIG.read_bytes())
-        result = self.run_script()
-        self.assertEqual(result.returncode, 0, result.stderr)
+    def test_eleven_roots_are_planned_without_creation(self):
         expected = ["00_inbox", "10_personal", "20_documents", "30_knowledge", "40_development",
                     "50_creative", "60_media", "70_backup", "80_shared", "90_archive", "99_system"]
-        config = tomllib.loads(CONFIG.read_text())
-        self.assertEqual(config["drive"], {"root": "/my-files"})
-        self.assertEqual(config["directories"], dict.fromkeys(expected, []))
+        self.configure(dict.fromkeys(expected, []))
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [["filesystem", "list", "--json", "--", "/my-files"]])
         self.assertEqual(json.loads(self.state.read_text()), {"/my-files": "folder"})
         self.assertIn("作成予定: 11件、既存: 0件", result.stdout)

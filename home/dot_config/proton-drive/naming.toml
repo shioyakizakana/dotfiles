@@ -12,7 +12,7 @@
 # "proton-pass/*" = { format = "YYYY-MM-DDTHHMMSSZ", match = "name" }
 
 [dates.60_media]
-"photos/*/*" = { format = "YYYY-MM", match = "name" }
+"photos/*" = { format = "YYYY-MM", match = "name" }
 
 [dates.70_backup.configurations]
 "proton-pass/*" = { format = "YYYY-MM-DDTHHMMSSZ", match = "name" }
