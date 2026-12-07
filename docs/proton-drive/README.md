@@ -1,6 +1,6 @@
 # Proton Drive運用規約
 
-状態：正式採用。版：1.0.0。制定日：2026-12-06。最終更新日：2026-12-07。
+状態：正式採用。版：1.0.0。制定日：2026-12-06。最終更新日：2026-12-08。
 
 `~/proton-drive-policy/`の6文書を、本リポジトリの現行実装と照合して推敲し、利用者の承認を得て採用した。規約の採用と、Drive上の配置変更・自動処理の実装は区別する。原案は変更していない。
 
@@ -30,7 +30,7 @@ Proton Driveは内容・ファイル名・フォルダ名をエンドツーエ�
 | 日時検査の対象と形式 | [naming.toml](../../home/dot_config/proton-drive/naming.toml) | 対象パスと形式を明示指定 |
 | 保存判断・正本・セキュリティ | [storage-policy](storage-policy.md) | 保存対象と管理先の責務 |
 | バックアップ・復元・CLI運用 | [backup-policy](backup-policy.md) | 完了判定と自動化の条件 |
-| 保存期間・容量・廃棄 | [retention-policy](retention-policy.md) | 保持基準と定期点検 |
+| 保存期間・容量・廃棄 | [retention-policy](retention-policy.md) | 保持基準、契約使用量と区別した読み取り専用の容量集計、定期点検 |
 | 現行ラッパー・認証・暗号文の復旧操作 | [既存の構築・確認手順](../setup/proton-pass.md#proot-ubuntuのproton-drive専用ラッパー) | 現行仕様の正本。操作手順を本規約に複製しない |
 
 運用規約は本リポジトリの`docs/proton-drive/`を正本とし、Drive上の`99_system/policies/`には参照用コピーを置く。コピーには対応するGitコミットを記載し、並行編集しない。実データ、実行ログ、バックアップ一覧、認証情報はGit管理の対象にしない。

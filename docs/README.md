@@ -44,6 +44,7 @@ flowchart TD
 | Proton Driveの分類・命名・保存判断・バックアップ方針・保持期間 | [Proton Drive運用規約](proton-drive/README.md) | CLIの現行操作はProton Passの手順へ参照 |
 | Proton Driveで最低限必要なフォルダ構成 | [TOML設定](../home/dot_config/proton-drive/directories.toml) | 作成・監査に使う。分類の意味と手順は[ディレクトリ規約](proton-drive/directory-policy.md) |
 | Proton Driveの日時検査対象・形式 | [naming.toml](../home/dot_config/proton-drive/naming.toml) | [命名規約と検査](proton-drive/naming-policy.md#4-読み取り専用の命名検査) |
+| Proton Driveの容量集計と契約使用量の区別 | [容量集計](proton-drive/retention-policy.md#読み取り専用の容量集計) | My filesとフォルダ別の参考値。契約全体の使用量は未取得 |
 | Neovim構成・NV状態・スナップショット | [Neovim](setup/neovim-dependencies.md) | DAP・Python・Nimの個別詳細へ委譲 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 環境固有の詳細を各専用手順へ委譲 |
 | 更新方針・日常更新 | [版管理](setup/tool-version-policy.md) | READMEには対象選択の概要 |
