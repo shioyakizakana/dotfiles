@@ -34,6 +34,7 @@ AGENTS.md
 .local/bin/setup-proton-drive-directories.py
 .local/bin/audit-proton-drive-directories.py
 .local/bin/audit-proton-drive-names.py
+.local/bin/audit-proton-drive-capacity.py
 .local/lib/proton_drive_directories.py
 .config/proton-drive/directories.toml
 .config/proton-drive/naming.toml

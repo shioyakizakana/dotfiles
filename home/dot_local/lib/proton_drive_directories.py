@@ -1,6 +1,7 @@
 """Proton Driveの構成設定とCLI一覧取得を共有する。"""
 
 from collections import defaultdict, deque
+from contextlib import contextmanager
 import json
 import re
 import subprocess
@@ -118,25 +119,34 @@ def remote_path(path):
     return f"{ROOT}/{path}" if path else ROOT
 
 
+@contextmanager
+def report_progress(status):
+    started = time.monotonic()
+    stopped = threading.Event()
+
+    def report():
+        while not stopped.wait(AUDIT_PROGRESS_INTERVAL):
+            elapsed = int(time.monotonic() - started)
+            minutes, seconds = divmod(elapsed, 60)
+            print(f"{status()}、経過 {elapsed}秒（{minutes}分{seconds:02d}秒）",
+                  file=sys.stderr, flush=True)
+
+    progress = threading.Thread(target=report, daemon=True)
+    progress.start()
+    try:
+        yield
+    finally:
+        stopped.set()
+        progress.join()
+
+
 def scan_structure(cli, inspect_children=None):
     observed = defaultdict(list)
     incomplete = {}
     pending = deque([""])
     processed = 0
-    started = time.monotonic()
-    stopped = threading.Event()
-
-    def report_progress():
-        while not stopped.wait(AUDIT_PROGRESS_INTERVAL):
-            elapsed = int(time.monotonic() - started)
-            minutes, seconds = divmod(elapsed, 60)
-            print(f"監査中: 一覧処理 {processed}件終了、経過 {elapsed}秒（{minutes}分{seconds:02d}秒）",
-                  file=sys.stderr, flush=True)
-
     print("監査を開始します。一覧取得の待機中も5秒ごとに進捗を表示します。", file=sys.stderr, flush=True)
-    progress = threading.Thread(target=report_progress, daemon=True)
-    progress.start()
-    try:
+    with report_progress(lambda: f"監査中: 一覧処理 {processed}件終了"):
         while pending:
             parent = pending.popleft()
             try:
@@ -164,7 +174,4 @@ def scan_structure(cli, inspect_children=None):
                         incomplete[entries[0][0]] = "同名または正規化で衝突する項目があり、配下を走査していません"
                 elif entries[0][1] == "folder":
                     pending.append(entries[0][0])
-    finally:
-        stopped.set()
-        progress.join()
     return observed, incomplete

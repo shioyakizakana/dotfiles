@@ -30,6 +30,7 @@
 | Proton DriveのTOML構成・作成予定・不足フォルダ作成・再実行 | `tests/test_proton_drive_directories.py`。実接続せず偽CLIで確認する |
 | Proton Driveの構造監査・設定外の許容・取得失敗時の未確認判定 | `tests/test_proton_drive_audit.py`。偽CLIで読み取り専用性と終了コードを確認する |
 | Proton Driveの命名・Unicode衝突・TOMLで対象指定する日時検査 | `tests/test_proton_drive_names.py`。偽CLIで読み取り専用性・未確認・終了コードを確認する |
+| Proton Driveの容量集計・契約使用量との区別・数値検証 | `tests/test_proton_drive_capacity.py`。偽CLIで未取得の扱い・読み取り専用性・限定展開を確認する |
 | PAT継承・鍵キャッシュ | `tests/test_proton_pass_key_cache.py` |
 | PAT更新・復旧・同時利用・実プロセスでのキャッシュ期限 | `tests/test_proton_pass_recovery.py` |
 | プロジェクト初期登録の専用コマンド・Bash/Zshの補完候補と認証を実行しない動作 | `tests/test_proton_pass_completion.py` |

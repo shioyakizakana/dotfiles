@@ -43,6 +43,16 @@ if args[1] == "list":
     if mode == "duplicate":
         entries = [{"name": {"ok": True, "value": "a"}, "type": "folder"}] * 2
     print(json.dumps(entries))
+elif args[1] == "size":
+    assert len(args) == 5
+    if args[4] == os.environ.get("FAIL_SIZE_PARENT"):
+        print("dummy-secret-session-value", file=sys.stderr)
+        sys.exit(41)
+    if "SIZE_RAW" in os.environ:
+        print(os.environ["SIZE_RAW"])
+    else:
+        sizes = json.loads(Path(os.environ["FAKE_DRIVE_SIZES"]).read_text())
+        print(json.dumps(sizes[args[4]]))
 elif args[1] == "create-folder":
     assert len(args) == 6
     parent, name = args[4:]

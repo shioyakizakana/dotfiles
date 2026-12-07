@@ -43,7 +43,7 @@ help:
 		'  require  : セットアップ実行環境の診断' \
 		'  wrapper  : Proton Passラッパー・鍵キャッシュ・初期登録・バックアップコマンドを限定展開' \
 		'  proton-drive-wrapper : proot用Proton Driveラッパーだけを限定展開' \
-		'  proton-drive-directories-install : proot用の構成設定・作成・監査コマンドと共通処理を限定展開' \
+		'  proton-drive-directories-install : proot用の構成設定・作成・構造/命名/容量監査と共通処理を限定展開' \
 		'  bootstrap   : chezmoi設定に従って認証の初期セットアップを実行' \
 		'  bootstrap-tools : 環境別の基礎ツールを導入（Termuxはpkg対応開発ツールも含む）' \
 		'  bootstrap-neovim-tools : Termux向けのLSP・整形・診断ツールを導入' \
@@ -62,7 +62,7 @@ proton-drive-wrapper:
 
 proton-drive-directories-install:
 	@mkdir -p -- "$(HOME)/.local/bin" "$(HOME)/.local/lib" "$(HOME)/.config/proton-drive"
-	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu" "$(HOME)/.local/bin/setup-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-names.py" "$(HOME)/.local/lib/proton_drive_directories.py" "$(HOME)/.config/proton-drive/directories.toml" "$(HOME)/.config/proton-drive/naming.toml"
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu" "$(HOME)/.local/bin/setup-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-names.py" "$(HOME)/.local/bin/audit-proton-drive-capacity.py" "$(HOME)/.local/lib/proton_drive_directories.py" "$(HOME)/.config/proton-drive/directories.toml" "$(HOME)/.config/proton-drive/naming.toml"
 
 # 設定適用・認証用のrequireには依存させない。
 check: lint test
