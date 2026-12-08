@@ -88,6 +88,36 @@ print('age1pq1other' if os.environ.get('WRONG_RECIPIENT') else 'age1pq1fixture')
         self.assertEqual(self.backup.stat().st_mode & 0o777, 0o700)
         self.assertEqual((self.backup / ARCHIVE).stat().st_mode & 0o777, 0o600)
 
+    def test_roundtrip_copies_restore_and_check_without_changing_source(self):
+        self.create()
+        expected = {name: (self.backup / name).read_bytes() for name in (ARCHIVE, "SHA256SUMS")}
+        remote = self.base / "remote"
+        downloaded = self.base / "downloaded"
+        shutil.copytree(self.backup, remote)
+        shutil.copytree(remote, downloaded)
+        for name, content in expected.items():
+            self.assertEqual((downloaded / name).read_bytes(), content)
+        self.assertEqual(self.invoke("restore", downloaded, self.restored).returncode, 0)
+        result = self.invoke("check", self.restored)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("dummy-private-value", result.stdout + result.stderr)
+        for name, content in self.payloads.items():
+            self.assertEqual((self.restored / name).read_bytes(), content)
+            self.assertEqual((self.home / ".local/share" / name).read_bytes(), content)
+        for name, content in expected.items():
+            self.assertEqual((self.backup / name).read_bytes(), content)
+
+    def test_missing_archive_or_checksum_stops_before_creating_restore_directory(self):
+        self.create()
+        for name in (ARCHIVE, "SHA256SUMS"):
+            with self.subTest(missing=name):
+                source = self.base / ("missing-" + name)
+                shutil.copytree(self.backup, source)
+                (source / name).unlink()
+                result = self.invoke("restore", source, self.restored)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertFalse(self.restored.exists())
+
     def test_existing_destinations_are_preserved(self):
         self.create()
         before = (self.backup / ARCHIVE).read_bytes()
