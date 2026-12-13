@@ -479,6 +479,8 @@ proton-drive-ubuntu auth login
 
 2026-12-07に、利用者が環境変数対応を`chezmoi apply`で反映し、新しいシェルで`proton-drive-ubuntu filesystem list /my-files`を実行して、ルート11フォルダが列挙されたと報告した。環境変数対応時の`make check`はunittest 546件・Bats 18件が成功し、skipは0件だった。隔離HOMEのBash・Zshで、実際の疑似端末からの`GPG_TTY`更新と、端末がない場合の既存値維持も確認した。この時点では階層記法の実Drive検査と転送・復旧は未確認だった。最新の到達点は[ダミー復旧結果](#drive経由のダミー復旧結果2026-12-09記録)と[構造監査の記録](../proton-drive/directory-policy.md#階層記法の実機確認と進捗表示2026-12-07)を参照する。メールアドレスを含む一覧の生出力は記録しない。
 
+2026-12-13記録：同名衝突について、利用者がファイルの自動スキップ・既定の対話、アップロードとダウンロードの明示的なファイル・フォルダ`skip`を確認した。再取得物と既存ローカル内容の照合は終了コード0・PASSだった。[詳細と残件](../proton-drive/backup-policy.md#同名衝突時の保護の確認2026-12-13記録)を参照する。実CLIの転送中断は未確認で、USB媒体を使う独立復旧は機器準備まで保留中。
+
 ## プロファイル別の保存構造
 
 グローバルの既存配置は移動しない。プロジェクトのPAT・CLI暗号化鍵は${XDG_DATA_HOME:-$HOME/.local/share}/proton-pass/projects/NAME/配下、セッションは各cli/.session以下に分ける。プロジェクトのキャッシュは$HOME/.cache/proton-pass-key-cache/projects/NAME/であり、XDG_CACHE_HOMEによる自動切替は行わない。専用ディレクトリは0700、暗号文は0600を要求する。
