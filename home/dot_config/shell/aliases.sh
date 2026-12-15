@@ -23,7 +23,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   alias cmsd='cd -- "$(chezmoi source-path)"'
 
   if command -v nvim >/dev/null 2>&1; then
-    alias cmlg='cd -- "$(chezmoi source-path)" && nvim +LazyGit'
+    alias cmlg='cd -- "$(chezmoi execute-template "{{ .chezmoi.workingTree }}")" && nvim +LazyGit'
   fi
 fi
 command -v nvim >/dev/null 2>&1 && alias nvlg='nvim +LazyGit'
