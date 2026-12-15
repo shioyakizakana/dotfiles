@@ -18,11 +18,12 @@ if command -v eza >/dev/null 2>&1; then
 fi
 
 alias upd='"$HOME/.local/bin/update_apps"'
-alias homecd='cd -- "${HOME}"'
 if command -v chezmoi >/dev/null 2>&1; then
-  alias cmcd='cd -- "$(chezmoi source-path)"'
+  alias cmcd='cd -- "$(chezmoi execute-template "{{ .chezmoi.workingTree }}")"'
+  alias cmsd='cd -- "$(chezmoi source-path)"'
+
   if command -v nvim >/dev/null 2>&1; then
-    alias cmlg='cd -- "$(chezmoi source-path)" && nvim +LazyGit'
+    alias cmlg='cd -- "$(chezmoi execute-template "{{ .chezmoi.workingTree }}")" && nvim +LazyGit'
   fi
 fi
 command -v nvim >/dev/null 2>&1 && alias nvlg='nvim +LazyGit'
