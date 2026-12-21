@@ -54,3 +54,9 @@ AGENTS.md
 # prootでも既存HomebrewのBundle処理を含めて対象外とする。
 .chezmoiscripts/install-brew.sh
 {{ end }}
+# スニペットのOS別展開先を制御
+{{ if eq .chezmoi.os "windows" }}
+.config/Code/User/snippets/markdown.json
+{{ else }}
+AppData/Roaming/Code/User/snippets/markdown.json
+{{ end }}
