@@ -15,6 +15,7 @@
 | テストの実行・選択 | [共通検証](testing/checks.md) | [テストSkill](../.agents/skills/dotfiles-test-runner/SKILL.md)、[対応表](../.agents/skills/dotfiles-test-runner/references/commands.md) |
 | Neovim・LSP・保存復旧 | [Neovimの現行構成](setup/neovim-dependencies.md)から対象の個別手順 | NV表と対象言語の検証記録 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 各文書の環境別手順・結果 |
+| TermuxのUSBストレージ | [手動構成と操作](setup/termux-usb-storage.md)、[実機結果](testing/termux-usb-storage.md) | SAF・SFTP・rclone。自動展開と独立復旧は別に確認 |
 | hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
 | セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux](CODEX_TERMUX_HANDOFF.md)の冒頭 | そこで指定する正本だけを追加で読む |
 | 過去の判断・未解決事項 | [DF監査](reviews/dotfiles-audit.md)、対象の履歴・NV表 | 原因未特定を推測で完了扱いにしない |
@@ -45,6 +46,7 @@ flowchart TD
 | Proton Driveで最低限必要なフォルダ構成 | [TOML設定](../home/dot_config/proton-drive/directories.toml) | 作成・監査に使う。分類の意味と手順は[ディレクトリ規約](proton-drive/directory-policy.md) |
 | Proton Driveの日時検査対象・形式 | [naming.toml](../home/dot_config/proton-drive/naming.toml) | [命名規約と検査](proton-drive/naming-policy.md#4-読み取り専用の命名検査) |
 | Proton Driveの容量集計と契約使用量の区別 | [容量集計](proton-drive/retention-policy.md#読み取り専用の容量集計) | My filesとフォルダ別の参考値。契約全体の使用量は未取得 |
+| ネイティブTermuxのUSB接続・ファイル操作 | [USB手順](setup/termux-usb-storage.md) | 手動設定の構成と制約。実機結果は[USB検証記録](testing/termux-usb-storage.md) |
 | Neovim構成・NV状態・スナップショット | [Neovim](setup/neovim-dependencies.md) | DAP・Python・Nimの個別詳細へ委譲 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 環境固有の詳細を各専用手順へ委譲 |
 | 更新方針・日常更新 | [版管理](setup/tool-version-policy.md) | READMEには対象選択の概要 |
@@ -72,6 +74,7 @@ flowchart TD
 | [nimlsp-recovery](setup/nimlsp-recovery.md) | Nim更新後の再ビルドと復旧 |
 | [yazi-dependencies](setup/yazi-dependencies.md) | 公開依存・固定manifest・私的設定の扱い |
 | [tideftp](setup/tideftp.md)／[tideftp-termux](setup/tideftp-termux.md) | 共通運用とTermux固有の導入・起動 |
+| [termux-usb-storage](setup/termux-usb-storage.md) | USB・SAF・SFTP・rcloneの手動構成と制約 |
 | [tool-version-policy](setup/tool-version-policy.md) | 版管理・更新保留・日常更新 |
 
 ### Proton Driveの運用規約
@@ -86,6 +89,7 @@ flowchart TD
 | [environment-matrix](testing/environment-matrix.md) | 環境ごとの制御と確認範囲 |
 | [git-hooks](testing/git-hooks.md)／[pull-requests](testing/pull-requests.md) | hooksとPRによる変更 |
 | [termux-checklist](testing/termux-checklist.md) | Termuxの手順と環境全体の記録 |
+| [termux-usb-storage](testing/termux-usb-storage.md) | USB経由の一般ファイル往復、更新日時の制約、独立復旧の残件 |
 | [neovim-lsp-verification](testing/neovim-lsp-verification.md)／[neovim-extra-lsp-validation](testing/neovim-extra-lsp-validation.md) | 主力・追加LSP |
 | [neovim-web-validation](testing/neovim-web-validation.md)／[neovim-tailwind-validation](testing/neovim-tailwind-validation.md) | Web・汎用LSPとTailwind |
 | [neovim-nim-rust](testing/neovim-nim-rust.md) | Nim・Rustと実機結果 |
