@@ -90,6 +90,7 @@ flowchart TD
 | [git-hooks](testing/git-hooks.md)／[pull-requests](testing/pull-requests.md) | hooksとPRによる変更 |
 | [termux-checklist](testing/termux-checklist.md) | Termuxの手順と環境全体の記録 |
 | [termux-usb-storage](testing/termux-usb-storage.md) | USB経由の一般ファイル往復、更新日時の制約、独立復旧の残件 |
+| [termux-usb-recovery](testing/termux-usb-recovery.md) | ネイティブTermuxでのダミーバックアップUSB復元の再開手順 |
 | [neovim-lsp-verification](testing/neovim-lsp-verification.md)／[neovim-extra-lsp-validation](testing/neovim-extra-lsp-validation.md) | 主力・追加LSP |
 | [neovim-web-validation](testing/neovim-web-validation.md)／[neovim-tailwind-validation](testing/neovim-tailwind-validation.md) | Web・汎用LSPとTailwind |
 | [neovim-nim-rust](testing/neovim-nim-rust.md) | Nim・Rustと実機結果 |
