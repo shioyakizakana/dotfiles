@@ -1,21 +1,49 @@
 ---
 snippets:
-  - name: "git"
-    keyword: "g"
-    snippet: "git"
-  - name: "git status"
-    keyword: "gs"
-    snippet: "git status"
-  - name: "git checkout"
-    keyword: "gc"
-    snippet: "git checkout"
-  - name: "git diff"
-    keyword: "gd"
-    snippet: "git diff"
-completions:
-  - name: "git branch"
-    patterns:
-      - '^git (checkout|switch) $'
-    sourceCommand: "git branch --format='%(refname:short)'"
-    options:
-      --prompt: "'Git Branch> '"
+  # ========================================
+  # Git: ブランチ・作業状態
+  # ========================================
+
+  - name: git checkout
+    keyword: gco
+    snippet: git checkout
+
+  - name: git stash (include untracked)
+    keyword: gstashu
+    snippet: git stash push --include-untracked
+
+  # ========================================
+  # Git: ログ
+  # ========================================
+
+  - name: git log graph
+    keyword: ggraph
+    snippet: git log --oneline --graph --decorate --all
+
+  - name: git log (latest 10 commits)
+    keyword: glo10
+    snippet: git log --oneline -n 10
+
+  - name: git log (all branches)
+    keyword: gloa
+    snippet: git log --oneline --all
+
+  - name: git log (last 24 hours)
+    keyword: glo24
+    snippet: git log --since="1 day ago" --oneline
+
+  - name: git log (latest commit)
+    keyword: glast
+    snippet: git log -1 HEAD
+
+  # ========================================
+  # Git: 差分・変更ファイル
+  # ========================================
+
+  - name: git diff (word diff)
+    keyword: gdiffw
+    snippet: git diff --word-diff
+
+  - name: git diff (changed files)
+    keyword: gfiles
+    snippet: git diff --name-only
