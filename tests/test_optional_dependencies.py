@@ -24,9 +24,9 @@ class OptionalDependencyTests(unittest.TestCase):
         self.bin.mkdir()
         self.environment = {"HOME": str(self.home), "PATH": str(self.bin), "TERM": "dumb"}
 
-    def stub(self, name):
+    def stub(self, name, body="exit 0\n"):
         path = self.bin / name
-        path.write_text(f"#!{BASH}\nexit 0\n")
+        path.write_text(f"#!{BASH}\n{body}")
         path.chmod(0o755)
 
     def plugins(self):
@@ -39,6 +39,29 @@ class OptionalDependencyTests(unittest.TestCase):
     def zsh(self, command):
         return subprocess.run([ZSH, "-df", "-c", command], env=self.environment,
                               capture_output=True, text=True, timeout=10)
+
+    def ready_zeno(self):
+        plugins = self.plugins()
+        for name in ("fzf", "deno"):
+            self.stub(name)
+        shell = plugins / "fzf/shell"
+        shell.mkdir(parents=True)
+        for name, counter in (("key-bindings.zsh", "FZF_KEYS_LOADS"),
+                              ("completion.zsh", "FZF_COMPLETION_LOADS")):
+            (shell / name).write_text(f"(( {counter} += 1 ))\n:\n")
+        bootstrap = plugins / "zeno/zeno-bootstrap.zsh"
+        bootstrap.parent.mkdir(parents=True)
+        bootstrap.write_text('''ZENO_BOOTSTRAPPED=1
+function _zeno_fixture_widget() { :; }
+function zeno-register-lazy-widgets() {
+  local widget
+  for widget in "$@" zeno-insert-space zeno-toggle-auto-snippet; do
+    zle -N "$widget" _zeno_fixture_widget
+  done
+}
+''')
+        (self.home / ".config/zeno").mkdir(parents=True)
+        return plugins
 
     @unittest.skipUnless(ZSH and BASH, "ZshとBashが必要です")
     def test_missing_zsh_plugins_do_not_produce_source_errors(self):
@@ -68,25 +91,156 @@ class OptionalDependencyTests(unittest.TestCase):
 
     @unittest.skipUnless(ZSH and BASH, "ZshとBashが必要です")
     def test_zeno_bootstraps_only_when_runtime_and_fzf_integration_are_ready(self):
-        plugins = self.plugins()
-        zeno = plugins / "zeno/zeno-bootstrap.zsh"
-        zeno.parent.mkdir(parents=True)
-        zeno.write_text('printf "zeno-ready\\n"\n')
-        command = 'source "$ZDIR/plugin.zsh"; printf "READY\\n"'
+        plugins = self.ready_zeno()
+        shell = plugins / "fzf/shell"
+        completion = (shell / "completion.zsh").read_text()
+        (shell / "completion.zsh").unlink()
+        for name in ("fzf", "deno"):
+            (self.bin / name).unlink()
+        command = 'source "$ZDIR/plugin.zsh"; print -r -- "${ZENO_BOOTSTRAPPED:-absent} ${+widgets[zeno-auto-snippet]}"'
         for name in ("fzf", "deno"):
             self.stub(name)
             result = self.zsh(command)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout, "READY\n")
+            self.assertEqual(result.stdout, "absent 0\n")
             self.assertEqual(result.stderr, "")
-        shell = plugins / "fzf/shell"
-        shell.mkdir(parents=True)
-        for name in ("key-bindings.zsh", "completion.zsh"):
-            (shell / name).write_text(":\n")
+        (shell / "completion.zsh").write_text(completion)
         result = self.zsh(command)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "zeno-ready\nREADY\n")
+        self.assertEqual(result.stdout, "1 1\n")
         self.assertEqual(result.stderr, "")
+
+    @unittest.skipUnless(ZSH and BASH, "ZshとBashが必要です")
+    def test_zeno_bindings_and_fzf_single_load_with_optional_debug(self):
+        self.ready_zeno()
+        command = '''bindkey -e
+source "$ZDIR/plugin.zsh"
+_fzf_lazy_load
+print -r -- "$FZF_KEYS_LOADS $FZF_COMPLETION_LOADS"
+for key in ' ' '^m' '^i' '^r' '^xx' '^x ' '^x^m' '^x^z'; do
+  bindkey "$key"
+done
+'''
+        for debug in ("0", "1"):
+            with self.subTest(debug=debug):
+                self.environment["DOTFILES_DEBUG_ZENO"] = debug
+                result = self.zsh(command)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                lines = result.stdout.splitlines()
+                self.assertEqual(lines[0], "1 1")
+                self.assertEqual([line.rsplit(" ", 1)[-1] for line in lines[1:]], [
+                    "zeno-auto-snippet", "zeno-auto-snippet-and-accept-line",
+                    "zeno-completion", "zeno-history-selection", "zeno-insert-snippet",
+                    "zeno-insert-space", "accept-line", "zeno-toggle-auto-snippet",
+                ])
+                if debug == "1":
+                    self.assertIn("[zeno][INFO] Bootstrap setup completed", result.stderr)
+                    self.assertIn("[fzf][INFO] Initialization completed", result.stderr)
+                    self.assertIn("[fzf][DEBUG] Already loaded", result.stderr)
+                else:
+                    self.assertEqual(result.stderr, "")
+
+    @unittest.skipUnless(ZSH and BASH, "ZshとBashが必要です")
+    def test_zeno_initialization_failures_preserve_keys_and_report_stage(self):
+        plugins = self.ready_zeno()
+        bootstrap = plugins / "zeno/zeno-bootstrap.zsh"
+        keys = plugins / "fzf/shell/key-bindings.zsh"
+        completion = plugins / "fzf/shell/completion.zsh"
+        originals = {path: path.read_text() for path in (bootstrap, keys, completion)}
+        cases = (
+            (keys, "return 11\n", "Key bindings failed (status=11)"),
+            (completion, "return 12\n", "Completion failed (status=12)"),
+            (bootstrap, "return 13\n", "Bootstrap failed (status=13)"),
+            (bootstrap, ":\n", "ZENO_BOOTSTRAPPED is not set"),
+            (bootstrap, originals[bootstrap] +
+             "function zeno-register-lazy-widgets() { return 14; }\n",
+             "Widget registration failed (status=14)"),
+        )
+        command = '''bindkey -e
+before=$(bindkey ' '; bindkey '^m'; bindkey '^i'; bindkey '^r')
+source "$ZDIR/plugin.zsh"
+rc=$?
+after=$(bindkey ' '; bindkey '^m'; bindkey '^i'; bindkey '^r')
+print -r -- "$rc ${+widgets[zeno-auto-snippet]}"
+[[ "$before" == "$after" ]]
+'''
+        for path, content, message in cases:
+            for debug in ("0", "1"):
+                with self.subTest(stage=message, debug=debug):
+                    for target, original in originals.items():
+                        target.write_text(original)
+                    path.write_text(content)
+                    self.environment["DOTFILES_DEBUG_ZENO"] = debug
+                    result = self.zsh(command)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "0 0\n")
+                    if debug == "1":
+                        self.assertIn(message, result.stderr)
+                        self.assertNotIn("Bootstrap setup completed", result.stderr)
+                    else:
+                        self.assertEqual(result.stderr, "")
+
+    @unittest.skipUnless(ZSH and BASH, "ZshとBashが必要です")
+    def test_fzf_source_failure_returns_status_and_allows_retry(self):
+        plugins = self.ready_zeno()
+        for name in ("key-bindings.zsh", "completion.zsh"):
+            with self.subTest(file=name):
+                target = plugins / "fzf/shell" / name
+                original = target.read_text()
+                target.write_text('[[ -n "${RETRY:-}" ]] || return 17\n' + original)
+                result = self.zsh('''source "$ZDIR/plugin/fzf.zsh"
+_fzf_lazy_load
+print -r -- "$? ${_FZF_LAZY_LOADED:-absent}"
+RETRY=1
+_fzf_lazy_load
+print -r -- "$? $_FZF_LAZY_LOADED"
+''')
+                target.write_text(original)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "17 absent\n0 1\n")
+                self.assertEqual(result.stderr, "")
+
+    @unittest.skipUnless(ZSH and BASH and shutil.which("grep"), "Zsh・Bash・grepが必要です")
+    def test_zeno_doctor_reports_isolated_state_without_unrelated_variables(self):
+        plugins = self.ready_zeno()
+        for name in ("deno", "fzf", "mise"):
+            self.stub(name, 'printf "fixture-version\\n"\n')
+        self.stub("uname", 'printf "fixture-platform\\n"\n')
+        self.stub("git", 'printf "fixture-revision\\n"\n')
+        (self.bin / "grep").symlink_to(shutil.which("grep"))
+        (plugins / "zeno/zeno.zsh").write_text(":\n")
+        for name in ("git.yml", "snippets.yml", "cli-snippets.yml"):
+            (self.home / ".config/zeno" / name).write_text("# fixture\n")
+        cli_snippets = self.home / ".config/zeno/cli-snippets.yml"
+        self.environment.update({
+            "DOCTOR": str(ROOT / "home/dot_zsh/functions/zeno-doctor.zsh"),
+            "DENO_SQLITE_PATH": "/dummy/sqlite.so",
+            "UNRELATED_TOKEN": "dummy-canary-not-for-output",
+        })
+        command = 'source "$ZDIR/plugin.zsh"; source "$DOCTOR"; zeno-doctor'
+        result = self.zsh(command)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertNotIn("[NG]", result.stdout)
+        self.assertIn(f"[OK] {cli_snippets}", result.stdout)
+        for value in (str(self.bin / "deno"), "fixture-version", "fixture-revision",
+                      "/dummy/sqlite.so", "zeno-auto-snippet"):
+            self.assertIn(value, result.stdout)
+        self.assertNotIn("dummy-canary-not-for-output", result.stdout)
+
+        self.stub("mise", "exit 23\n")
+        (self.bin / "deno").unlink()
+        (plugins / "zeno/zeno-bootstrap.zsh").unlink()
+        cli_snippets.unlink()
+        result = self.zsh(command)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        for value in ("[NG] deno not found", "[WARN] mise --version failed",
+                      f"[NG] {plugins}/zeno/zeno-bootstrap.zsh",
+                      f"[NG] {cli_snippets}",
+                      "[WARN] No zeno widgets found"):
+            self.assertIn(value, result.stdout)
+        self.assertNotIn("dummy-canary-not-for-output", result.stdout)
 
     @unittest.skipUnless(ZSH, "Zshが必要です")
     def test_available_zsh_theme_loads_with_spaces_in_home(self):

@@ -56,7 +56,8 @@ function zeno-doctor() {
     "$plugin_root/fzf/shell/key-bindings.zsh" \
     "$plugin_root/fzf/shell/completion.zsh" \
     "$config_root/git.yml" \
-    "$config_root/snippets.yml"
+    "$config_root/snippets.yml" \
+    "$config_root/cli-snippets.yml"
   do
     if [[ -r "$target" ]]; then
       printf '[OK] %s\n' "$target"
