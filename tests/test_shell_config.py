@@ -271,6 +271,52 @@ class ShellConfigTests(unittest.TestCase):
                     self.assertIn(f"mise activate {shell}", self.trace.read_text())
                     self.assertNotIn("forbidden:local-mise", self.trace.read_text())
 
+    def test_proot_path_groups_keep_order_and_do_not_affect_other_environments(self):
+        termux_root = "/data/data/com.termux/files/usr"
+        termux_paths = [termux_root + "/bin", termux_root, termux_root + "/local/bin"]
+        native_extra = self.base / "native tools [extra]"
+        native_extra.mkdir()
+        # 同じ文字列で始まる別ディレクトリまでTermux側として扱わない。
+        native_paths = [str(self.bin), termux_root + "-other/bin", str(native_extra)]
+        original = [termux_paths[0], native_paths[0], "", native_paths[1],
+                    termux_paths[1], native_paths[2], termux_paths[2],
+                    native_paths[0], termux_paths[0], ""]
+        (self.home / "tmp").mkdir(exist_ok=True)
+        self.stub("fzf", 'printf "ubuntu-fzf %s\\n" "$*"\n')
+        command = '''. "$HOME/.config/shell/env.sh"
+first_path=$PATH
+. "$HOME/.config/shell/env.sh"
+[[ "$first_path" = "$PATH" ]] || exit 91
+printf '%s\\n' "$PATH"
+if [ "$TEST_PROOT_NORMALIZED" = 1 ]; then
+  command fzf --version
+fi
+'''
+        for proot, termux in ((True, False), (False, False), (False, True), (True, True)):
+            self.write_startup_files(proot=proot, termux=termux)
+            for shell, executable in (("bash", BASH), ("zsh", ZSH)):
+                with self.subTest(proot=proot, termux=termux, shell=shell):
+                    # シェル別のmise activateより前の共通設定だけを検査する。
+                    result = subprocess.run(
+                        [executable, "--noprofile", "--norc", "-c", command]
+                        if shell == "bash" else [executable, "-df", "-c", command],
+                        env={**self.environment, "PATH": ":".join(original),
+                             "TEST_PROOT_NORMALIZED": str(int(proot and not termux))},
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stderr, "")
+                    lines = result.stdout.splitlines()
+                    entries = lines[0].split(":")
+                    if proot and not termux:
+                        self.assertEqual(lines[1:], ["ubuntu-fzf --version"])
+                        self.assertEqual(entries[:4], [native_paths[0], "", *native_paths[1:]])
+                        self.assertEqual(entries[-3:], termux_paths)
+                        self.assertEqual(len(entries), len(set(entries)))
+                    else:
+                        self.assertEqual(len(lines), 1)
+                        self.assertEqual(entries[:len(original)], original)
+
     def test_startup_without_npm_does_not_add_an_implicit_bin_path(self):
         for shell in ("bash", "zsh"):
             with self.subTest(shell=shell):
@@ -365,19 +411,34 @@ class ShellConfigTests(unittest.TestCase):
                     f"standard-{name}" for name in ("cat", "rm", "grep", "man", "find", "ls")
                 ])
 
-    def test_available_replacement_tools_receive_alias_arguments(self):
+    def test_available_modern_tools_keep_standard_commands_and_use_gomi(self):
         for name in ("bat", "gomi", "rg", "tldr", "fd", "eza"):
             self.stub(name, f'printf "{name} %s\\n" "$*"\n')
+        for name in ("cat", "grep", "man", "find", "ls"):
+            self.stub(name, f'printf "standard-{name} %s\\n" "$*"\n')
         for shell in ("bash", "zsh"):
             with self.subTest(shell=shell):
-                result = self.run_shell(shell, "cat sample\nrm sample\ngrep word\nman topic\nfind dir\nls\nlt")
+                result = self.run_shell(shell, "cat sample\nrm sample\ngrep word\nman topic\nfind dir\nls dir")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.splitlines(), [
-                    "bat --paging=never sample", "gomi sample", "rg word", "tldr topic",
-                    "fd dir", "eza --group-directories-first", "eza --tree --level=2 --group-directories-first",
+                    "standard-cat sample", "gomi sample", "standard-grep word",
+                    "standard-man topic", "standard-find dir", "standard-ls dir",
                 ])
 
-    def test_man_alias_follows_tldr_when_switching_from_tealdeer_to_tlrc(self):
+    def test_bash_eza_aliases_receive_arguments(self):
+        self.stub("eza", 'printf "eza %s\\n" "$*"\n')
+        result = self.run_shell("bash", "el dir\nll dir\nla dir\nl dir\nlt dir\nlta dir")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "eza --group-directories-first dir",
+            "eza -alhF --group-directories-first dir",
+            "eza -a --group-directories-first dir",
+            "eza -lhF --group-directories-first dir",
+            "eza --tree --level=2 --group-directories-first dir",
+            "eza --tree --level=2 -a --group-directories-first dir",
+        ])
+
+    def test_tldr_follows_path_when_switching_from_tealdeer_to_tlrc(self):
         self.stub("tldr", 'printf "tealdeer %s\\n" "$*"\n')
         tlrc_bin = self.base / "tlrc/bin"
         tlrc_bin.mkdir(parents=True)
@@ -387,7 +448,7 @@ class ShellConfigTests(unittest.TestCase):
         for shell in ("bash", "zsh"):
             with self.subTest(shell=shell):
                 result = self.run_shell(
-                    shell, 'man topic\nPATH="$TLRC_BIN:$PATH"\nman topic\ntldr --version',
+                    shell, 'tldr topic\nPATH="$TLRC_BIN:$PATH"\ntldr topic\ntldr --version',
                     TLRC_BIN=str(tlrc_bin),
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -420,6 +481,70 @@ class ShellConfigTests(unittest.TestCase):
                 (self.home / f".fzf.{shell}").write_text("FZF_FIXTURE=loaded\n")
                 result = self.run_shell(shell, 'printf "%s %s\\n" "$TEST_STARTUP_STATUS" "$FZF_FIXTURE"')
                 self.assertEqual(result.stdout.strip(), "0 loaded", result.stderr)
+
+    def test_zsh_legacy_fzf_only_loads_before_managed_initialization(self):
+        legacy = self.home / ".fzf.zsh"
+        for proot, termux in ((True, False), (False, True)):
+            for loaded in (None, "", "1"):
+                for present in (False, True):
+                    with self.subTest(proot=proot, termux=termux, loaded=loaded, present=present):
+                        self.write_startup_files(proot=proot, termux=termux)
+                        plugin = self.home / ".zsh/plugin.zsh"
+                        plugin.write_text('''bindkey -e
+function fixture_widget() { :; }
+for widget in zeno-completion zeno-history-selection _fzf_stub_file; do
+  zle -N "$widget" fixture_widget
+done
+bindkey '^I' zeno-completion
+bindkey '^R' zeno-history-selection
+bindkey '^T' _fzf_stub_file
+''')
+                        with plugin.open("a") as stream:
+                            stream.write("unset _FZF_LAZY_LOADED\n" if loaded is None
+                                         else f"_FZF_LAZY_LOADED={shlex.quote(loaded)}\n")
+                        if present:
+                            legacy.write_text('''(( LEGACY_FZF_LOADS += 1 ))
+bindkey '^I' expand-or-complete
+bindkey '^R' history-incremental-search-backward
+bindkey '^T' self-insert
+''')
+                        else:
+                            legacy.unlink(missing_ok=True)
+                        result = self.run_shell("zsh", '''printf '%s %s\\n' "$TEST_STARTUP_STATUS" "${LEGACY_FZF_LOADS:-0}"
+bindkey '^I'
+bindkey '^R'
+bindkey '^T'
+''')
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stderr, "")
+                        lines = result.stdout.splitlines()
+                        fallback = present and not loaded
+                        self.assertEqual(lines[0], f"0 {int(fallback)}")
+                        self.assertEqual([line.rsplit(" ", 1)[-1] for line in lines[1:]],
+                            ["expand-or-complete", "history-incremental-search-backward", "self-insert"]
+                            if fallback else ["zeno-completion", "zeno-history-selection", "_fzf_stub_file"])
+
+    def test_zsh_final_binding_diagnostics_require_debug_and_follow_legacy_settings(self):
+        for proot, termux in ((True, False), (False, True)):
+            self.write_startup_files(proot=proot, termux=termux)
+            (self.home / ".fzf.zsh").write_text('''bindkey '^I' expand-or-complete
+bindkey '^R' history-incremental-search-backward
+bindkey '^T' self-insert
+''')
+            for debug in (None, "0", "1"):
+                with self.subTest(proot=proot, termux=termux, debug=debug):
+                    environment = {} if debug is None else {"DOTFILES_DEBUG_ZENO": debug}
+                    result = self.run_shell("zsh", 'printf "READY\\n"', **environment)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "READY\n")
+                    if debug == "1":
+                        lines = result.stderr.splitlines()
+                        self.assertEqual(lines[0], "[zshrc][DEBUG] Final key bindings:")
+                        self.assertEqual([line.rsplit(" ", 1)[-1] for line in lines[1:]], [
+                            "expand-or-complete", "history-incremental-search-backward", "self-insert",
+                        ])
+                    else:
+                        self.assertEqual(result.stderr, "")
 
     def test_proot_alias_is_available_when_proot_template_flag_and_runtime_match(self):
         self.write_startup_files(proot=True)

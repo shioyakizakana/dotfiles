@@ -1,4 +1,14 @@
-
 . "$HOME/.config/shell/aliases.sh"
-alias reload='source ~/.bashrc'
 
+# Bash専用alias
+
+if command -v eza >/dev/null 2>&1; then
+  alias el='eza --group-directories-first'
+  alias ll='eza -alhF --group-directories-first'
+  alias la='eza -a --group-directories-first'
+  alias l='eza -lhF --group-directories-first'
+  alias lt='eza --tree --level=2 --group-directories-first'
+  alias lta='eza --tree --level=2 -a --group-directories-first'
+fi
+
+alias reload='source ~/.bashrc'

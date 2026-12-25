@@ -19,7 +19,7 @@ export FZF_DEFAULT_OPTS='
 # Ctrl-T: ファイル検索
 # ------------------------------------------------------------
 
-if type fd > /dev/null; then
+if type fd >/dev/null; then
   export FZF_CTRL_T_COMMAND='
     fd --type f \
       --hidden \
@@ -70,19 +70,58 @@ export FZF_ALT_C_COMMAND=''
 # ------------------------------------------------------------
 # lazy load
 # ------------------------------------------------------------
-function _fzf_lazy_load() {
-  [[ -n $_FZF_LAZY_LOADED ]] && return 0
-  command -v fzf >/dev/null 2>&1 || return 1
-  [[ -r "$ZDIR/plugin/plugins/fzf/shell/key-bindings.zsh" &&
-     -r "$ZDIR/plugin/plugins/fzf/shell/completion.zsh" ]] || return 1
 
-  # キーバインドと候補を有効化
-  source "$ZDIR/plugin/plugins/fzf/shell/key-bindings.zsh" || return
-  source "$ZDIR/plugin/plugins/fzf/shell/completion.zsh" || return
+function _dotfiles_fzf_log() {
+  [[ "${DOTFILES_DEBUG_ZENO:-0}" == 1 ]] || return 0
+
+  local level="$1"
+  shift
+
+  printf '[fzf][%s] %s\n' "$level" "$*" >&2
+}
+
+function _fzf_lazy_load() {
+  local rc
+
+  if [[ -n "${_FZF_LAZY_LOADED:-}" ]]; then
+    _dotfiles_fzf_log DEBUG "Already loaded"
+    return 0
+  fi
+
+  command -v fzf >/dev/null 2>&1 || {
+    _dotfiles_fzf_log WARN "fzf not found"
+    return 1
+  }
+
+  local root="$ZDIR/plugin/plugins/fzf"
+
+  [[ -r "$root/shell/key-bindings.zsh" ]] || {
+    _dotfiles_fzf_log WARN "key-bindings.zsh not found"
+    return 1
+  }
+
+  [[ -r "$root/shell/completion.zsh" ]] || {
+    _dotfiles_fzf_log WARN "completion.zsh not found"
+    return 1
+  }
+
+  source "$root/shell/key-bindings.zsh" || {
+    rc=$?
+    _dotfiles_fzf_log ERROR "Key bindings failed (status=$rc)"
+    return "$rc"
+  }
+
+  source "$root/shell/completion.zsh" || {
+    rc=$?
+    _dotfiles_fzf_log ERROR "Completion failed (status=$rc)"
+    return "$rc"
+  }
+
   _FZF_LAZY_LOADED=1
 
-  # zeno completionとの循環を防ぐ
   fzf_default_completion='expand-or-complete'
+
+  _dotfiles_fzf_log INFO "Initialization completed"
 }
 
 function _fzf_stub_file() {
@@ -91,8 +130,8 @@ function _fzf_stub_file() {
 }
 
 if command -v fzf >/dev/null 2>&1 &&
-   [[ -r "$ZDIR/plugin/plugins/fzf/shell/key-bindings.zsh" &&
-      -r "$ZDIR/plugin/plugins/fzf/shell/completion.zsh" ]]; then
+  [[ -r "$ZDIR/plugin/plugins/fzf/shell/key-bindings.zsh" &&
+    -r "$ZDIR/plugin/plugins/fzf/shell/completion.zsh" ]]; then
   zle -N _fzf_stub_file
   bindkey '^T' _fzf_stub_file
 fi
