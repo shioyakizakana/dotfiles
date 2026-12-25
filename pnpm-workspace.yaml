@@ -1,0 +1,6 @@
+# miseのリリース保留はpnpmへ自動継承されないため、プロジェクトでも3日間保留する。
+minimumReleaseAge: 4320
+
+# VitePressのビルドに必要な、確認済みバージョンだけを許可する。
+allowBuilds:
+  esbuild@0.21.5: true

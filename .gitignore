@@ -36,3 +36,7 @@ __pycache__/
 # 作業コピー内の仮想環境と、再導入できるnpm依存。
 /.venv/
 node_modules/
+
+# VitePressが生成するキャッシュとサイト出力。
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/

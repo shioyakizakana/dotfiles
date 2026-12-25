@@ -99,11 +99,24 @@ flowchart TD
 | [proton-pass-history](reviews/proton-pass-history.md)／[neovim-history](reviews/neovim-history.md) | 当時の設計・実装・確認記録 |
 | [CODEX_HANDOFF](CODEX_HANDOFF.md)／[CODEX_TERMUX_HANDOFF](CODEX_TERMUX_HANDOFF.md) | 次セッションの再開情報と過去記録 |
 
-## VitePressの導入準備
+## VitePressで文書を読む
 
-[ナビゲーション設定](.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。将来の起動・ビルド時は`docs/`をプロジェクトルートとして指定する。既存のREADMEをトップページとして使うため、`README.md`から`index.md`へのrewriteを設定している。[VitePressの設定仕様](https://vitepress.dev/reference/site-config)に沿うES modules形式で、VitePress本体を読み込まなくてもNodeで設定オブジェクトを確認できる。
+VitePress 1.6.4をリポジトリの開発依存として固定し、`pnpm-lock.yaml`で依存関係を管理する。mise管理のNodeとpnpmを使用し、グローバルへのVitePress追加やchezmoiの適用は不要。必要な版はルートの`package.json`を参照する。
 
-VitePress本体・Mermaid描画用プラグイン・パッケージ定義・公開用CIは追加していない。サイトのビルドと表示は未検証であり、Mermaidの構文確認をサイト上の描画成功とは扱わない。導入時は使用する版、公開先のbase、docs外のAGENTS・設定ソースへのリンクの扱いを決める必要がある。既存のMarkdownとリポジトリ内の相対リンクは維持する。
+リポジトリのルートから実行する。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm docs:test
+pnpm docs:dev --host 127.0.0.1
+# サーバーを終了してからビルドとプレビューを行う。
+pnpm docs:build
+pnpm docs:preview --host 127.0.0.1
+```
+
+[ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`をトップページへ変換し、`docs/`外の相対リンクはサイト生成時だけGitHubのmainブランチへのリンクに変換する。Markdown内の相対リンクは維持する。PRの変更がmainへ入るまでは、そのリンク先に変更内容が表示されない場合がある。
+
+Proot Ubuntuで依存の導入・リンク変換テスト・サイトのビルドを確認した。出力先は`docs/.vitepress/dist/`で、キャッシュとともにGit管理から除外する。ブラウザでの表示とTermuxネイティブでのビルドは未確認。Mermaid描画用プラグインと公開用CIは追加していないため、サイトではMermaidのコードを表示する。公開時には配置先に応じた`base`の設定が必要。
 
 ## ソースの配置
 

@@ -1,4 +1,4 @@
-// 導入準備用の文書ナビゲーション。依存の導入とサイト公開は別途行う。
+import { repositoryLinks } from './repository-links.mjs';
 const development = [
   { text: 'Git運用規約の案内', link: '/development/git-workflow' },
   { text: 'mainの変更取り込み手順案', link: '/development/main-merge-guide' },
@@ -9,6 +9,7 @@ export default {
   title: 'dotfiles',
   description: '設定と運用の手順',
   rewrites: { 'README.md': 'index.md' },
+  markdown: { config: repositoryLinks },
   themeConfig: {
     nav: [
       { text: '文書案内', link: '/' },

@@ -51,6 +51,12 @@ mise設定はchezmoiの `prootUbuntu` フラグに従い、Proot版Ubuntuの場�
 
 この設定は、プロジェクトで直接実行する `npm install`、`pnpm install`、`bun install` には自動適用されない。プロジェクト側の依存関係を保留する設定は、別途管理する。
 
+### 文書サイトの依存関係
+
+VitePressはルートの`package.json`で版を固定し、`pnpm-lock.yaml`とともに更新する。グローバルのmise設定には追加しない。`pnpm-workspace.yaml`の`minimumReleaseAge: 4320`で、プロジェクトの依存にも3日間の保留を指定する。miseの保留設定はpnpmへ自動継承されないため、別に管理する。
+
+pnpmの依存ビルドは、VitePressが使用する確認済みの`esbuild@0.21.5`だけを`allowBuilds`で許可する。更新時は新しいビルド処理の内容を確認してから許可対象を変更し、[文書サイトのテストとビルド](../README.md#vitepressで文書を読む)を実行する。
+
 ## Nimの配布物を固定する理由と更新手順
 
 この節の導入・検証結果は2026-11-14時点の記録。後続のNimLSPの再ビルドと通常起動の確認は、[復旧手順](nimlsp-recovery.md)と[Neovimの依存・検証記録](neovim-dependencies.md)を参照する。

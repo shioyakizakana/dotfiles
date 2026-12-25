@@ -430,9 +430,9 @@ git pull --ff-only origin main
 
 今回の利用者報告は、PR #42の確認・main更新・作業ブランチ削除後、長期作業ブランチへの取り込みが`failed: stash failed`で失敗したというもの。マージやWorktree復旧の成功は今回報告されていない。
 
-今回の読み取り調査では、作業ブランチが`security/proton-pass-post-quantum`、HEADが`b33fbdf`、Gitが2.53.0であることを確認した。既存の`lefthook.yml`・GitHub Actions定義・PRテンプレートを照合し、Git設定はautostash・pull方式・hooksPath・署名・stashエイリアスに絞って確認した。照合した設定項目は出力なしで、未設定を示す終了コード1だった。設定値全体や秘密情報は取得していない。
+文書調査開始時点の読み取り調査では、作業ブランチが`security/proton-pass-post-quantum`、HEADが`b33fbdf`、Gitが2.53.0であることを確認した。既存の`lefthook.yml`・GitHub Actions定義・PRテンプレートを照合し、Git設定はautostash・pull方式・hooksPath・署名・stashエイリアスに絞って確認した。照合した設定項目は出力なしで、未設定を示す終了コード1だった。設定値全体や秘密情報は取得していない。
 
-現在のブランチの`home/dot_gitconfig.tmpl`には`alias.stash`等の旧定義が残る一方、今回確認した有効な設定に`alias.stash`はなかった。管理ソースと適用済み設定の相違はあり得るが、今回のエラーとの因果関係は未特定である。GitHub側の保護設定は今回取得しておらず、既存文書の説明と現在の実設定を同一視しない。
+調査開始時点のsecurityブランチの`home/dot_gitconfig.tmpl`には`alias.stash`等の旧定義が残る一方、今回確認した有効な設定に`alias.stash`はなかった。管理ソースと適用済み設定の相違はあり得るが、今回のエラーとの因果関係は未特定である。GitHub側の保護設定は今回取得しておらず、既存文書の説明と現在の実設定を同一視しない。
 
 ## 9. 実施チェックリスト
 
