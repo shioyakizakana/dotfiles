@@ -16,6 +16,7 @@
 | Neovim・LSP・保存復旧 | [Neovimの現行構成](setup/neovim-dependencies.md)から対象の個別手順 | NV表と対象言語の検証記録 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 各文書の環境別手順・結果 |
 | hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
+| Git運用・長期ブランチへのmain取り込み | [運用規約の案内](development/git-workflow.md)、[取り込み手順案](development/main-merge-guide.md) | PR・フック・共通検証の詳細は既存の正本を参照 |
 | セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux](CODEX_TERMUX_HANDOFF.md)の冒頭 | そこで指定する正本だけを追加で読む |
 | 過去の判断・未解決事項 | [DF監査](reviews/dotfiles-audit.md)、対象の履歴・NV表 | 原因未特定を推測で完了扱いにしない |
 
@@ -45,6 +46,7 @@ flowchart TD
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 環境固有の詳細を各専用手順へ委譲 |
 | 更新方針・日常更新 | [版管理](setup/tool-version-policy.md) | READMEには対象選択の概要 |
 | 共通検証／hooks／PR | [checks](testing/checks.md)／[hooks](testing/git-hooks.md)／[PR](testing/pull-requests.md) | 同じ手順を再管理しない |
+| Git運用の参照先・mainの取り込みと復旧候補 | [Git運用の案内](development/git-workflow.md)／[取り込み手順案](development/main-merge-guide.md) | AGENTSの操作権限を追加しない。原案の障害記録と今回の確認結果を区別する |
 | 環境別の制御・検証範囲 | [環境別制御](testing/environment-matrix.md) | 実機結果は対象記録へ参照 |
 | 実機・隔離検証の結果 | testingの対象記録、[Proton Pass履歴](reviews/proton-pass-history.md) | 環境・時点・範囲を伴う要約 |
 | DFの状態・受け入れ条件 | [DF監査](reviews/dotfiles-audit.md) | IDと参照 |
@@ -89,12 +91,19 @@ flowchart TD
 
 | 文書 | 内容 |
 | --- | --- |
+| [Git運用の案内](development/git-workflow.md)／[main取り込み手順案](development/main-merge-guide.md) | 既存の運用規約への参照、履歴保全、未特定障害の復旧候補 |
 | [共通](development-directory/common.md)／[Linux](development-directory/linux.md)／[Windows](development-directory/windows.md) | 開発ディレクトリの運用 |
 | [rule-mapping](agents/rule-mapping.md)／[instruction-budget](agents/instruction-budget.md) | 規約移動の履歴と字数管理 |
 | [dotfiles-audit](reviews/dotfiles-audit.md) | DFの状態・受け入れ条件・根拠 |
 | [test-suite-audit](reviews/test-suite-audit.md) | テスト・hooks見直しの理由と記録 |
 | [proton-pass-history](reviews/proton-pass-history.md)／[neovim-history](reviews/neovim-history.md) | 当時の設計・実装・確認記録 |
 | [CODEX_HANDOFF](CODEX_HANDOFF.md)／[CODEX_TERMUX_HANDOFF](CODEX_TERMUX_HANDOFF.md) | 次セッションの再開情報と過去記録 |
+
+## VitePressの導入準備
+
+[ナビゲーション設定](.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。将来の起動・ビルド時は`docs/`をプロジェクトルートとして指定する。既存のREADMEをトップページとして使うため、`README.md`から`index.md`へのrewriteを設定している。[VitePressの設定仕様](https://vitepress.dev/reference/site-config)に沿うES modules形式で、VitePress本体を読み込まなくてもNodeで設定オブジェクトを確認できる。
+
+VitePress本体・Mermaid描画用プラグイン・パッケージ定義・公開用CIは追加していない。サイトのビルドと表示は未検証であり、Mermaidの構文確認をサイト上の描画成功とは扱わない。導入時は使用する版、公開先のbase、docs外のAGENTS・設定ソースへのリンクの扱いを決める必要がある。既存のMarkdownとリポジトリ内の相対リンクは維持する。
 
 ## ソースの配置
 
