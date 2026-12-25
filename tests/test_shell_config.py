@@ -482,6 +482,70 @@ fi
                 result = self.run_shell(shell, 'printf "%s %s\\n" "$TEST_STARTUP_STATUS" "$FZF_FIXTURE"')
                 self.assertEqual(result.stdout.strip(), "0 loaded", result.stderr)
 
+    def test_zsh_legacy_fzf_only_loads_before_managed_initialization(self):
+        legacy = self.home / ".fzf.zsh"
+        for proot, termux in ((True, False), (False, True)):
+            for loaded in (None, "", "1"):
+                for present in (False, True):
+                    with self.subTest(proot=proot, termux=termux, loaded=loaded, present=present):
+                        self.write_startup_files(proot=proot, termux=termux)
+                        plugin = self.home / ".zsh/plugin.zsh"
+                        plugin.write_text('''bindkey -e
+function fixture_widget() { :; }
+for widget in zeno-completion zeno-history-selection _fzf_stub_file; do
+  zle -N "$widget" fixture_widget
+done
+bindkey '^I' zeno-completion
+bindkey '^R' zeno-history-selection
+bindkey '^T' _fzf_stub_file
+''')
+                        with plugin.open("a") as stream:
+                            stream.write("unset _FZF_LAZY_LOADED\n" if loaded is None
+                                         else f"_FZF_LAZY_LOADED={shlex.quote(loaded)}\n")
+                        if present:
+                            legacy.write_text('''(( LEGACY_FZF_LOADS += 1 ))
+bindkey '^I' expand-or-complete
+bindkey '^R' history-incremental-search-backward
+bindkey '^T' self-insert
+''')
+                        else:
+                            legacy.unlink(missing_ok=True)
+                        result = self.run_shell("zsh", '''printf '%s %s\\n' "$TEST_STARTUP_STATUS" "${LEGACY_FZF_LOADS:-0}"
+bindkey '^I'
+bindkey '^R'
+bindkey '^T'
+''')
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stderr, "")
+                        lines = result.stdout.splitlines()
+                        fallback = present and not loaded
+                        self.assertEqual(lines[0], f"0 {int(fallback)}")
+                        self.assertEqual([line.rsplit(" ", 1)[-1] for line in lines[1:]],
+                            ["expand-or-complete", "history-incremental-search-backward", "self-insert"]
+                            if fallback else ["zeno-completion", "zeno-history-selection", "_fzf_stub_file"])
+
+    def test_zsh_final_binding_diagnostics_require_debug_and_follow_legacy_settings(self):
+        for proot, termux in ((True, False), (False, True)):
+            self.write_startup_files(proot=proot, termux=termux)
+            (self.home / ".fzf.zsh").write_text('''bindkey '^I' expand-or-complete
+bindkey '^R' history-incremental-search-backward
+bindkey '^T' self-insert
+''')
+            for debug in (None, "0", "1"):
+                with self.subTest(proot=proot, termux=termux, debug=debug):
+                    environment = {} if debug is None else {"DOTFILES_DEBUG_ZENO": debug}
+                    result = self.run_shell("zsh", 'printf "READY\\n"', **environment)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "READY\n")
+                    if debug == "1":
+                        lines = result.stderr.splitlines()
+                        self.assertEqual(lines[0], "[zshrc][DEBUG] Final key bindings:")
+                        self.assertEqual([line.rsplit(" ", 1)[-1] for line in lines[1:]], [
+                            "expand-or-complete", "history-incremental-search-backward", "self-insert",
+                        ])
+                    else:
+                        self.assertEqual(result.stderr, "")
+
     def test_proot_alias_is_available_when_proot_template_flag_and_runtime_match(self):
         self.write_startup_files(proot=True)
         for shell in ("bash", "zsh"):
