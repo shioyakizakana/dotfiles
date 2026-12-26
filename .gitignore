@@ -37,6 +37,7 @@ __pycache__/
 /.venv/
 node_modules/
 
-# VitePressが生成するキャッシュとサイト出力。
+# VitePressが生成するキャッシュ、一時ビルド出力、サイト出力。
 /docs/.vitepress/cache/
+/docs/.vitepress/.temp/
 /docs/.vitepress/dist/

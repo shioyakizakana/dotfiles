@@ -12,6 +12,7 @@
     "docs:test": "node --test docs/.vitepress/config.test.mjs"
   },
   "devDependencies": {
+    "mermaid": "13.0.0",
     "vitepress": "1.6.4"
   }
 }

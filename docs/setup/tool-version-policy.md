@@ -53,7 +53,7 @@ mise設定はchezmoiの `prootUbuntu` フラグに従い、Proot版Ubuntuの場�
 
 ### 文書サイトの依存関係
 
-VitePressはルートの`package.json`で版を固定し、`pnpm-lock.yaml`とともに更新する。グローバルのmise設定には追加しない。`pnpm-workspace.yaml`の`minimumReleaseAge: 4320`で、プロジェクトの依存にも3日間の保留を指定する。miseの保留設定はpnpmへ自動継承されないため、別に管理する。
+VitePressとサイト描画用のMermaidはルートの`package.json`で版を固定し、`pnpm-lock.yaml`とともに更新する。グローバルのmise設定には追加しない。`pnpm-workspace.yaml`の`minimumReleaseAge: 4320`で、プロジェクトの依存にも3日間の保留を指定する。miseの保留設定はpnpmへ自動継承されないため、別に管理する。
 
 pnpmの依存ビルドは、VitePressが使用する確認済みの`esbuild@0.21.5`だけを`allowBuilds`で許可する。更新時は新しいビルド処理の内容を確認してから許可対象を変更し、[文書サイトのテストとビルド](../README.md#vitepressで文書を読む)を実行する。
 
