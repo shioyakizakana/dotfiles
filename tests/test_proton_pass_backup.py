@@ -159,6 +159,23 @@ print('age1pq1other' if os.environ.get('WRONG_RECIPIENT') else 'age1pq1fixture')
         link.symlink_to(self.home, target_is_directory=True)
         self.assertNotEqual(self.invoke("create", link / "backup").returncode, 0)
 
+    def test_parent_reference_cannot_hide_symlink(self):
+        link = self.base / "link"
+        link.symlink_to(self.home / ".local", target_is_directory=True)
+        result = self.invoke("create", link / ".." / "backup")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("シンボリックリンク", result.stderr)
+        self.assertFalse(self.backup.exists())
+        self.assertFalse((self.home / "backup").exists())
+
+    def test_relative_parent_reference_without_symlink_is_allowed(self):
+        result = subprocess.run(
+            [sys.executable, "-B", str(SOURCE), "create", "home/../backup"],
+            cwd=self.base, env=self.env, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.backup / ARCHIVE).is_file())
+
     def test_checksum_corruption_stops_before_creating_restore_directory(self):
         self.create()
         with (self.backup / ARCHIVE).open("ab") as stream:

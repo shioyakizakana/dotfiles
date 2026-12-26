@@ -34,10 +34,21 @@ def fail(message):
 
 
 def safe_path(path):
-    path = Path(os.path.abspath(Path(path).expanduser()))
-    if any(parent.is_symlink() for parent in (path, *path.parents)):
-        fail("シンボリックリンクを含むパスは使用できません")
-    return path
+    path = Path(path).expanduser().absolute()
+    current = Path(path.anchor)
+    # 先に正規化すると、リンク直後の「..」で検査対象が消える。
+    for part in path.parts[1:]:
+        if part == "..":
+            current = current.parent
+            continue
+        current /= part
+        try:
+            mode = current.lstat().st_mode
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(mode):
+            fail("シンボリックリンクを含むパスは使用できません")
+    return current
 
 
 def read_file(path, limit=FILE_LIMIT):
