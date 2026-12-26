@@ -62,7 +62,7 @@ def load_directories(path):
         configured.add(directory)
         parts = directory.split("/")
         for part in parts:
-            if (part in ("", ".", "..") or part.endswith((" ", "."))
+            if (part in ("", ".", "..") or part[-1].isspace() or part.endswith(".")
                     or any(unicodedata.category(char).startswith("C") for char in part)
                     or WINDOWS_FORBIDDEN.search(part)
                     or WINDOWS_RESERVED.fullmatch(part.split(".", 1)[0])):

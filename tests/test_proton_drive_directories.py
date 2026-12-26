@@ -203,7 +203,7 @@ root = "/my-files"
     def test_invalid_config_stops_before_cli(self):
         bad_paths = ["", "/my-files/a", "a/", "a//b", ".", "..", "a/../b", "a/./b", "a\\b",
                      "bad\nname", "bad\x1bname", "a:b", "a*", "a?", "a\"", "a<", "a|", "a.", "a ",
-                     "CON.txt", "LPT1"]
+                     "a\u3000", "a\u00a0", "CON.txt", "LPT1"]
         invalid = [{}, {"a": "wrong"}, {"a": [1]}, {"a": ["child", "child"]},
                    {"a": [], "A": []}, {"a": ["x", "X"]}, {"é": [], "e\u0301": []}]
         invalid += [{path: []} for path in bad_paths]
