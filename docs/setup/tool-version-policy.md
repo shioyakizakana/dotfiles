@@ -55,7 +55,26 @@ mise設定はchezmoiの `prootUbuntu` フラグに従い、Proot版Ubuntuの場�
 
 VitePressとサイト描画用のMermaidはルートの`package.json`で版を固定し、`pnpm-lock.yaml`とともに更新する。グローバルのmise設定には追加しない。`pnpm-workspace.yaml`の`minimumReleaseAge: 4320`で、プロジェクトの依存にも3日間の保留を指定する。miseの保留設定はpnpmへ自動継承されないため、別に管理する。
 
-pnpmの依存ビルドは、VitePressが使用する確認済みの`esbuild@0.21.5`だけを`allowBuilds`で許可する。更新時は新しいビルド処理の内容を確認してから許可対象を変更し、[文書サイトのテストとビルド](../README.md#vitepressで文書を読む)を実行する。
+VitePress 1.6.4が使うViteは、`pnpm-workspace.yaml`の`overrides`で6.4.6に固定する。Vite 5.4.21は[開発サーバーに関するセキュリティ勧告](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)の対象で、修正版はVitePress 1.6.4の依存範囲に入らないため、この親子関係だけを指定する。VitePressを更新するときに、標準の依存で`pnpm audit`を確認し、この指定が必要か見直す。
+
+pnpmの依存ビルドは、VitePressが使用する確認済みの`esbuild@0.25.12`だけを`allowBuilds`で許可する。更新時は新しいビルド処理の内容を確認してから許可対象を変更し、[文書サイトのテストとビルド](../README.md#vitepressで文書を読む)を実行する。
+
+#### DOC-08 文書サイトの依存を継続して管理する
+
+文書サイトの依存は、miseによるグローバルツールの更新と別に、リポジトリの更新PRで管理する。
+
+| 対象 | 更新時に確認すること |
+| --- | --- |
+| VitePress | Node.jsの要件、テーマ、Markdown拡張、全文検索の互換性を確認する。通常ビルドとPages用ビルドを実行し、Viteの `overrides` が引き続き必要か確認する。 |
+| Mermaid | 既存の図がSVGで表示され、描画に失敗した場合もソースが表示されることを確認する。`securityLevel: 'strict'` を維持し、更新先のリリースノートと設定仕様でHTMLラベル、リンク、コールバックの扱いを確認する。 |
+| pnpm・Node.js | pnpmの版は `package.json` の `packageManager` を基準とする。ローカルとCIで実際に使う版を確認し、miseのグローバル更新で版がずれた場合は、lockfileを更新する前にサイトで使う版をそろえる。現在はpnpm 12.30.1、Node.jsの要件は22以上、CIはNode.js 24系。 |
+| 間接依存 | `pnpm-lock.yaml` で管理し、通常の導入は `pnpm install --frozen-lockfile` を使う。更新PRで変更された依存と、どのパッケージから使われるかを確認する。`overrides` を使う場合は対象、理由、解除を見直す条件を記録する。 |
+| esbuild | lockfileで解決された版の配布元とインストールスクリプトを確認してから、`allowBuilds` の完全一致指定を更新する。使わなくなった版の許可は削除する。 |
+| GitHub Actions | 公式リリースと完全長のコミットSHAの対応を確認し、SHA固定を維持する。実行時のNode.js、入力、権限、PRとmainでの実行条件を確認し、変更したジョブのCI結果を確認する。 |
+
+- 依存やActionを変更するPR、脆弱性の通知を受けたとき、定期点検で確認する。定期点検は月1回を目安とし、手動で行う。
+- 依存更新では、lockfileの差分、固定版での導入、`pnpm audit`、文書サイトのテスト、Pages用ビルドを確認する。VitePressやMermaidを更新した場合はブラウザでも表示を確かめる。Actionだけを更新した場合は、変更したジョブのCI結果を確認する。
+- 3日間のリリース保留を維持する。緊急修正版を保留期間内に導入する場合は、対象バージョンと理由を記録する。脆弱性への対応を保留する場合は、勧告ID、現在の使い方での影響、対応方針、見直す条件を記録する。
 
 ## Nimの配布物を固定する理由と更新手順
 
