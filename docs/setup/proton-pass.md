@@ -443,7 +443,9 @@ flowchart LR
 
 実際に本番へ復旧する際は、関連処理とキャッシュを止め、現在の一式を別保管する。復元先の`age/id_proton_pat.age`・`age/proton-pass-recipient.txt`を、現在のidentity・recipientの参照先へ、`proton-pass/token.age`・`proton-pass/encryption-key.age`を現在のglobal保存先へ、`install -T -m 600`で一式として戻す。`AGE_IDENTITY_FILE`・`AGE_IDENTITY_DIR`・`AGE_RECIPIENT_FILE`・`XDG_DATA_HOME`の指定も確認し、旧新を混在させない。戻したファイルと復元先のバイト一致を確認後、`init-proton-pass`と主要CLI操作を検証する。自動上書き・自動ログインは用意しない。
 
-ダミー値による専用テスト11件と、既定の`make check`（unittest 502件・Bats 18件、skip 0件）が成功した。使い捨てのPQ鍵と実ageでもcreate→restore→checkが成功し、3回の対話入力と平文の非表示を確認した。Termux形式のシバンは隔離したLinuxの疑似PREFIXで展開・起動を確認した結果であり、実Termuxでのアーカイブ操作は未確認。
+ダミー値による専用テスト11件と、既定の`make check`（unittest 502件・Bats 18件、skip 0件）が成功した。使い捨てのPQ鍵と実ageでもcreate→restore→checkが成功し、3回の対話入力と平文の非表示を確認した。この時点では、Termux形式のシバンの展開と起動をLinux上の隔離した疑似PREFIXで確認した。
+
+2026-12-26にネイティブTermuxで[USB経由のダミーバックアップ復元](../testing/termux-usb-recovery.md)を実施した。同じ端末でUSBを再接続し、再取得した一式を使って`restore`と`check`に成功した。Termux本体の現用データを使う`create`は未確認。
 
 利用者がproot Ubuntuのglobal PATを対象に`create`・`restore`・`check`を実行し、実ファイルの保存・別領域への復元・公開鍵の対応・復号が正常に機能したと報告した。今回の報告は本番への再配置や別媒体・別端末からの復旧を確認した結果とは区別する。
 

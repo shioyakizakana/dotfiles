@@ -40,7 +40,7 @@ Proot側で準備した非機密のキットを、Androidの`Download/termux-usb
 | --- | --- |
 | `source/proton-pass-global-pq.tar` | 20,480バイト。暗号化identity・recipient・ダミーPAT暗号文・ダミーCLI鍵暗号文 |
 | `source/SHA256SUMS` | 92バイト。tarの破損確認 |
-| `proton-pass-backup.py` | 管理ソースのコピー。Pythonへ直接渡して使う |
+| `proton-pass-backup.py` | 試験時の管理ソースのコピー。比較にのみ使用する |
 | `PACKAGE-SHA256SUMS` | キットの取り込み時にサイズ以外の一致を確認するためのSHA-256一覧 |
 | `PREPARATION.json` | 元ソースのコミットとProotでのローカル確認結果 |
 | `README.md`・`RESULTS.md` | 試験専用パスフレーズの案内と記入前の結果様式 |
@@ -59,6 +59,19 @@ printf '作業領域: %s\n' "$usb_recovery_dir"
 ```
 
 各コマンドの成功を確認してから後続へ進む。コピーやハッシュ確認が失敗した場合は、その時点で停止する。結果は`results-run.md`へ記入し、キットの元ファイルは変更しない。スクリプトの先頭に残るchezmoiテンプレートの行はPythonではコメントとなり、展開・`chezmoi apply`は不要である。
+
+## 復元スクリプトを管理ソースと比較する
+
+同梱のチェックサムだけでは、スクリプトと一覧が一緒に書き換わった場合に検出できない。2026-12-26の試験を再現する場合は、信頼できる作業コピーのルートで、当時のコミットからスクリプトを取り出す。キットの外に保存し、以降も同じシェルを使う。
+
+```sh
+recovery_commit=b5d10e19a50082adb6e9f29273c81a08f0d8a4ec
+recovery_script="$(mktemp "$HOME/usb-pass-script.XXXXXX")" &&
+  git show "${recovery_commit}:home/dot_local/bin/executable_proton-pass-backup.py.tmpl" > "$recovery_script" &&
+  cmp "$recovery_script" "$usb_recovery_dir/proton-pass-backup.py"
+```
+
+終了コードが0のときだけUSB保存へ進む。コミットが手元にない場合や比較に失敗した場合は停止し、キットの版と配布元を確認する。復元と復号確認にはGitから取り出したファイルを使う。更新版の試験では、対象コミットと対応するキットを改めて確認する。
 
 ## 新規USBフォルダへ保存する
 
@@ -95,8 +108,8 @@ cmp "$usb_recovery_dir/source/SHA256SUMS" "$usb_download_dir/SHA256SUMS"
 ## 再取得した一式を復元・復号確認する
 
 ```sh
-python3 -B "$usb_recovery_dir/proton-pass-backup.py" restore "$usb_download_dir" "$usb_download_dir/restored"
-python3 -B "$usb_recovery_dir/proton-pass-backup.py" check "$usb_download_dir/restored"
+python3 -I -B "$recovery_script" restore "$usb_download_dir" "$usb_download_dir/restored" &&
+  python3 -I -B "$recovery_script" check "$usb_download_dir/restored"
 find "$usb_download_dir/restored" -type d -printf '%m %P\n'
 find "$usb_download_dir/restored" -type f -printf '%m %P\n'
 ```
