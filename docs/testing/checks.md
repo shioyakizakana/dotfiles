@@ -41,7 +41,9 @@ VitePressの依存を準備した環境では、`mise run docs:check`で文書�
 
 DOC-03の依存更新では、VitePress 1.6.4が使うViteを6.4.6に固定し、esbuildが0.25.12に更新された。更新前の`pnpm audit`は10件、更新後は既知の脆弱性0件だった。隔離コピーで`pnpm install --frozen-lockfile`、文書サイトのテスト18件、Pages用ビルドが成功した。Node.js 24でローカル開発サーバーとPagesプレビューを起動し、FirefoxでMermaid描画、日本語検索、公開31文書のサイドバーを確認した。公開環境での確認は未実施。
 
-PR #43のコミット `8bb5b04` では、GitHub Actionsの `check` と [Pagesの `build`](https://github.com/shioyakizakana/dotfiles/actions/runs/51917235210/job/160515876868) が成功し、`deploy` はスキップされた。DOC-04では、このビルドのログで旧版の `pnpm/action-setup` をランナーがNode.js 20から24へ切り替えたという警告を確認した。PagesワークフローはNode.js 24対応のv6.1.1をコミットSHAで指定する。pnpmの版は引き続き`package.json`で管理し、依存導入は`pnpm install --frozen-lockfile`のステップが担当する。更新版でのGitHub Actions実行とPagesへのデプロイは未確認。
+PR #43のコミット `8bb5b04` では、GitHub Actionsの `check` と [Pagesの `build`](https://github.com/shioyakizakana/dotfiles/actions/runs/51917235210/job/160515876868) が成功し、`deploy` はスキップされた。DOC-04では、このビルドのログで旧版の `pnpm/action-setup` をランナーがNode.js 20から24へ切り替えたという警告を確認した。PagesワークフローはNode.js 24対応のv6.1.1をコミットSHAで指定する。pnpmの版は引き続き`package.json`で管理し、依存導入は`pnpm install --frozen-lockfile`のステップが担当する。PR #43の最終コミット `02c55e4` では、[GitHub ActionsのPagesビルド](https://github.com/shioyakizakana/dotfiles/actions/runs/51927549194)が成功した。pnpm 12.30.1とテスト24件をログで確認し、Node.js 20の非推奨警告は出なかった。PRでのデプロイはスキップされた。
+
+マージ後の自動公開は、[PR #43取り込み後](https://github.com/shioyakizakana/dotfiles/actions/runs/51927981727)と[PR #44取り込み後](https://github.com/shioyakizakana/dotfiles/actions/runs/51947201938)の両方で成功した。PR #43の公開後に、トップページのHTTP 200と公開対象外の引き継ぎ文書のHTTP 404を確認した。利用者も公開サイトの表示を確認した。
 
 DOC-06では、ビルド時に、Markdownの相対リンクが作業ツリーのファイルやフォルダを指しているか確認する。参照先が存在しない場合や、ファイル名・親ディレクトリ名の大文字と小文字が一致しない場合はビルドが失敗する。テストでは、ディレクトリ、空白や日本語を含むファイル名、拡張子のないファイル、Pages公開対象外の文書についても、GitHubへの変換先を確認する。Node.js 24のローカル環境でテスト24件、通常ビルド40文書、Pages用ビルド31文書が成功した。外部URLの応答やGitHubのmainへの反映状況は、このテストの対象外とする。
 
@@ -79,7 +81,7 @@ test_environment_policy.pyは、本文を直接評価する検証に加え、.ch
 
 文書限定の確認は、一時リポジトリの生成hookから実際のMake・判定処理まで通して約1.35秒で成功した。この計測では実pushは行っていない。Termux本体での時間と、新しい範囲選択を通常のpushから実行した結果は未確認。
 
-Termux本体でも、修正後の`make check`がすべて成功したと利用者から報告を受けた。復旧テストの修正と実機結果は[Termuxの検証記録](termux-checklist.md#フック見直し後のtermux検証2026-11-29)を参照する。
+Termux本体でも、修正後の`make check`がすべて成功したと利用者から報告を受けた。[復旧テストの修正](termux-checklist.md#フック見直し後のtermux検証2026-11-29)と[共通テストのTermux対応](termux-checklist.md#共通テストのtermux対応2026-12-26)に、それぞれの実機結果を記録した。
 
 28ファイル・423件を対象にした命名・重複の調査結果は、[単体テストの見直し記録](../reviews/test-suite-audit.md)を参照する。認証やデータ保護の検証を維持し、冗長な名前とYaziの説明文に依存する期待値を整理した。Batsの配置確認は、統合候補として記録し、今回は維持した。
 

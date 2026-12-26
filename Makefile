@@ -22,11 +22,14 @@ TEST_PYTHON ?= python3
 PROTON_PASS_WRAPPER := $(HOME)/.local/bin/proton-pass
 PROTON_PASS_CACHE := $(HOME)/.local/bin/proton-pass-key-cache.py
 PROTON_PASS_PROJECT_SETUP := $(HOME)/.local/bin/setup-proton-pass-project
+PROTON_PASS_BACKUP := $(HOME)/.local/bin/proton-pass-backup.py
 PROTON_PASS_PROFILE ?= global
 
 .PHONY: help diff apply status require require-bootstrap wrapper bootstrap
 .PHONY: check check-commit check-push test test-unit test-smoke lint
 .PHONY: bootstrap-tools bootstrap-neovim-tools update-bats update-resvg
+.PHONY: proton-drive-wrapper
+.PHONY: proton-drive-directories-install
 
 # ========================================
 # help
@@ -38,7 +41,9 @@ help:
 		'  apply   : chezmoiの設定を反映' \
 		'  status  : chezmoi管理ファイルの状態確認' \
 		'  require  : セットアップ実行環境の診断' \
-		'  wrapper  : Proton Passラッパー・鍵キャッシュ・プロジェクト初期登録コマンドを限定展開' \
+		'  wrapper  : Proton Passラッパー・鍵キャッシュ・初期登録・バックアップコマンドを限定展開' \
+		'  proton-drive-wrapper : proot用Proton Driveラッパーだけを限定展開' \
+		'  proton-drive-directories-install : proot用の構成設定・作成・構造/命名/容量監査と共通処理を限定展開' \
 		'  bootstrap   : chezmoi設定に従って認証の初期セットアップを実行' \
 		'  bootstrap-tools : 環境別の基礎ツールを導入（Termuxはpkg対応開発ツールも含む）' \
 		'  bootstrap-neovim-tools : Termux向けのLSP・整形・診断ツールを導入' \
@@ -51,6 +56,13 @@ help:
 		'  test-unit   : 必須依存とskipを確認してunittestを実行' \
 		'  test-smoke  : Batsの配置テストを実行' \
 		'  lint        : 対象を限定した構文・静的検査を実行'
+
+proton-drive-wrapper:
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu"
+
+proton-drive-directories-install:
+	@mkdir -p -- "$(HOME)/.local/bin" "$(HOME)/.local/lib" "$(HOME)/.config/proton-drive"
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu" "$(HOME)/.local/bin/setup-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-directories.py" "$(HOME)/.local/bin/audit-proton-drive-names.py" "$(HOME)/.local/bin/audit-proton-drive-capacity.py" "$(HOME)/.local/lib/proton_drive_directories.py" "$(HOME)/.config/proton-drive/directories.toml" "$(HOME)/.config/proton-drive/naming.toml"
 
 # 設定適用・認証用のrequireには依存させない。
 check: lint test
@@ -117,7 +129,7 @@ require:
 # ========================================
 wrapper: require
 	@echo "==> Proton Passラッパーを展開"
-	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(PROTON_PASS_WRAPPER)" "$(PROTON_PASS_CACHE)" "$(PROTON_PASS_PROJECT_SETUP)"
+	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(PROTON_PASS_WRAPPER)" "$(PROTON_PASS_CACHE)" "$(PROTON_PASS_PROJECT_SETUP)" "$(PROTON_PASS_BACKUP)"
 	@test -x "$(PROTON_PASS_WRAPPER)" || { \
 		echo "ERROR: ラッパーが実行可能ではありません" >&2; \
 		exit 1; \
@@ -128,6 +140,10 @@ wrapper: require
 	}
 	@test -x "$(PROTON_PASS_PROJECT_SETUP)" || { \
 		echo "ERROR: プロジェクト初期登録コマンドが実行可能ではありません" >&2; \
+		exit 1; \
+	}
+	@test -x "$(PROTON_PASS_BACKUP)" || { \
+		echo "ERROR: バックアップコマンドが実行可能ではありません" >&2; \
 		exit 1; \
 	}
 

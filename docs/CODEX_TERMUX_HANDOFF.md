@@ -1,13 +1,19 @@
 # Termux実環境のdotfiles検証：Codex引き継ぎ
 
-## 再開時に読む情報（2026-12-04）
+## 再開時に読む情報（2026-12-27）
 
-Termux本体向けの案内。共通の規約・再開条件は[全体版の冒頭](CODEX_HANDOFF.md#再開時に読む情報2026-12-04)、文書の選択は[文書案内](README.md)を参照する。下の折りたたみは当時の記録で、古い未確認・未適用やブランチ名を現在の状態として使わない。
+Termux本体向けの案内。共通の規約・再開条件は[全体版の冒頭](CODEX_HANDOFF.md)、文書の選択は[文書案内](README.md)を参照する。下の折りたたみは当時の記録で、古い未確認・未適用やブランチ名を現在の状態として使わない。
 
+2026-12-26に`security/proton-pass-post-quantum`の`b5d10e1`で、[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)に成功した。ネイティブTermuxでUSB再接続後の再取得、原本との一致、`restore`・`check`、復元後の権限まで確認した。試験キットと実行記録はGitに含めない。
+
+12月26日の試験キットは`b5d10e1`に対応し、翌日のシンボリックリンク対策を含まない。再現時は[復元手順](testing/termux-usb-recovery.md#復元スクリプトを管理ソースと比較する)に従い、Gitから取り出した試験時の版を使う。修正後の共通テスト結果は[全体版の再開位置](CODEX_HANDOFF.md#security-resume)を参照する。現用データの`create`と別端末からの独立復旧は未確認。
+
+- zeno・fzfの展開と補完はTermux本体でも利用者確認済み。[実機記録](testing/termux-checklist.md)を参照する。別の端末や作業コピーにGit設定を適用する場合は、[既存環境の移行手順](setup/bootstrap.md#24-既存環境のgit設定を移行する)でローカル設定の3項目を確認する。
 - 専用bootstrapとpkgを使い、Ubuntu用mise設定を展開しない。Make操作にはCHEZMOI_BINを指定する。[初期構築](setup/bootstrap.md)・[Termux依存](setup/dependencies.md#termuxでの導入と実機確認)
 - 次の候補は鍵キャッシュのPR #37修正のTermux確認と実機異常系。[現行状態](setup/proton-pass.md#現在の状態)
 - 共通化後のTideFTP起動・保存、実シェル補完、正式版でのFTPS往復転送等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲)
 - Yaziの4操作はTermuxでも確認済み。他環境へ一般化しない。[実機結果](testing/yazi-public-plugins.md#termux本体の実機確認2026-12-04)
+- USBの[手動手順](setup/termux-usb-storage.md)と[実機記録](testing/termux-usb-storage.md)を参照する。別端末からの独立復旧とPRoot接続は未確認。chezmoi・mise連携は未実装。
 - 基礎導入・共通テスト・フォント・hooks等の結果は[実機チェックリスト](testing/termux-checklist.md)、Neovimは[NV表](setup/neovim-dependencies.md#修正候補と推奨順序)を使う。ツール未導入のTermuxでの初回一括導入は環境を用意できず保留。
 
 Termux本体とprootは別の作業コピー・実行ファイル・検証記録として扱い、通常ユーザーとアプリ専用領域を維持する。過去の承認は新しい認証・適用・導入への許可を意味しない。

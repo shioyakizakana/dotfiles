@@ -33,6 +33,7 @@ BASH_FILES = (
     "home/dot_config/bash/completions/proton-pass.bash",
     "home/dot_local/bin/executable_update-agent-skills",
     "home/dot_local/bin/executable_textlint-ja",
+    "home/dot_local/bin/executable_proton-drive-ubuntu",
 )
 TEMPLATE_BASH_FILES = (
     "home/.chezmoiscripts/run_after_install-apt.sh.tmpl",
@@ -129,7 +130,7 @@ def run_commit():
             zsh = (path.is_relative_to("home/dot_zsh") and path.suffix == ".zsh"
                    or name in ("home/dot_zsh/completions/_proton-pass", "home/dot_zsh/completions/_tideftp-keyring"))
             python = path.suffix == ".py" and path.parts[0] in ("tests", "home")
-            toml = path.parent == Path("home/dot_config/yazi") and path.suffix == ".toml"
+            toml = path.parent in (Path("home/dot_config/yazi"), Path("home/dot_config/proton-drive")) and path.suffix == ".toml"
             if not (bash or zsh or python or toml):
                 continue
             # GIT_INDEX_FILEを継承し、部分stageやgit commit -aの対象をそのまま読む。
@@ -178,11 +179,18 @@ def run_lint():
     for path in sorted((ROOT / "tests").glob("*.py")):
         ast.parse(path.read_text(), filename=str(path))
     for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
+                 "home/dot_local/bin/executable_proton-pass-backup.py.tmpl",
                  "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",
                  "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
                  "home/dot_local/bin/executable_tideftp-keyring.tmpl"):
         ast.parse(render_template(ROOT / name), filename=name)
     load_mise_config()
+    ast.parse((ROOT / "home/dot_local/bin/executable_setup-proton-drive-directories.py").read_text())
+    ast.parse((ROOT / "home/dot_local/bin/executable_audit-proton-drive-directories.py").read_text())
+    ast.parse((ROOT / "home/dot_local/bin/executable_audit-proton-drive-names.py").read_text())
+    ast.parse((ROOT / "home/dot_local/lib/proton_drive_directories.py").read_text())
+    tomllib.loads((ROOT / "home/dot_config/proton-drive/directories.toml").read_text())
+    tomllib.loads((ROOT / "home/dot_config/proton-drive/naming.toml").read_text())
     for path in sorted((ROOT / "home/dot_config/yazi").glob("*.toml")):
         tomllib.loads(path.read_text())
     # Go templateを静的検査へ直接渡さない。ダミー展開は既存unittestが担当する。

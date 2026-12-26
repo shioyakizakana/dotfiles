@@ -9,12 +9,13 @@
 | 作業 | 最初に読む文書 | 関連Skill・根拠 |
 | --- | --- | --- |
 | 新しい環境の構築 | [初期構築](setup/bootstrap.md)、[依存](setup/dependencies.md) | [環境別制御](testing/environment-matrix.md) |
-| 認証・PAT・鍵キャッシュ | [Proton Pass](setup/proton-pass.md)、[脅威モデル](setup/proton-pass.md#脅威モデルと受容するリスク) | [秘密管理の確認](../.agents/skills/secret-management-review/SKILL.md) |
+| 認証・PAT・鍵キャッシュ | [Proton Pass](setup/proton-pass.md)、[脅威モデル](setup/proton-pass.md#脅威モデルと受容するリスク)、[耐量子鍵への移行](setup/proton-pass.md#従来のage鍵から耐量子鍵への移行) | [秘密管理の確認](../.agents/skills/secret-management-review/SKILL.md) |
 | スクリプト・導入・更新の変更 | [依存](setup/dependencies.md)、[更新方針](setup/tool-version-policy.md) | [実装規約](../.agents/skills/dotfiles-script-maintenance/SKILL.md)、[環境別制御](testing/environment-matrix.md) |
 | テンプレート・環境フラグの変更 | [環境別制御](testing/environment-matrix.md) | [隔離検証](../.agents/skills/chezmoi-template-validation/SKILL.md) |
 | テストの実行・選択 | [共通検証](testing/checks.md) | [テストSkill](../.agents/skills/dotfiles-test-runner/SKILL.md)、[対応表](../.agents/skills/dotfiles-test-runner/references/commands.md) |
 | Neovim・LSP・保存復旧 | [Neovimの現行構成](setup/neovim-dependencies.md)から対象の個別手順 | NV表と対象言語の検証記録 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 各文書の環境別手順・結果 |
+| TermuxのUSBストレージ | [手動構成と操作](setup/termux-usb-storage.md)、[実機結果](testing/termux-usb-storage.md) | SAF・SFTP・rclone。自動展開と独立復旧は別に確認 |
 | hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
 | Git運用・長期ブランチへのmain取り込み | [運用規約の案内](development/git-workflow.md)、[取り込み手順案](development/main-merge-guide.md) | PR・フック・共通検証の詳細は既存の正本を参照 |
 | セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux](CODEX_TERMUX_HANDOFF.md)の冒頭 | そこで指定する正本だけを追加で読む |
@@ -42,6 +43,11 @@ flowchart TD
 | 初期構築の順序・前提・適用時の注意 | [初期構築](setup/bootstrap.md) | READMEには概要と重要な注意 |
 | 導入担当・共通シェル・外部スキル・文章検証の準備 | [設定と依存](setup/dependencies.md) | 個別機能には必要条件だけ |
 | 認証・保存先・プロファイル・TTL・移行・復旧 | [Proton Pass](setup/proton-pass.md) | 操作概要と参照 |
+| Proton Driveの分類・命名・保存判断・バックアップ方針・保持期間 | [Proton Drive運用規約](proton-drive/README.md) | CLIの現行操作はProton Passの手順へ参照 |
+| Proton Driveで最低限必要なフォルダ構成 | [TOML設定](../home/dot_config/proton-drive/directories.toml) | 作成・監査に使う。分類の意味と手順は[ディレクトリ規約](proton-drive/directory-policy.md) |
+| Proton Driveの日時検査対象・形式 | [naming.toml](../home/dot_config/proton-drive/naming.toml) | [命名規約と検査](proton-drive/naming-policy.md#4-読み取り専用の命名検査) |
+| Proton Driveの容量集計と契約使用量の区別 | [容量集計](proton-drive/retention-policy.md#読み取り専用の容量集計) | My filesとフォルダ別の参考値。契約全体の使用量は未取得 |
+| ネイティブTermuxのUSB接続・ファイル操作 | [USB手順](setup/termux-usb-storage.md) | 手動設定の構成と制約。実機結果は[USB検証記録](testing/termux-usb-storage.md) |
 | Neovim構成・NV状態・スナップショット | [Neovim](setup/neovim-dependencies.md) | DAP・Python・Nimの個別詳細へ委譲 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 環境固有の詳細を各専用手順へ委譲 |
 | 更新方針・日常更新 | [版管理](setup/tool-version-policy.md) | READMEには対象選択の概要 |
@@ -70,7 +76,12 @@ flowchart TD
 | [nimlsp-recovery](setup/nimlsp-recovery.md) | Nim更新後の再ビルドと復旧 |
 | [yazi-dependencies](setup/yazi-dependencies.md) | 公開依存・固定manifest・私的設定の扱い |
 | [tideftp](setup/tideftp.md)／[tideftp-termux](setup/tideftp-termux.md) | 共通運用とTermux固有の導入・起動 |
+| [termux-usb-storage](setup/termux-usb-storage.md) | USB・SAF・SFTP・rcloneの手動構成と制約 |
 | [tool-version-policy](setup/tool-version-policy.md) | 版管理・更新保留・日常更新 |
+
+### Proton Driveの運用規約
+
+[Proton Drive運用規約](proton-drive/README.md)は、分類・命名・保存判断・バックアップ・保持期間を定める正式採用済みの6文書。規約の採用と実際の配置変更・自動化の実装を区別する。CLIの現行操作は引き続き[既存手順](setup/proton-pass.md#proot-ubuntuのproton-drive専用ラッパー)を参照する。
 
 ### 検証方法と結果
 
@@ -80,6 +91,8 @@ flowchart TD
 | [environment-matrix](testing/environment-matrix.md) | 環境ごとの制御と確認範囲 |
 | [git-hooks](testing/git-hooks.md)／[pull-requests](testing/pull-requests.md) | hooksとPRによる変更 |
 | [termux-checklist](testing/termux-checklist.md) | Termuxの手順と環境全体の記録 |
+| [termux-usb-storage](testing/termux-usb-storage.md) | USB経由の一般ファイル往復、更新日時の制約、独立復旧の残件 |
+| [termux-usb-recovery](testing/termux-usb-recovery.md) | ネイティブTermuxでのダミーバックアップUSB復元の手順と実機結果 |
 | [neovim-lsp-verification](testing/neovim-lsp-verification.md)／[neovim-extra-lsp-validation](testing/neovim-extra-lsp-validation.md) | 主力・追加LSP |
 | [neovim-web-validation](testing/neovim-web-validation.md)／[neovim-tailwind-validation](testing/neovim-tailwind-validation.md) | Web・汎用LSPとTailwind |
 | [neovim-nim-rust](testing/neovim-nim-rust.md) | Nim・Rustと実機結果 |
@@ -160,7 +173,7 @@ mise run docs:build:pages
 mise run docs:preview:pages
 ```
 
-リポジトリ名や公開先のパスを変更する場合は、[VitePress設定](.vitepress/config.mjs)のPages用baseを見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。PR #43ではPages用のCIビルドが成功した。公開文書一覧の導入後に行ったローカル検証と、GitHub Actionsでの確認範囲は[文書サイトの検証](testing/checks.md#文書サイトの検証)を参照する。Pagesへのデプロイと公開先の表示は未確認。
+リポジトリ名や公開先のパスを変更する場合は、[VitePress設定](.vitepress/config.mjs)のPages用baseを見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。PR #43ではPages用のCIビルドが成功した。公開文書一覧の導入後に行ったローカル検証と、GitHub Actionsでの確認範囲は[文書サイトの検証](testing/checks.md#文書サイトの検証)を参照する。PR #43・#44のmainへの取り込み後、Pagesの自動デプロイが成功した。利用者が[公開サイト](https://shioyakizakana.github.io/dotfiles/)を確認済み。
 
 ## ソースの配置
 
@@ -212,6 +225,7 @@ mise run docs:preview:pages
 │   │   ├── bin/
 │   │   │   ├── executable_init-proton-pass.tmpl
 │   │   │   ├── executable_setup-proton-pass-project.tmpl
+│   │   │   ├── executable_proton-pass-backup.py.tmpl
 │   │   │   ├── executable_proton-pass.tmpl
 │   │   │   ├── private_executable_proton-pass-key-cache.py.tmpl
 │   │   │   ├── executable_update_apps.tmpl

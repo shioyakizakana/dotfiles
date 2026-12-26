@@ -203,7 +203,7 @@ create_encrypted_identity() (
   local tmp=''
   trap '[[ -z "$tmp" ]] || command rm -f -- "$tmp"' EXIT
   tmp="$(mktemp "$(dirname -- "$AGE_IDENTITY_FILE")/.identity.XXXXXXXX")" || die 'identity一時ファイルを作成できません'
-  age-keygen | age -p >"$tmp" || die 'identityの生成・暗号化に失敗しました'
+  age-keygen -pq | age -p >"$tmp" || die 'identityの生成・暗号化に失敗しました（age-keygen -pq対応版が必要です）'
   [[ -s "$tmp" ]] || die 'identityの暗号文が空です'
   publish_once "$tmp" "$AGE_IDENTITY_FILE"
 )

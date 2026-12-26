@@ -224,6 +224,31 @@ class ShellConfigTests(unittest.TestCase):
                 self.assertEqual(paths[0], str(self.bin))
                 self.assertEqual([path for path in paths if path in expected], expected)
 
+    def test_gpg_tty_updates_on_success_and_preserves_inherited_value_on_failure(self):
+        for shell in ("bash", "zsh"):
+            for status, expected in ((0, "/dev/pts/fixture"), (1, "/dev/pts/inherited")):
+                with self.subTest(shell=shell, status=status):
+                    self.stub("tty", f'printf "/dev/pts/fixture\\n"\nexit {status}\n')
+                    result = self.run_shell(shell,
+                        f'"{BASH}" -c \'printf "%s\\n" "$GPG_TTY"\'',
+                        GPG_TTY="/dev/pts/inherited")
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, expected + "\n")
+
+    def test_gpg_tty_stays_unset_without_terminal_or_tty_command(self):
+        for shell in ("bash", "zsh"):
+            for available in (False, True):
+                with self.subTest(shell=shell, available=available):
+                    if available:
+                        self.stub("tty", 'printf "not a tty\\n"\nexit 1\n')
+                    else:
+                        (self.bin / "tty").unlink(missing_ok=True)
+                    result = self.run_shell(shell, 'printf "%s\\n" "${GPG_TTY-unset}"')
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, "unset\n")
+                    self.assertNotIn("not a tty", result.stderr)
+                    self.assertNotIn("command not found", result.stderr)
+
     def test_reloading_common_environment_does_not_duplicate_paths(self):
         for shell in ("bash", "zsh"):
             with self.subTest(shell=shell):
@@ -277,7 +302,8 @@ class ShellConfigTests(unittest.TestCase):
         native_extra = self.base / "native tools [extra]"
         native_extra.mkdir()
         # 同じ文字列で始まる別ディレクトリまでTermux側として扱わない。
-        native_paths = [str(self.bin), termux_root + "-other/bin", str(native_extra)]
+        # Termuxでは一時領域もtermux_root配下なので、Ubuntu側の模擬パスは相対指定する。
+        native_paths = [self.bin.name, termux_root + "-other/bin", native_extra.name]
         original = [termux_paths[0], native_paths[0], "", native_paths[1],
                     termux_paths[1], native_paths[2], termux_paths[2],
                     native_paths[0], termux_paths[0], ""]
@@ -300,7 +326,8 @@ fi
                     result = subprocess.run(
                         [executable, "--noprofile", "--norc", "-c", command]
                         if shell == "bash" else [executable, "-df", "-c", command],
-                        env={**self.environment, "PATH": ":".join(original),
+                        cwd=self.base,
+                        env={**self.environment, "HOME": self.home.name, "PATH": ":".join(original),
                              "TEST_PROOT_NORMALIZED": str(int(proot and not termux))},
                         capture_output=True, text=True, timeout=10,
                     )
@@ -399,6 +426,20 @@ fi
                 self.assertIn("update_apps apt\n", self.trace.read_text())
                 self.assertIn(f"~/.{shell}rc", result.stdout)
                 self.assertIn("nvim +LazyGit", result.stdout)
+
+    def test_drive_alias_requires_wrapper_and_preserves_arguments_and_exit_status(self):
+        for shell in ("bash", "zsh"):
+            with self.subTest(shell=shell, available=False):
+                result = self.run_shell(shell, "alias pdrive")
+                self.assertNotEqual(result.returncode, 0)
+        self.stub("proton-drive-ubuntu", 'printf "<%s>\\n" "$@"\nexit 42\n')
+        for shell in ("bash", "zsh"):
+            with self.subTest(shell=shell, available=True):
+                result = self.run_shell(shell, 'pdrive filesystem list "/my-files/space and 日本語" ""')
+                self.assertEqual(result.returncode, 42, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), [
+                    "<filesystem>", "<list>", "</my-files/space and 日本語>", "<>",
+                ])
 
     def test_missing_replacement_tools_leave_standard_commands_available(self):
         for name in ("cat", "rm", "grep", "man", "find", "ls"):

@@ -10,7 +10,7 @@
 | `home/.chezmoiignore` | 拡張子はtmplではないがGo templateを含む。除外パターンは展開先の名前で指定する |
 | `home/dot_config/tmux/tmux.conf.tmpl` | Termux相当のPATH・PREFIXと、zshがない場合の出力 |
 | 認証ラッパーのtmpl | ダミーproviderによる展開と、不一致時に秘密情報操作へ進まないこと |
-| `home/dot_gitconfig.tmpl` | protonPass呼び出しがあるため、そのまま評価しない。安全なモックを用意できなければ静的確認に留める |
+| `home/dot_gitconfig.tmpl` | ダミーのgitUserName・gitUserEmail・gitSigningKeyで展開し、Gitで読み戻して値を確認する。実環境の値・Vaultは参照しない |
 | symlinkのtmpl | 出力されるリンク先が意図した展開先を指すこと。出力文字列をコマンドとして実行しない |
 
 protonPass、output、include、環境変数やファイルを読む関数などは、呼び出し先も含めて確認する。関数名の検索だけで安全とは判断しない。
