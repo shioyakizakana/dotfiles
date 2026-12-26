@@ -302,7 +302,8 @@ class ShellConfigTests(unittest.TestCase):
         native_extra = self.base / "native tools [extra]"
         native_extra.mkdir()
         # 同じ文字列で始まる別ディレクトリまでTermux側として扱わない。
-        native_paths = [str(self.bin), termux_root + "-other/bin", str(native_extra)]
+        # Termuxでは一時領域もtermux_root配下なので、Ubuntu側の模擬パスは相対指定する。
+        native_paths = [self.bin.name, termux_root + "-other/bin", native_extra.name]
         original = [termux_paths[0], native_paths[0], "", native_paths[1],
                     termux_paths[1], native_paths[2], termux_paths[2],
                     native_paths[0], termux_paths[0], ""]
@@ -325,7 +326,8 @@ fi
                     result = subprocess.run(
                         [executable, "--noprofile", "--norc", "-c", command]
                         if shell == "bash" else [executable, "-df", "-c", command],
-                        env={**self.environment, "PATH": ":".join(original),
+                        cwd=self.base,
+                        env={**self.environment, "HOME": self.home.name, "PATH": ":".join(original),
                              "TEST_PROOT_NORMALIZED": str(int(proot and not termux))},
                         capture_output=True, text=True, timeout=10,
                     )

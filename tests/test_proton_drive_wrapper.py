@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -40,7 +41,7 @@ class ProtonDriveWrapperTests(unittest.TestCase):
                               env=self.environment, capture_output=True, text=True, timeout=10)
 
     def test_child_environment_arguments_and_exit_status(self):
-        self.binary.write_text("""#!/usr/bin/python3
+        self.binary.write_text(f"#!{sys.executable}" """
 import json, os, shutil, sys
 print(json.dumps({"args": sys.argv[1:], "path": os.environ["PATH"],
                   "store": os.environ["PROTON_DRIVE_CREDENTIALS_STORE"],
@@ -63,7 +64,7 @@ sys.exit(42)
         self.assertEqual(os.environ.get("PATH"), original_path)
 
     def test_password_store_default_and_explicit_override(self):
-        self.binary.write_text('#!/usr/bin/python3\nimport os\nprint(os.environ["PASSWORD_STORE_DIR"])\n')
+        self.binary.write_text(f'#!{sys.executable}\nimport os\nprint(os.environ["PASSWORD_STORE_DIR"])\n')
         self.binary.chmod(0o755)
         default = str(self.home / ".local/share/proton-drive/password-store")
         for value, expected in ((None, default), ("", default), ("/custom store", "/custom store")):
@@ -89,7 +90,7 @@ sys.exit(42)
 
     def test_make_targets_only_apply_requested_files(self):
         chezmoi = self.binary.with_name("chezmoi")
-        chezmoi.write_text("#!/usr/bin/python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+        chezmoi.write_text(f"#!{sys.executable}\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
         chezmoi.chmod(0o755)
         for target, extra in (("proton-drive-wrapper", []), ("proton-drive-directories-install", [
             str(self.binary.with_name("setup-proton-drive-directories.py")),

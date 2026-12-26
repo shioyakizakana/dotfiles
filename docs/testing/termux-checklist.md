@@ -135,6 +135,20 @@ Termux標準の一時ディレクトリと同じ長さの隔離環境で、Codex
 
 その後、利用者がTermux本体で修正後の`make check`を実行し、すべて成功したことを確認した。静的検証・unittest・Batsの成功を、Linux側の検証とは別の実機結果として記録する。通常のcommit・pushからの新しいフックの起動と待ち時間は未確認。
 
+## 共通テストのTermux対応（2026-12-26）
+
+ネイティブTermuxで`27aaf91`をpushする際、pre-pushでunittest 568件を実行し、失敗8件とエラー1件を確認した。Batsは未実施。文書だけを変更した同コミットは、ブランチ名を指定して再度pushし、文書限定の検証を通過した。
+
+対象の5テストで同じ問題を再現し、テスト環境の準備処理を修正した。
+
+| 対象 | 原因と修正 |
+| --- | --- |
+| Proton Drive（失敗6件） | 模擬CLIのシバンが`/usr/bin/python3`を指定していた。テストを実行中のPythonを`sys.executable`で指定するようにした |
+| Proton Pass（エラー1件） | シバン検証用の一時領域を`/tmp`に作成できなかった。Pythonの`tempfile`に作成先の選択を任せた |
+| Bash・Zsh（失敗2件） | Ubuntu用の模擬パスもTermuxの一時領域にあり、実機のfzfが優先された。作業ディレクトリを固定し、模擬HOMEとコマンドの場所を相対パスで指定した |
+
+製品コードとテストの期待値は変更していない。修正後は対象5テストが通り、Termux本体の`make check`でも静的検証、unittest 568件、Bats 18件がすべて成功した。skipは0件。
+
 ## 結果の記録欄
 
 実機確認後に利用者が記入する。公開する前に端末名・個人パス・ログに秘密情報が含まれていないか確認する。
@@ -146,7 +160,7 @@ Termux標準の一時ディレクトリと同じ長さの隔離環境で、Codex
 | 基礎確認・不足ツール | 基礎パッケージ・pkg対応開発ツールとBatsの導入、共通テストの成功を報告済み。個別の不足一覧は未記録。Neovim用ツールの初回一括導入は[保留中](../setup/dependencies.md#neovim用ツールの一括導入) |
 | lefthookの版・直接起動 | Termux本体で2.2.2。設定検証とpre-commitの直接起動に成功。直接起動時はステージ済みファイルがなく、差分検証はskip。利用者は `TMPDIR="$PREFIX/tmp" lefthook run pre-push --force` でテストの通過を確認した |
 | 通常commit・pushでのhook起動、PR番号 | Gitからpre-commitとpre-pushが起動し、検証に成功。PR #19のGitHub Actionsも利用者が成功を確認した |
-| make checkの結果・件数・skip理由 | Termux本体で `TMPDIR="$PREFIX/tmp" make check` が成功。SVG対応後の `49dc9ec` では静的検証、unittest 362件、Bats 18件が通過し、skipは0件。Proton Passはダミーデータで確認した |
+| make checkの結果・件数・skip理由 | Termux本体で `TMPDIR="$PREFIX/tmp" make check` が成功。SVG対応後の `49dc9ec` では静的検証、unittest 362件、Bats 18件が通過し、skipは0件。Proton Passはダミーデータで確認した。[12月26日の再検証](#共通テストのtermux対応2026-12-26)も参照する |
 | シェル・tmux | 利用者がTermux本体の通常設定でZshの起動、ウィンドウの追加・削除、ペイン分割を確認 |
 | Yazi・プレビュー・プラグイン | 利用者が `ya pkg install` でプラグインを導入し、PNG・PDFのプレビューに成功。Termux向けの `magick` 設定を適用した後、通常起動したYaziでSVGのプレビューにも成功。確認済みのプラグインとflavorは上記に記載 |
 | resvgの導入・更新 | 隔離HOMEで、旧版を模した実行ファイルからTermuxでビルドした0.50.0への切り替えとSVGからPNGへの変換に成功。同じ版では再ビルドせず、依存を取得できない場合は旧実行ファイルが残ることを確認 |
