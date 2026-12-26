@@ -14,7 +14,7 @@
 
 2026-12-26の更新前に、ローカルの `security/proton-pass-post-quantum` が `92fb1ae`、リモートが `b33fbdf` であることを確認した。PR #42・#43を含むmainは `685e79d`、PR #44を含むmainは `92fb1ae` で取り込み済み。両マージは別のWorktreeで結果を確認した後、元の作業ツリーへfast-forwardした。PR #43を含むmainの取り込み時は、元の作業ツリーで `stash failed` が再発した。原因は未特定。[取り込み手順](development/main-merge-guide.md)を参照する。別の作業コピーで再開するときは、リモートから取得したブランチに `92fb1ae` と本書の更新が含まれることを確認する。
 
-- **次の試験**はネイティブTermuxでの[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)。一般ファイルのUSB往復は利用者確認済み。ダミー一式のUSBへの保存・再接続・再取得と `restore`・`check` の実施結果は未確認。別端末を使う独立復旧は別に記録する。
+- 2026-12-26にネイティブTermuxで[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)に成功した。同一端末で再接続後の再取得と`restore`・`check`を確認した。別端末からの独立復旧は未確認。
 - PR #42のzeno・fzfは、Proot UbuntuとネイティブTermuxでスニペット展開とファジー補完を利用者が確認済み。[実機記録](testing/termux-checklist.md)を参照する。
 - PR #43の文書サイトはGitHub Pagesで公開済み。securityブランチを将来mainへ取り込む際は、[公開文書一覧](.vitepress/published-pages.json)に新規登録する文書と、登録済みのREADME・初期構築・依存手順に入る差分を確認する。Proton Driveの規約とUSB関連の新規文書は現行の一覧に含まれていない。
 - PR #44のGit設定移行はmainにも反映済み。利用者は `chezmoi apply` 後に異常なく動作したと報告した。別端末へ適用する場合は、先に[既存環境の移行手順](setup/bootstrap.md#24-既存環境のgit設定を移行する)でローカル設定の3項目を確認する。GPG署名を実際に行ったかは未確認。
@@ -55,9 +55,9 @@ Git設定の切り離し時点の`make check`は、再実行でunittest 491件�
 
 2026-12-13記録：利用者が同一内容の自動スキップ、異なる内容のファイル衝突での対話、アップロード・ダウンロードの明示的なファイル・フォルダ`skip`を確認した。再取得・ローカル照合も終了コード0・PASS。[同名衝突の範囲と結果](proton-drive/backup-policy.md#同名衝突時の保護の確認2026-12-13記録)を参照する。
 
-2026-12-22記録：実Driveのアップロード途中での中断、ダウンロード中断後の未完了判定、別領域での再試行・内容一致、欠落エラーを利用者確認済み。[中断・失敗の範囲](proton-drive/backup-policy.md#中断失敗とusbの到達点2026-12-22記録)を参照する。ネイティブTermuxのUSBは一般ファイル往復まで確認済みとなり、機器準備待ちの扱いを更新した。[手順](setup/termux-usb-storage.md)と[結果](testing/termux-usb-storage.md)を追加したが、rclone・USB設定のchezmoi管理は未実装。次は既存ダミー一式のUSB保存・再接続・再取得から`restore`・`check`までを確認する。別端末からの独立復旧、ダウンロード受信途中の中断、実PAT失効、容量差162バイトの原因は残件。契約全体の使用量は引き続き取得対象外。
+2026-12-22記録：実Driveのアップロード途中での中断、ダウンロード中断後の未完了判定、別領域での再試行・内容一致、欠落エラーを利用者確認済み。[中断・失敗の範囲](proton-drive/backup-policy.md#中断失敗とusbの到達点2026-12-22記録)を参照する。ネイティブTermuxのUSBは一般ファイル往復まで確認済みとなり、機器準備待ちの扱いを更新した。[手順](setup/termux-usb-storage.md)と[結果](testing/termux-usb-storage.md)を追加したが、rclone・USB設定のchezmoi管理は未実装。別端末からの独立復旧、ダウンロード受信途中の中断、実PAT失効、容量差162バイトの原因は残件。契約全体の使用量は引き続き取得対象外。
 
-2026-12-23に[Termux本体でのUSBダミー復元の再開手順](testing/termux-usb-recovery.md)と取り込み用キットを準備した。Termux側では[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md)を先に読み、ブランチと未コミット変更を確認する。USBでの実施はまだ成功扱いにしない。
+2026-12-23に準備したキットで、12月26日に[USBからのダミー復元](testing/termux-usb-recovery.md)を確認した。Termuxでの後続作業は[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md)を参照する。
 
 以下の作業ブランチ・コミット・操作依頼は2026-12-06時点の記録である。
 

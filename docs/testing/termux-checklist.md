@@ -4,7 +4,7 @@ DF-04・DF-09の実機確認は、基礎ツール、Git hooks、共通テスト�
 
 prootでのProton Pass認証・補完・鍵キャッシュについては、別途[利用者の実機成功報告](../setup/proton-pass.md#現在の状態)がある。下記の基礎導入・Git hooks・アプリ確認の結果欄とは分けて扱う。
 
-ネイティブTermuxのUSB・SFTP・rcloneの手動設定と一般ファイル往復は、[USB検証記録](termux-usb-storage.md)へ整理した。Proton Passのバックアップ一式をUSBから復元した結果ではなく、USB設定の自動展開も未実装である。
+ネイティブTermuxのUSB・SFTP・rcloneの手動設定と一般ファイル往復は、[USB検証記録](termux-usb-storage.md)へ整理した。2026-12-26に同一端末で[USB経由のダミーバックアップ復元](termux-usb-recovery.md)に成功した。USB設定の自動展開は未実装である。
 
 ## 確認前の条件
 

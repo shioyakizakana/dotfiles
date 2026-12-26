@@ -4,7 +4,7 @@
 
 Termux本体向けの案内。共通の規約・再開条件は[全体版の冒頭](CODEX_HANDOFF.md)、文書の選択は[文書案内](README.md)を参照する。下の折りたたみは当時の記録で、古い未確認・未適用やブランチ名を現在の状態として使わない。
 
-今回の再開対象は、`security/proton-pass-post-quantum`での[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)。Termux本体のGit状態と実行ファイルを確認し、AndroidのDownloadに用意した`termux-usb-recovery-20261223`を内部領域へ取り込んで始める。キットはGitへ含めず、実PAT・本番鍵も使わない。Proot側ではキットの準備とローカル復元まで確認済み。キットを用いたTermux本体と実USBでの復元試験は未確認。新規導入・設定適用・認証変更が必要なら、状態を報告して別に判断する。
+2026-12-26に`security/proton-pass-post-quantum`の`b5d10e1`で、[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)に成功した。ネイティブTermuxでUSB再接続後の再取得、原本との一致、`restore`・`check`、復元後の権限まで確認した。試験キットと実行記録はGitに含めない。
 
 - Proot側のローカルブランチにはPR #42〜#44を取り込み済み。必要なコミットは[全体版の再開位置](CODEX_HANDOFF.md#security-resume)を参照する。Termux側で必要なコミットが取得できるか、作業ツリーの状態と合わせて確認する。
 - zeno・fzfの展開と補完はTermux本体でも利用者確認済み。[実機記録](testing/termux-checklist.md)を参照する。別の端末や作業コピーにGit設定を適用する場合は、[既存環境の移行手順](setup/bootstrap.md#24-既存環境のgit設定を移行する)でローカル設定の3項目を確認する。
@@ -12,7 +12,7 @@ Termux本体向けの案内。共通の規約・再開条件は[全体版の冒�
 - 次の候補は鍵キャッシュのPR #37修正のTermux確認と実機異常系。[現行状態](setup/proton-pass.md#現在の状態)
 - 共通化後のTideFTP起動・保存、実シェル補完、正式版でのFTPS往復転送等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲)
 - Yaziの4操作はTermuxでも確認済み。他環境へ一般化しない。[実機結果](testing/yazi-public-plugins.md#termux本体の実機確認2026-12-04)
-- USBはSAF・Primitive FTPd・OpenSSH・rcloneで一般ファイルの往復まで利用者確認済み。[手動手順](setup/termux-usb-storage.md)・[実機記録](testing/termux-usb-storage.md)を参照する。次は既存ダミーバックアップのUSB経由の`restore`・`check`。別端末からの独立復旧、PRoot接続、chezmoi・mise連携は未確認・未実装。
+- USBの[手動手順](setup/termux-usb-storage.md)と[実機記録](testing/termux-usb-storage.md)を参照する。別端末からの独立復旧とPRoot接続は未確認。chezmoi・mise連携は未実装。
 - 基礎導入・共通テスト・フォント・hooks等の結果は[実機チェックリスト](testing/termux-checklist.md)、Neovimは[NV表](setup/neovim-dependencies.md#修正候補と推奨順序)を使う。ツール未導入のTermuxでの初回一括導入は環境を用意できず保留。
 
 Termux本体とprootは別の作業コピー・実行ファイル・検証記録として扱い、通常ユーザーとアプリ専用領域を維持する。過去の承認は新しい認証・適用・導入への許可を意味しない。

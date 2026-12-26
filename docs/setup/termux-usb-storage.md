@@ -105,11 +105,9 @@ rclone check "$usb_test_dir/source" "usb:$usb_remote_dir" --download --checkers 
 
 今回のUSB経路では、rcloneとOpenSSHの`put -p`の両方で、更新日時がアップロード時刻になった。`--sftp-set-modtime=true`でも維持されなかった。標準比較では再転送対象になり、`--size-only`のdry-runではスキップされた。サイズだけでは同サイズの内容変更を判別できないため、重要データは再取得と内容の比較で確認する。mtimeはファイルの更新日時を指す。
 
-小規模バックアップでは、既存のtarと`SHA256SUMS`を日時別の新規フォルダへ保存し、再接続後に空のローカル領域へ取得して[既存のrestore・check](proton-pass.md#globalのアーカイブ保存と復旧確認)を使う計画を優先する。このUSB経由のバックアップ復旧は未実施。一般ファイルの往復成功と区別する。
+2026-12-26に同一端末で[USB経由のダミーバックアップ復元](../testing/termux-usb-recovery.md)に成功した。再接続後にtarと`SHA256SUMS`を新規領域へ取得し、`restore`・`check`を実行した。
 
-次の実機操作は[ネイティブTermuxでのダミー復元手順](../testing/termux-usb-recovery.md)から再開する。取り込み用キットと、別のローカル領域・USBフォルダを使う手順を準備済みである。
-
-USBを安全に取り外す前に転送完了を確認し、SFTPセッションとPrimitive FTPdを終了する。同一USBの再接続後は一覧取得まで確認済みだが、書き込み、端末再起動後の権限維持、別媒体・別端末は未確認である。
+USBを安全に取り外す前に転送完了を確認し、SFTPセッションとPrimitive FTPdを終了する。同一USBの再接続後は再取得まで確認済みだが、書き込み、端末再起動後の権限維持、別媒体・別端末は未確認である。
 
 ## 未採用の案と困った場合の参照先
 
