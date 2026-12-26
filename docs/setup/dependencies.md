@@ -17,6 +17,7 @@
 | Rust補助ツール・nimlsp | 同じmise処理の後半でrustup・nimbleを使う | 各処理の失敗を終了状態で伝える。nimlspはNimとのビルド時版も確認し、不一致なら[復旧手順](nimlsp-recovery.md)を案内して停止する |
 | chafa・resvg・フォントなど | Homebrew対象環境では`home/dot_Brewfile` | chafaは導入失敗のためmise一覧から除外済み。復活や他方式への自動移行は行わない |
 | TideFTPのパスワード保存 | prootは通常適用のAPTで`dbus`・`gnome-keyring`・`libglib2.0-bin`を準備 | `tideftp-proot`で手動解除する。推奨パッケージによるPAM連携の追加は行わない。[専用手順](tideftp.md#proot-ubuntuでパスワードを保存する)を参照 |
+| 文書サイトのVitePress・Mermaid | リポジトリの`package.json`と`pnpm-lock.yaml`。既存のmise管理Node・pnpmを使用し、ルートの`mise.toml`の`docs:*`タスクから操作 | グローバルへは導入しない。[文書サイトの手順](../README.md#vitepressで文書を読む)を参照。Termuxネイティブのビルドは未確認 |
 | Mermaid CLI（mmdc） | Ubuntu系のmiseで`npm:@mermaid-js/mermaid-cli`を導入 | npm系の3日間保留を適用。Termuxにはこのmise設定を展開しない。描画用ブラウザは別途確認 |
 | textlintのnpm依存 | 展開後に利用者が`npm ci`で準備 | ラッパーが不足と準備先を表示する。実行時の自動導入は行わない |
 
@@ -374,6 +375,8 @@ miseの不足確認は、導入前と導入後の両方で終了コードと標�
 外部スキルの確認・更新は[外部スキルと文章チェック](#外部スキルと文章チェック)を参照する。
 
 ## Mermaidの描画
+
+VitePressサイトでは、リポジトリの開発依存に固定したMermaid 13.0.0をブラウザへ配信する。サイトの描画はmmdcやブラウザの別途導入を必要としない。ヘッダー検索・階層一覧と合わせた仕様は[文書サイトの案内](../README.md#図・検索・文書一覧)を参照する。以下は、サイトとは別にCLIから画像を作成する手順である。
 
 Ubuntu系のmise一覧にMermaid CLIを含める。パッケージ名は`@mermaid-js/mermaid-cli`、実行コマンドは`mmdc`。導入は通常のmise処理に従い、設定の追加だけで実インストール済みとは扱わない。CLIの導入時には依存するブラウザの取得が発生する場合がある。
 
