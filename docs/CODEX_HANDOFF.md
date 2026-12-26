@@ -1,12 +1,25 @@
 # Codex開発引き継ぎ
 
-## 再開時に読む情報（2026-12-23）
+## 再開時に読む情報（2026-12-26）
 
 本書は次の作業を選ぶための案内。現行仕様と詳細な結果は[文書案内の正本表](README.md#情報の正本管理表)から対象文書だけを読む。下の折りたたみは再編前の作業履歴で、古い「未着手」「未確認」やブランチ名を現在の状態として使わない。
 
 1. 適用AGENTS.mdと対象Skillを確認し、対象作業コピーのGit状態・ブランチ・HEADを調べる。過去の操作承認は引き継がない。
 2. [初期構築](setup/bootstrap.md)・[環境別制御](testing/environment-matrix.md)で環境を区別する。prootとTermuxの生成hook・実行ファイルを共用しない。
 3. 対象の現行手順と未確認事項を読み、必要な隔離検証を選ぶ。実認証・復号・適用・導入・通信は現在の依頼とAGENTS.mdに従う。
+
+<a id="security-resume"></a>
+
+### securityブランチの再開位置
+
+2026-12-26の更新前に、ローカルの `security/proton-pass-post-quantum` が `92fb1ae`、リモートが `b33fbdf` であることを確認した。PR #42・#43を含むmainは `685e79d`、PR #44を含むmainは `92fb1ae` で取り込み済み。両マージは別のWorktreeで結果を確認した後、元の作業ツリーへfast-forwardした。PR #43を含むmainの取り込み時は、元の作業ツリーで `stash failed` が再発した。原因は未特定。[取り込み手順](development/main-merge-guide.md)を参照する。別の作業コピーで再開するときは、リモートから取得したブランチに `92fb1ae` と本書の更新が含まれることを確認する。
+
+- **次の試験**はネイティブTermuxでの[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)。一般ファイルのUSB往復は利用者確認済み。ダミー一式のUSBへの保存・再接続・再取得と `restore`・`check` の実施結果は未確認。別端末を使う独立復旧は別に記録する。
+- PR #42のzeno・fzfは、Proot UbuntuとネイティブTermuxでスニペット展開とファジー補完を利用者が確認済み。[実機記録](testing/termux-checklist.md)を参照する。
+- PR #43の文書サイトはGitHub Pagesで公開済み。securityブランチを将来mainへ取り込む際は、[公開文書一覧](.vitepress/published-pages.json)に新規登録する文書と、登録済みのREADME・初期構築・依存手順に入る差分を確認する。Proton Driveの規約とUSB関連の新規文書は現行の一覧に含まれていない。
+- PR #44のGit設定移行はmainにも反映済み。利用者は `chezmoi apply` 後に異常なく動作したと報告した。別端末へ適用する場合は、先に[既存環境の移行手順](setup/bootstrap.md#24-既存環境のgit設定を移行する)でローカル設定の3項目を確認する。GPG署名を実際に行ったかは未確認。
+
+`685e79d` の作成前に、復旧用Worktreeで `make check`（unittest 568件、skip 0件、Bats 18件）と文書サイトのテスト24件、通常・Pages用ビルドが成功した。`92fb1ae` で変わったのは初期構築文書だけで、`textlint-ja` と `git diff --check` が成功した。
 
 ### 直近の到達点と次の候補
 
@@ -26,7 +39,7 @@
 
 既存の作業候補には鍵キャッシュ修正のTermux確認やTideFTPの実機残件がある。今回のProton Driveの残件は下記を参照し、次の作業は利用者の依頼に従って選ぶ。原因未特定のタイムアウト等は復帰成功と分けて調査する。SOPS・mise連携は対象プロジェクトが決まってから設計する。
 
-Git設定の切り離し時点の`make check`は、再実行でunittest 491件・Bats 18件が成功し、skip 0件。初回は既存の`test_empty_cache_expires_without_extending_on_status`が、キャッシュ起動時の「リポジトリ内保存」判定で失敗した。単独再実行と全体再実行は成功したが、原因は未特定。キャッシュ本体や判定条件は変更していない。Git設定の実環境への適用・GPG署名確認は未実施。
+Git設定の切り離し時点の`make check`は、再実行でunittest 491件・Bats 18件が成功し、skip 0件。初回は既存の`test_empty_cache_expires_without_extending_on_status`が、キャッシュ起動時の「リポジトリ内保存」判定で失敗した。単独再実行と全体再実行は成功したが、原因は未特定。キャッシュ本体や判定条件は変更していない。この時点ではGit設定を実環境へ適用していなかった。後続の利用者報告は上の再開位置を参照する。
 
 ### Proton Drive作業の引き継ぎ（2026-12-06）
 

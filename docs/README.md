@@ -173,7 +173,7 @@ mise run docs:build:pages
 mise run docs:preview:pages
 ```
 
-リポジトリ名や公開先のパスを変更する場合は、[VitePress設定](.vitepress/config.mjs)のPages用baseを見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。PR #43ではPages用のCIビルドが成功した。公開文書一覧の導入後に行ったローカル検証と、GitHub Actionsでの確認範囲は[文書サイトの検証](testing/checks.md#文書サイトの検証)を参照する。Pagesへのデプロイと公開先の表示は未確認。
+リポジトリ名や公開先のパスを変更する場合は、[VitePress設定](.vitepress/config.mjs)のPages用baseを見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。PR #43ではPages用のCIビルドが成功した。公開文書一覧の導入後に行ったローカル検証と、GitHub Actionsでの確認範囲は[文書サイトの検証](testing/checks.md#文書サイトの検証)を参照する。PR #43・#44のmainへの取り込み後、Pagesの自動デプロイが成功した。利用者が[公開サイト](https://shioyakizakana.github.io/dotfiles/)を確認済み。
 
 ## ソースの配置
 

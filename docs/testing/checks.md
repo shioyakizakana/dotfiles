@@ -41,7 +41,9 @@ VitePressの依存を準備した環境では、`mise run docs:check`で文書�
 
 DOC-03の依存更新では、VitePress 1.6.4が使うViteを6.4.6に固定し、esbuildが0.25.12に更新された。更新前の`pnpm audit`は10件、更新後は既知の脆弱性0件だった。隔離コピーで`pnpm install --frozen-lockfile`、文書サイトのテスト18件、Pages用ビルドが成功した。Node.js 24でローカル開発サーバーとPagesプレビューを起動し、FirefoxでMermaid描画、日本語検索、公開31文書のサイドバーを確認した。公開環境での確認は未実施。
 
-PR #43のコミット `8bb5b04` では、GitHub Actionsの `check` と [Pagesの `build`](https://github.com/shioyakizakana/dotfiles/actions/runs/51917235210/job/160515876868) が成功し、`deploy` はスキップされた。DOC-04では、このビルドのログで旧版の `pnpm/action-setup` をランナーがNode.js 20から24へ切り替えたという警告を確認した。PagesワークフローはNode.js 24対応のv6.1.1をコミットSHAで指定する。pnpmの版は引き続き`package.json`で管理し、依存導入は`pnpm install --frozen-lockfile`のステップが担当する。更新版でのGitHub Actions実行とPagesへのデプロイは未確認。
+PR #43のコミット `8bb5b04` では、GitHub Actionsの `check` と [Pagesの `build`](https://github.com/shioyakizakana/dotfiles/actions/runs/51917235210/job/160515876868) が成功し、`deploy` はスキップされた。DOC-04では、このビルドのログで旧版の `pnpm/action-setup` をランナーがNode.js 20から24へ切り替えたという警告を確認した。PagesワークフローはNode.js 24対応のv6.1.1をコミットSHAで指定する。pnpmの版は引き続き`package.json`で管理し、依存導入は`pnpm install --frozen-lockfile`のステップが担当する。PR #43の最終コミット `02c55e4` では、[GitHub ActionsのPagesビルド](https://github.com/shioyakizakana/dotfiles/actions/runs/51927549194)が成功した。pnpm 12.30.1とテスト24件をログで確認し、Node.js 20の非推奨警告は出なかった。PRでのデプロイはスキップされた。
+
+マージ後の自動公開は、[PR #43取り込み後](https://github.com/shioyakizakana/dotfiles/actions/runs/51927981727)と[PR #44取り込み後](https://github.com/shioyakizakana/dotfiles/actions/runs/51947201938)の両方で成功した。PR #43の公開後に、トップページのHTTP 200と公開対象外の引き継ぎ文書のHTTP 404を確認した。利用者も公開サイトの表示を確認した。
 
 DOC-06では、ビルド時に、Markdownの相対リンクが作業ツリーのファイルやフォルダを指しているか確認する。参照先が存在しない場合や、ファイル名・親ディレクトリ名の大文字と小文字が一致しない場合はビルドが失敗する。テストでは、ディレクトリ、空白や日本語を含むファイル名、拡張子のないファイル、Pages公開対象外の文書についても、GitHubへの変換先を確認する。Node.js 24のローカル環境でテスト24件、通常ビルド40文書、Pages用ビルド31文書が成功した。外部URLの応答やGitHubのmainへの反映状況は、このテストの対象外とする。
 

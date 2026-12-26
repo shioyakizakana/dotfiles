@@ -1,11 +1,13 @@
 # Termux実環境のdotfiles検証：Codex引き継ぎ
 
-## 再開時に読む情報（2026-12-23）
+## 再開時に読む情報（2026-12-26）
 
 Termux本体向けの案内。共通の規約・再開条件は[全体版の冒頭](CODEX_HANDOFF.md)、文書の選択は[文書案内](README.md)を参照する。下の折りたたみは当時の記録で、古い未確認・未適用やブランチ名を現在の状態として使わない。
 
-今回の再開対象は、`security/proton-pass-post-quantum`での[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)。Termux本体のGit状態と実行ファイルを確認し、AndroidのDownloadに用意した`termux-usb-recovery-20261223`を内部領域へ取り込んで始める。キットはGitへ含めず、実PAT・本番鍵も使わない。Proot側では取り込み用ファイルの準備とローカル復元まで確認済みで、Termux・実USBの操作は未実施。新規導入・設定適用・認証変更が必要なら、状態を報告して別に判断する。
+今回の再開対象は、`security/proton-pass-post-quantum`での[USB経由のダミーバックアップ復元](testing/termux-usb-recovery.md)。Termux本体のGit状態と実行ファイルを確認し、AndroidのDownloadに用意した`termux-usb-recovery-20261223`を内部領域へ取り込んで始める。キットはGitへ含めず、実PAT・本番鍵も使わない。Proot側ではキットの準備とローカル復元まで確認済み。キットを用いたTermux本体と実USBでの復元試験は未確認。新規導入・設定適用・認証変更が必要なら、状態を報告して別に判断する。
 
+- Proot側のローカルブランチにはPR #42〜#44を取り込み済み。必要なコミットは[全体版の再開位置](CODEX_HANDOFF.md#security-resume)を参照する。Termux側で必要なコミットが取得できるか、作業ツリーの状態と合わせて確認する。
+- zeno・fzfの展開と補完はTermux本体でも利用者確認済み。[実機記録](testing/termux-checklist.md)を参照する。別の端末や作業コピーにGit設定を適用する場合は、[既存環境の移行手順](setup/bootstrap.md#24-既存環境のgit設定を移行する)でローカル設定の3項目を確認する。
 - 専用bootstrapとpkgを使い、Ubuntu用mise設定を展開しない。Make操作にはCHEZMOI_BINを指定する。[初期構築](setup/bootstrap.md)・[Termux依存](setup/dependencies.md#termuxでの導入と実機確認)
 - 次の候補は鍵キャッシュのPR #37修正のTermux確認と実機異常系。[現行状態](setup/proton-pass.md#現在の状態)
 - 共通化後のTideFTP起動・保存、実シェル補完、正式版でのFTPS往復転送等が残る。[確認範囲](setup/tideftp.md#確認済みの範囲)
