@@ -4,6 +4,8 @@
 
 コマンドはリポジトリルートで実行する。以下の`docs/example-change`は作業内容に合う名前へ置き換える。
 
+独立タスクと長期作業ブランチの使い分けは[Git運用の案内](../development/git-workflow.md)、mainへの反映後の取り込み・障害時の候補は[取り込み手順案](../development/main-merge-guide.md)を参照する。PR作成・マージ操作の正本は本書であり、取り込み手順案の参照を操作承認とみなさない。
+
 ## 初回の準備
 
 GitHub CLIの`gh`と[Git hooks](git-hooks.md)、[検証ツール](checks.md)を準備する。Termux本体とproot Ubuntuでは、それぞれで動く実行ファイルを使用する。

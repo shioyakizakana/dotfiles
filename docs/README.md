@@ -17,6 +17,7 @@
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 各文書の環境別手順・結果 |
 | TermuxのUSBストレージ | [手動構成と操作](setup/termux-usb-storage.md)、[実機結果](testing/termux-usb-storage.md) | SAF・SFTP・rclone。自動展開と独立復旧は別に確認 |
 | hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
+| Git運用・長期ブランチへのmain取り込み | [運用規約の案内](development/git-workflow.md)、[取り込み手順案](development/main-merge-guide.md) | PR・フック・共通検証の詳細は既存の正本を参照 |
 | セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux](CODEX_TERMUX_HANDOFF.md)の冒頭 | そこで指定する正本だけを追加で読む |
 | 過去の判断・未解決事項 | [DF監査](reviews/dotfiles-audit.md)、対象の履歴・NV表 | 原因未特定を推測で完了扱いにしない |
 
@@ -51,6 +52,7 @@ flowchart TD
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 環境固有の詳細を各専用手順へ委譲 |
 | 更新方針・日常更新 | [版管理](setup/tool-version-policy.md) | READMEには対象選択の概要 |
 | 共通検証／hooks／PR | [checks](testing/checks.md)／[hooks](testing/git-hooks.md)／[PR](testing/pull-requests.md) | 同じ手順を再管理しない |
+| Git運用の参照先・mainの取り込みと復旧候補 | [Git運用の案内](development/git-workflow.md)／[取り込み手順案](development/main-merge-guide.md) | AGENTSの操作権限を追加しない。原案の障害記録と今回の確認結果を区別する |
 | 環境別の制御・検証範囲 | [環境別制御](testing/environment-matrix.md) | 実機結果は対象記録へ参照 |
 | 実機・隔離検証の結果 | testingの対象記録、[Proton Pass履歴](reviews/proton-pass-history.md) | 環境・時点・範囲を伴う要約 |
 | DFの状態・受け入れ条件 | [DF監査](reviews/dotfiles-audit.md) | IDと参照 |
@@ -102,12 +104,76 @@ flowchart TD
 
 | 文書 | 内容 |
 | --- | --- |
+| [Git運用の案内](development/git-workflow.md)／[main取り込み手順案](development/main-merge-guide.md) | 既存の運用規約への参照、履歴保全、未特定障害の復旧候補 |
 | [共通](development-directory/common.md)／[Linux](development-directory/linux.md)／[Windows](development-directory/windows.md) | 開発ディレクトリの運用 |
 | [rule-mapping](agents/rule-mapping.md)／[instruction-budget](agents/instruction-budget.md) | 規約移動の履歴と字数管理 |
 | [dotfiles-audit](reviews/dotfiles-audit.md) | DFの状態・受け入れ条件・根拠 |
 | [test-suite-audit](reviews/test-suite-audit.md) | テスト・hooks見直しの理由と記録 |
 | [proton-pass-history](reviews/proton-pass-history.md)／[neovim-history](reviews/neovim-history.md) | 当時の設計・実装・確認記録 |
 | [CODEX_HANDOFF](CODEX_HANDOFF.md)／[CODEX_TERMUX_HANDOFF](CODEX_TERMUX_HANDOFF.md) | 次セッションの再開情報と過去記録 |
+
+## VitePressで文書を読む
+
+VitePress 1.6.4をリポジトリの開発依存として固定し、`pnpm-lock.yaml`で依存関係を管理する。mise管理のNodeとpnpmを使用し、グローバルへのVitePress追加やchezmoiの適用は不要。必要な版はルートの`package.json`を参照する。
+
+日常の操作は、リポジトリの[miseタスク](../mise.toml)にまとめる。初回は定義を確認して信頼し、必要な依存を明示的に導入する。
+
+```sh
+mise trust mise.toml
+mise run docs:install
+mise run docs:dev
+# Ctrl+Cで終了してからビルドとプレビューを行う。
+mise run docs:build
+mise run docs:preview
+```
+
+| タスク | 内容 |
+| --- | --- |
+| `mise run docs:install` | lockfileに従って依存を導入 |
+| `mise run docs:dev` | 127.0.0.1で開発サーバーを起動 |
+| `mise run docs:test` | リンク・検索・サイドバー・描画設定のテスト |
+| `mise run docs:build` | 通常のローカル用ビルド |
+| `mise run docs:preview` | 通常のローカル用プレビュー |
+| `mise run docs:build:pages` | `/dotfiles/`をbaseとしたPages用ビルド |
+| `mise run docs:preview:pages` | Pages用プレビュー |
+| `mise run docs:check` | テスト成功後にPages用ビルドを実行 |
+
+タスクはリポジトリのルートから実行されるため、リポジトリ内のサブディレクトリからも呼び出せる。依存導入は`docs:install`だけが担当し、他のタスクから自動では実行しない。プレビューは再ビルドしない。通常用は `docs/.vitepress/dist/`、Pages用は `docs/.vitepress/dist-pages/` に出力する。開くプレビューと同じ種類のビルドを先に実行する。
+
+mise定義は`docs:*`タスクだけを追加し、グローバルのツール・環境変数や既存タスクの定義は変更しない。既存のpnpm scriptsを呼び出す構成で、pnpmからの直接実行も維持する。CIは同じpnpm scriptsを直接実行する。[miseのタスク仕様](https://mise.jdx.dev/tasks/toml-tasks.html)を参照する。
+
+[ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`はトップページとして生成する。ビルド時は相対リンクの参照先が存在し、ファイル名とフォルダ名が一致することを確認する。サイト内の文書へのリンクはサイト内へ、ソースファイルやフォルダへのリンクはGitHubのmain上の原文へ変換する。Markdown内の相対リンクはそのまま残す。PR内の新規ファイルへGitHubから移動できるのはmainへ取り込んだ後となる。
+
+Proot Ubuntuで依存の導入、サイトのテスト、通常ビルドとPages用ビルドを確認した。利用者はProot Ubuntuの通常のローカル開発環境で、ブラウザからの文書移動・サイドバー・目次・文書間リンク・GitHubへのリンクと、日本語・コードブロックの表示を確認済み。Termuxネイティブでのビルドは未確認。Mermaidの図・全文検索・カテゴリ一覧の仕様は次節を参照する。
+
+### 図・検索・文書一覧
+
+ヘッダーの「文書を検索」から、閲覧中のサイトに含まれる文書の見出しと本文を検索する。`Ctrl+K`（macOSは`Cmd+K`）でも開ける。VitePress標準のローカル検索を使い、検索語を外部の検索サービスへ送信しない。日本語は文字単位と隣り合う2文字へ分割し、英語は単語単位で検索する。全角・半角は正規化し、複数の検索語はすべて含む文書を対象にする。Nodeとブラウザの辞書差で一致しなくなることを避けるため、辞書に依存しない分割を使う。
+
+左カラムには、文書のフォルダ構成に沿ったカテゴリと階層別リンクを表示する。カテゴリは初期状態で折りたたみ、閲覧中のカテゴリの表示は標準テーマの動作に従う。起動・ビルド時に、最初のH1見出しを表示名としてMarkdownを自動登録する。起動中に文書を追加・改名した場合は開発サーバーを再起動する。ドットで始まるフォルダとシンボリックリンクは一覧へ含めない。
+
+`mermaid`コードフェンスは、固定したMermaid 13.0.0でブラウザ上のSVGへ描画する。表示用ライブラリは必要なページで遅延読み込みし、厳格モードを使う。明暗どちらのテーマでも図の背景は白とする。読み込み中・JavaScript無効時はソースを表示し、描画に失敗した場合はメッセージとソースを残す。Mermaid CLIやグローバルmiseの導入は、サイト上の描画には不要。
+
+### GitHub Pagesへの公開
+
+Pagesは [公開文書一覧](.vitepress/published-pages.json) に登録したMarkdownだけをビルドし、同じ文書を左カラムと検索の対象にする。初回は引き継ぎ2文書、`reviews/` の監査・履歴、Proton Pass運用手順、Termux・Yaziの実機記録を除いた31文書を対象とする。対象外の文書への相対リンクは、クエリや節へのリンクを保ったままGitHubの原文へつなぐ。通常のローカル閲覧では全Markdownを扱う。
+
+文書を新規追加・改名した場合、公開文書一覧への登録前に公開可否を確認する。登録済みの文書を変更する場合も、追加した本文・ログ・引用・埋め込み・画像を確認する。端末固有のパスや識別子、認証・復旧手順、監査・実機記録が含まれる場合は、Pagesへの配信と全文検索の対象にしてよいか判断する。別ブランチの取り込み時は、追加文書に加えて、すでに公開対象の文書へ入る差分も確認する。公開を承認した文書だけを一覧へ登録する。
+
+[公開用ワークフロー](../.github/workflows/docs-pages.yml)は、対象の文書・依存定義・ワークフローが変更されたPRでテストとビルドを行う。mainへの反映時、またはmainを選んだ手動実行時には、成功したビルドの`docs/.vitepress/dist-pages/`だけをPagesへ送る。PRとmain以外の手動実行からは公開しない。既存の`check`ワークフローとGitフックは変更しない。
+
+CIはNode 24と`package.json`指定のpnpmを使い、lockfileに沿って依存を導入する。Actionsはcommit SHAへ固定する。ビルドジョブの権限は`contents: read`とし、公開ジョブだけに`pages: write`・`id-token: write`を与える。独自PATや認証情報の追加は不要。
+
+初回は、利用者がリポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** に設定する。`github-pages` environmentの公開元はmainを許可する。ワークフローの`configure-pages`は`enablement: false`とし、未設定のPagesを自動で有効化しない。設定を確認してからワークフローをmainへ反映する。手動で再公開する場合は、**Actions → documentation Pages → Run workflow** でmainを選ぶ。[GitHub Pagesの公式手順](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)を参照する。
+
+標準の公開先は`https://shioyakizakana.github.io/dotfiles/`を想定し、Pages用ビルドだけ`/dotfiles/`をbaseへ指定する。通常のローカル開発のbaseは`/`を維持する。公開先でのパスを事前に確認する場合は、次を実行して表示されたURLの`/dotfiles/`を開く。
+
+```sh
+mise run docs:build:pages
+mise run docs:preview:pages
+```
+
+リポジトリ名や公開先のパスを変更する場合は、[VitePress設定](.vitepress/config.mjs)のPages用baseを見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。PR #43ではPages用のCIビルドが成功した。公開文書一覧の導入後に行ったローカル検証と、GitHub Actionsでの確認範囲は[文書サイトの検証](testing/checks.md#文書サイトの検証)を参照する。Pagesへのデプロイと公開先の表示は未確認。
 
 ## ソースの配置
 

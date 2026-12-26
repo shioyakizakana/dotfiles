@@ -1,0 +1,20 @@
+{
+  "name": "dotfiles-docs",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:build:pages": "DOTFILES_DOCS_PAGES=1 vitepress build docs",
+    "docs:preview:pages": "DOTFILES_DOCS_PAGES=1 vitepress preview docs",
+    "docs:preview": "vitepress preview docs",
+    "docs:test": "node --test docs/.vitepress/config.test.mjs"
+  },
+  "devDependencies": {
+    "mermaid": "13.0.0",
+    "vitepress": "1.6.4"
+  }
+}

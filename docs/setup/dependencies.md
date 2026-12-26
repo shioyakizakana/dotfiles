@@ -17,6 +17,7 @@
 | Rust補助ツール・nimlsp | 同じmise処理の後半でrustup・nimbleを使う | 各処理の失敗を終了状態で伝える。nimlspはNimとのビルド時版も確認し、不一致なら[復旧手順](nimlsp-recovery.md)を案内して停止する |
 | chafa・resvg・フォントなど | Homebrew対象環境では`home/dot_Brewfile` | chafaは導入失敗のためmise一覧から除外済み。復活や他方式への自動移行は行わない |
 | TideFTPのパスワード保存 | prootは通常適用のAPTで`dbus`・`gnome-keyring`・`libglib2.0-bin`を準備 | `tideftp-proot`で手動解除する。推奨パッケージによるPAM連携の追加は行わない。[専用手順](tideftp.md#proot-ubuntuでパスワードを保存する)を参照 |
+| 文書サイトのVitePress・Mermaid | リポジトリの`package.json`と`pnpm-lock.yaml`。既存のmise管理Node・pnpmを使用し、ルートの`mise.toml`の`docs:*`タスクから操作 | グローバルへは導入しない。[文書サイトの手順](../README.md#vitepressで文書を読む)を参照。Termuxネイティブのビルドは未確認 |
 | Mermaid CLI（mmdc） | Ubuntu系のmiseで`npm:@mermaid-js/mermaid-cli`を導入 | npm系の3日間保留を適用。Termuxにはこのmise設定を展開しない。描画用ブラウザは別途確認 |
 | textlintのnpm依存 | 展開後に利用者が`npm ci`で準備 | ラッパーが不足と準備先を表示する。実行時の自動導入は行わない |
 
@@ -31,7 +32,7 @@ proot UbuntuではHomebrewを省くため、Brewfileの内容は準備されな�
 | ファイル | 共通化する内容 |
 | --- | --- |
 | `env.sh` | TMPDIR、Go・pnpm・fzfのパス、EDITOR、LANG・LANGUAGE、既存ディレクトリのPATH追加、端末取得時のGPG_TTY更新 |
-| `aliases.sh` | コマンド置換、eza、ホーム・chezmoiへの移動、LazyGit起動、upd |
+| `aliases.sh` | gomiによるrmの置換、pdrive、chezmoiへの移動、LazyGit起動、upd |
 | `functions.sh` | Neovimのlockfileスナップショットを操作する`nvim_snapshot`関数 |
 
 BashもZshと同じ共通設定を使う。PATHは存在するディレクトリだけを末尾へ追加し、再読み込みで同じ項目を増やさない。
@@ -41,23 +42,41 @@ BashもZshと同じ共通設定を使う。PATHは存在するディレクトリ
 ### PATHとランタイムの扱い
 
 共通の`env.sh`ではnpmを実行せず、mise管理のランタイムやCLIのPATHは各シェルの`mise activate`に任せる。Termuxのpkg由来のPATHも維持する。
+
+proot Ubuntu専用の処理では、実行可能な`~/.local/bin/mise`があればそのディレクトリを先頭へ置く。さらに`/data/data/com.termux/files/usr`とその配下のPATH項目を末尾へ移し、Ubuntu側を優先する。Ubuntu側・Termux側それぞれの並び順を保ち、重複する項目を除く。Termux本体とその他の環境には、この並べ替えを適用しない。
+
 mise外のnpmグローバル導入を使う場合は、共通設定の読み込み前に`NPM_GLOBAL_PREFIX`を明示する。絶対パスで、その配下の`bin`が存在するときだけPATHへ追加する。未設定・空・相対パスの場合は追加せず、指定済みの値も変更しない。Nodeの版ごとに切り替えるツールはmiseで管理し、共通設定にはインストール先を固定しない。
 旧設定が自動取得した値がシェルに残る場合は、手動指定していないことを確認して`unset NPM_GLOBAL_PREFIX`を実行し、新しいシェルで確認する。
 
 ### 共通の操作と任意拡張
 
-`upd`は管理対象の`~/.local/bin/update_apps`を呼ぶ。例えば`upd apt`のように更新対象を指定する。コマンド置換のエイリアスは、対応するツールがPATHにある場合だけ定義する。導入担当と手動準備は[設定の依存一覧](dependencies.md)を参照する。
+`upd`は管理対象の`~/.local/bin/update_apps`を呼ぶ。例えば`upd apt`のように更新対象を指定する。導入担当と手動準備は[設定の依存一覧](dependencies.md)を参照する。
 reload、プロンプト、補完、キー操作、mise・zoxide・atuinなどのシェル別初期化は各シェルの設定に残す。SSH_AUTH_SOCKも既存どおりZsh側だけで設定する。
 
 旧構成の`~/scripts/shell/funciton.sh`は、読み取り可能な場合だけ任意拡張として読み込む。既存端末の手動配置を引き続き利用できるが、その内容はリポジトリで管理・検証していない。
 共通モジュールは管理対象なので、適用時は`env.sh`・`aliases.sh`・`functions.sh`と読み込み側のBash・Zsh設定をまとめて反映する。`.bashrc`や`.zshrc`だけを先に反映すると共通ファイルを読み込めない。
 
+`cat`・`grep`・`man`・`find`・`ls`は標準コマンドのまま使う。共通のコマンド置換は、`gomi`がPATHにある場合の`rm='gomi'`。`gomi`未導入時の`rm`は通常の削除コマンドなので、ゴミ箱への移動を期待しない。
 
-`bat`・`gomi`・`rg`・`tldr`・`fd`・`eza`がPATHにある場合だけ、対応する共通エイリアスを定義する。不足時は通常の`cat`・`rm`・`grep`・`man`・`find`・`ls`を利用できる。特に`gomi`未導入時の`rm`は通常の削除コマンドなので、ゴミ箱への移動を期待しない。
+Bashでは、`eza`がPATHにある場合に`.bash_aliases`で`el`・`ll`・`la`・`l`・`lt`・`lta`を定義する。Zshでは同じ短縮名をzenoのスニペットとして使う。`~/.config/zeno/cli-snippets.yml`には、ほかに`bcat`・`rgn`・`fdf`・`tl`などを定義している。Zshの対話入力でSpaceやEnterを押して展開する設定であり、Bashやスクリプトから呼べるエイリアスではない。展開先のツールが未導入でもスニペットは定義されるため、使うツールを別途用意する。
+
+Gitの一部の短縮操作は`~/.config/zeno/git.yml`へ移した。例えば`git co`は`gco`から`git checkout`への展開、`git graph`は`ggraph`からログ表示への展開を使う。Git設定には`current`・`aliases`・`size`を残している。従来のスニペット`g`・`gs`・`gc`・`gd`は定義していない。現在のキーワードと展開内容は各YAMLファイルを参照する。
 
 Zshの外部プラグインは、対応するファイルが読み取り可能な場合だけ読み込む。fzfのCtrl-Tには実行ファイルとGit取得された2本のシェル設定が必要。zenoにはそれらに加えてdenoとzenoのbootstrapが必要になる。欠落時はその連携を有効にしない。fzf本体とシェル設定のバージョン互換性は実端末で確認する。
 
-導入状況は、使う環境で次のように確認する。値や認証情報は表示しない。
+`.zshrc`末尾の`~/.fzf.zsh`は、`_FZF_LAZY_LOADED`が未設定または空で、ファイルを読み取り可能な場合だけ読み込む。管理対象のfzf初期化が完了してフラグが空でなければ、旧設定を読み込まず、先に設定したzeno・fzfのキーバインドを維持する。この条件はZshだけに適用し、Bashの`~/.fzf.bash`の読み込みは変えない。
+
+### zeno・fzfの診断
+
+通常の起動では診断ログを表示しない。`DOTFILES_DEBUG_ZENO=1 zsh`で対話シェルを開くと、zeno・fzfの初期化段階と失敗箇所を標準エラーへ表示する。`.zshrc`末尾では`[zshrc][DEBUG] Final key bindings:`に続けてTab・Ctrl-R・Ctrl-Tの最終的な割り当ても表示する。旧設定を読み込む場合は、その後の割り当てを確認できる。確認後は`exit`で元のシェルへ戻る。
+
+新しいZshでは`zeno-doctor`で実行ファイルの選択と版、プラグインのrevision、ファイルの存在、対象の環境変数、ウィジェット、キーバインドを確認できる。診断結果にはローカルパスと環境変数の値が含まれるため、共有前に内容を確認する。この関数は`[NG]`があっても終了コード0を返すため、表示内容で判断する。スニペットの展開や外部コマンドの正常動作までは保証しない。
+
+Proot UbuntuとTermux本体でのスニペット展開・ファジー補完は利用者から成功報告を受けた。[実機確認の記録](../testing/termux-checklist.md#zenofzfのスニペット展開と補完)を参照する。
+
+### 導入状況の確認
+
+導入状況は、使う環境で次のように確認する。以下の確認コマンドは環境変数や認証情報を表示しない。
 
 Ubuntu系とTermuxでは`bash bootstrap/bootstrap-tools.sh --check`も利用できる。手動準備する依存を含めて存在を表示し、ディレクトリの作成や導入処理は行わない。未導入でも確認コマンドは正常終了するため、表示された`[--]`を確認する。Termuxではpkg管理対象の導入状況も表示し、Homebrewは`[SKIP]`と表示する。pass-cliの起動や実認証は行わない。
 
@@ -93,16 +112,15 @@ Termux本体では、利用者が`make bootstrap-tools`による追加対象の�
 
 ## tealdeerからtlrcへの移行
 
-Ubuntu系のmise設定は`tealdeer`を外し、`github:tldr-pages/tlrc`へ置き換えた。tlrcが提供するコマンドも`tldr`なので、既存の`man='tldr'`と`tldr`の呼び出しは維持する。`tlrc`というコマンドへの書き換えは不要。[tlrcの導入・利用手順](https://github.com/tldr-pages/tlrc#installation)
+Ubuntu系のmise設定は`tealdeer`を外し、`github:tldr-pages/tlrc`へ置き換えた。tlrcが提供するコマンドも`tldr`なので、`tldr`の呼び出しは維持する。Zshでは`tl`スニペットからも展開できる。`man`は標準コマンドとして使い、`tlrc`というコマンドへの書き換えは不要。[tlrcの導入・利用手順](https://github.com/tldr-pages/tlrc#installation)
 
 以下は利用者が選択して行う適用・導入手順。Termux本体では実行しない。
 
-1. 管理ソースと差分を確認し、mise設定と共通エイリアスを反映する。
+1. 管理ソースと差分を確認し、mise設定を反映する。
 
    ```shell
    chezmoi apply --exclude=scripts --refresh-externals=never \
-     "$HOME/.config/mise/config.toml" \
-     "$HOME/.config/shell/aliases.sh"
+     "$HOME/.config/mise/config.toml"
    ```
 
 2. HOMEのmise設定に従いtlrcを導入し、選択される実行ファイルと起動を確認する。
@@ -113,10 +131,10 @@ Ubuntu系のmise設定は`tealdeer`を外し、`github:tldr-pages/tlrc`へ置き
    MISE_AUTO_INSTALL=0 mise --cd "$HOME" exec -- tldr --version
    ```
 
-3. 新しいシェルを開き、`type -a tldr`と`alias man`を確認する。`tldr`がtlrcの配置を指していなければ、古い手動配置やshim、PATHの順序を確認してから進む。Bashはmiseの初期化より前にエイリアスを読むため、tlrcが見える状態でも`man`エイリアスが未定義なら、`. "$HOME/.config/shell/aliases.sh"`で再読込する。既存tealdeerを先に削除して回避しない。
+3. 新しいシェルを開き、`type -a tldr`と`tldr --version`を確認する。`tldr`がtlrcの配置を指していなければ、古い手動配置やshim、PATHの順序を確認してから進む。既存tealdeerを先に削除して回避しない。
 4. 必要なら`tldr --update`でtlrcのページキャッシュを取得する。この操作は通信を伴い、自動テストやシェル起動からは行わない。
 
-既存tealdeerの設定・キャッシュ・実行ファイルは自動削除せず、tlrcへコピーもしない。個人設定が必要な場合はtlrc側の仕様を確認して移す。Termuxはtlrcを無理にビルドせず、従来のtealdeerと同じエイリアスを維持する。
+既存tealdeerの設定・キャッシュ・実行ファイルは自動削除せず、tlrcへコピーもしない。個人設定が必要な場合はtlrc側の仕様を確認して移す。Termuxはtlrcを無理にビルドせず、従来のtealdeerを`tldr`として利用する。
 
 ## Neovim
 
@@ -359,6 +377,8 @@ miseの不足確認は、導入前と導入後の両方で終了コードと標�
 外部スキルの確認・更新は[外部スキルと文章チェック](#外部スキルと文章チェック)を参照する。
 
 ## Mermaidの描画
+
+VitePressサイトでは、リポジトリの開発依存に固定したMermaid 13.0.0をブラウザへ配信する。サイトの描画はmmdcやブラウザの別途導入を必要としない。ヘッダー検索・階層一覧と合わせた仕様は[文書サイトの案内](../README.md#図・検索・文書一覧)を参照する。以下は、サイトとは別にCLIから画像を作成する手順である。
 
 Ubuntu系のmise一覧にMermaid CLIを含める。パッケージ名は`@mermaid-js/mermaid-cli`、実行コマンドは`mmdc`。導入は通常のmise処理に従い、設定の追加だけで実インストール済みとは扱わない。CLIの導入時には依存するブラウザの取得が発生する場合がある。
 

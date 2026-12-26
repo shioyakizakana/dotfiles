@@ -1,0 +1,92 @@
+snippets:
+  # ========================================
+  # bat: File viewer
+  # ========================================
+
+  - name: bat without paging
+    keyword: bcat
+    snippet: bat --paging=never
+
+  - name: bat plain output
+    keyword: bplain
+    snippet: bat --paging=never --style=plain --color=never
+
+  - name: bat line numbers
+    keyword: bnum
+    snippet: bat --style=numbers --paging=never
+
+  # ========================================
+  # ripgrep: Text search
+  # ========================================
+
+  - name: ripgrep with line numbers
+    keyword: rgn
+    snippet: rg --line-number
+
+  - name: ripgrep including hidden files
+    keyword: rgh
+    snippet: rg --hidden --glob '!.git/**'
+
+  - name: ripgrep files only
+    keyword: rgl
+    snippet: rg --files-with-matches
+
+  - name: ripgrep case insensitive
+    keyword: rgi
+    snippet: rg --ignore-case
+
+  # ========================================
+  # fd: File search
+  # ========================================
+
+  - name: fd files
+    keyword: fdf
+    snippet: fd --type f
+
+  - name: fd directories
+    keyword: fdd
+    snippet: fd --type d
+
+  - name: fd with extension
+    keyword: fde
+    snippet: fd --extension
+
+  - name: fd including hidden files
+    keyword: fdh
+    snippet: fd --hidden --exclude .git
+
+  # ========================================
+  # tldr: Command reference
+  # ========================================
+
+  - name: tldr command reference
+    keyword: tl
+    snippet: tldr
+
+  # ========================================
+  # eza: Directory listing
+  # ========================================
+
+  - name: eza list
+    keyword: el
+    snippet: eza --group-directories-first
+
+  - name: eza long list including hidden
+    keyword: ll
+    snippet: eza -alhF --group-directories-first
+
+  - name: eza list including hidden
+    keyword: la
+    snippet: eza -a --group-directories-first
+
+  - name: eza long list
+    keyword: l
+    snippet: eza -lhF --group-directories-first
+
+  - name: eza tree
+    keyword: lt
+    snippet: eza --tree --level=2 --group-directories-first
+
+  - name: eza tree including hidden
+    keyword: lta
+    snippet: eza --tree --level=2 -a --group-directories-first

@@ -228,7 +228,7 @@ PAT、秘密鍵、復号結果、環境変数の値の一覧は添付しない�
 
 グローバルの標準設定では、以下のファイルを作成する。プロジェクト用の配置は[保存構造](#プロファイル別の保存構造)を参照する。
 
-```tree
+```text
 ~/.local/share/
 ├── age/
 │   ├── id_proton_pat.age
@@ -661,7 +661,7 @@ Bashは~/.config/bash/completions/proton-pass.bashを.bashrcから読む。Zsh�
 
 想定する配置先は以下の通り。
 
-```tree
+```text
 ~/.local/bin/
 ├── init-proton-pass
 ├── proton-pass

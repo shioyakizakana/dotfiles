@@ -58,7 +58,16 @@ done
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-if [[ -r "$HOME/.fzf.zsh" ]]; then
-  source "$HOME/.fzf.zsh"
+# 管理対象のfzf初期化が完了していない場合のみ旧構成の設定を読み込む。
+if [[ -z "${_FZF_LAZY_LOADED:-}" &&
+      -r "$HOME/.fzf.zsh" ]]; then
+   source "$HOME/.fzf.zsh"
+fi
+
+if [[ "${DOTFILES_DEBUG_ZENO:-0}" == 1 ]]; then
+  printf '[zshrc][DEBUG] Final key bindings:\n' >&2
+  bindkey '^I' >&2
+  bindkey '^R' >&2
+  bindkey '^T' >&2
 fi
 
