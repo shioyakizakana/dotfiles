@@ -41,3 +41,4 @@ node_modules/
 /docs/.vitepress/cache/
 /docs/.vitepress/.temp/
 /docs/.vitepress/dist/
+/docs/.vitepress/dist-pages/

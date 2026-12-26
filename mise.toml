@@ -8,7 +8,7 @@ description = "文書サイトの開発サーバーを起動する"
 run = "pnpm docs:dev --host 127.0.0.1"
 
 [tasks."docs:test"]
-description = "文書サイトのリンク変換をテストする"
+description = "文書サイトのリンク・検索・サイドバー・描画設定をテストする"
 run = "pnpm docs:test"
 
 [tasks."docs:build"]
@@ -21,11 +21,11 @@ run = "pnpm docs:preview --host 127.0.0.1"
 
 [tasks."docs:build:pages"]
 description = "文書サイトをGitHub Pages用にビルドする"
-run = "pnpm docs:build --base /dotfiles/"
+run = "pnpm docs:build:pages"
 
 [tasks."docs:preview:pages"]
 description = "GitHub Pages用ビルドをプレビューする"
-run = "pnpm docs:preview --base /dotfiles/ --host 127.0.0.1"
+run = "pnpm docs:preview:pages --host 127.0.0.1"
 
 [tasks."docs:check"]
 description = "文書テストとGitHub Pages用ビルドを順に実行する"

@@ -11,7 +11,7 @@ const categories = {
 };
 
 // shortcut: 一覧は起動・ビルド時に生成する。文書追加の即時反映が必要なら監視を追加する。
-export function createSidebar(root) {
+export function createSidebar(root, publishedPages) {
   function readDirectory(directory, relative = '') {
     return readdirSync(directory, { withFileTypes: true })
       .filter((entry) => !entry.name.startsWith('.'))
@@ -24,6 +24,7 @@ export function createSidebar(root) {
           return items.length ? [{ text: categories[entry.name] ?? entry.name, collapsed: true, items }] : [];
         }
         if (!entry.isFile() || !entry.name.endsWith('.md')) return [];
+        if (publishedPages && !publishedPages.has(route)) return [];
         const title = readFileSync(file, 'utf8').match(/^# (.+)$/m)?.[1] ?? entry.name.slice(0, -3);
         return [{ text: title, link: route === 'README.md' ? '/' : '/' + route.slice(0, -3) }];
       });

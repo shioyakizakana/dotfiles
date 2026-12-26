@@ -118,24 +118,24 @@ mise run docs:preview
 | --- | --- |
 | `mise run docs:install` | lockfileに従って依存を導入 |
 | `mise run docs:dev` | 127.0.0.1で開発サーバーを起動 |
-| `mise run docs:test` | リンク変換テスト |
+| `mise run docs:test` | リンク・検索・サイドバー・描画設定のテスト |
 | `mise run docs:build` | 通常のローカル用ビルド |
 | `mise run docs:preview` | 通常のローカル用プレビュー |
 | `mise run docs:build:pages` | `/dotfiles/`をbaseとしたPages用ビルド |
 | `mise run docs:preview:pages` | Pages用プレビュー |
 | `mise run docs:check` | テスト成功後にPages用ビルドを実行 |
 
-タスクはリポジトリのルートから実行されるため、リポジトリ内のサブディレクトリからも呼び出せる。依存導入は`docs:install`だけが担当し、他のタスクから自動では実行しない。プレビューは再ビルドしない。通常用とPages用は出力先を共有するため、開くプレビューと同じ種類のビルドを先に実行する。
+タスクはリポジトリのルートから実行されるため、リポジトリ内のサブディレクトリからも呼び出せる。依存導入は`docs:install`だけが担当し、他のタスクから自動では実行しない。プレビューは再ビルドしない。通常用は `docs/.vitepress/dist/`、Pages用は `docs/.vitepress/dist-pages/` に出力する。開くプレビューと同じ種類のビルドを先に実行する。
 
-mise定義は`docs:*`タスクだけを追加し、グローバルのツール・環境変数や既存タスクの定義は変更しない。既存のpnpm scriptsを呼び出す構成で、pnpmからの直接実行も維持する。Makefile・Gitフック・GitHub Actionsのpnpm呼び出しは変更しない。[miseのタスク仕様](https://mise.jdx.dev/tasks/toml-tasks.html)を参照する。
+mise定義は`docs:*`タスクだけを追加し、グローバルのツール・環境変数や既存タスクの定義は変更しない。既存のpnpm scriptsを呼び出す構成で、pnpmからの直接実行も維持する。CIは同じpnpm scriptsを直接実行する。[miseのタスク仕様](https://mise.jdx.dev/tasks/toml-tasks.html)を参照する。
 
-[ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`をトップページへ変換し、`docs/`外の相対リンクとJSON等のソースファイルへのリンクは、サイト生成時だけGitHubのmainブランチへのリンクに変換する。`docs/README.md`へのリンクはトップページへ変換する。Markdown内の相対リンクは維持する。PRの変更がmainへ入るまでは、そのリンク先に変更内容が表示されない場合がある。
+[ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`はトップページとして生成する。ビルド時は相対リンクの参照先が存在し、ファイル名とフォルダ名が一致することを確認する。サイト内の文書へのリンクはサイト内へ、ソースファイルやフォルダへのリンクはGitHubのmain上の原文へ変換する。Markdown内の相対リンクはそのまま残す。PR内の新規ファイルへGitHubから移動できるのはmainへ取り込んだ後となる。
 
-Proot Ubuntuで依存の導入・リンク変換テスト・サイトのビルドを確認した。出力先は`docs/.vitepress/dist/`で、キャッシュとともにGit管理から除外する。利用者はProot Ubuntuの通常のローカル開発環境で、ブラウザからの文書移動・サイドバー・目次・文書間リンク・GitHubへのリンクと、日本語・コードブロックの表示を確認済み。Termuxネイティブでのビルドは未確認。Mermaidの図・全文検索・カテゴリ一覧の仕様は次節を参照する。
+Proot Ubuntuで依存の導入、サイトのテスト、通常ビルドとPages用ビルドを確認した。利用者はProot Ubuntuの通常のローカル開発環境で、ブラウザからの文書移動・サイドバー・目次・文書間リンク・GitHubへのリンクと、日本語・コードブロックの表示を確認済み。Termuxネイティブでのビルドは未確認。Mermaidの図・全文検索・カテゴリ一覧の仕様は次節を参照する。
 
 ### 図・検索・文書一覧
 
-ヘッダーの「文書を検索」から、全40文書の見出しと本文を検索する。`Ctrl+K`（macOSは`Cmd+K`）でも開ける。VitePress標準のローカル検索を使い、検索語を外部の検索サービスへ送信しない。日本語は文字単位と隣り合う2文字へ分割し、英語は単語単位で検索する。全角・半角は正規化し、複数の検索語はすべて含む文書を対象にする。Nodeとブラウザの辞書差で一致しなくなることを避けるため、辞書に依存しない分割を使う。
+ヘッダーの「文書を検索」から、閲覧中のサイトに含まれる文書の見出しと本文を検索する。`Ctrl+K`（macOSは`Cmd+K`）でも開ける。VitePress標準のローカル検索を使い、検索語を外部の検索サービスへ送信しない。日本語は文字単位と隣り合う2文字へ分割し、英語は単語単位で検索する。全角・半角は正規化し、複数の検索語はすべて含む文書を対象にする。Nodeとブラウザの辞書差で一致しなくなることを避けるため、辞書に依存しない分割を使う。
 
 左カラムには、文書のフォルダ構成に沿ったカテゴリと階層別リンクを表示する。カテゴリは初期状態で折りたたみ、閲覧中のカテゴリの表示は標準テーマの動作に従う。起動・ビルド時に、最初のH1見出しを表示名としてMarkdownを自動登録する。起動中に文書を追加・改名した場合は開発サーバーを再起動する。ドットで始まるフォルダとシンボリックリンクは一覧へ含めない。
 
@@ -143,9 +143,11 @@ Proot Ubuntuで依存の導入・リンク変換テスト・サイトのビル�
 
 ### GitHub Pagesへの公開
 
-公開対象は`docs/`配下の全Markdown。ナビゲーションへの登録有無でビルド対象を絞らず、setup・testing・reviews・引き継ぎ等を含める。現在の対象は40文書で、ルートのREADME・AGENTS・スキル文書はGitHubへのリンクとして扱う。
+Pagesは [公開文書一覧](.vitepress/published-pages.json) に登録したMarkdownだけをビルドし、同じ文書を左カラムと検索の対象にする。初回は引き継ぎ2文書、`reviews/` の監査・履歴、Proton Pass運用手順、Termux・Yaziの実機記録を除いた31文書を対象とする。対象外の文書への相対リンクは、クエリや節へのリンクを保ったままGitHubの原文へつなぐ。通常のローカル閲覧では全Markdownを扱う。
 
-[公開用ワークフロー](../.github/workflows/docs-pages.yml)は、対象の文書・依存定義・ワークフローが変更されたPRでテストとビルドを行う。mainへの反映時、またはmainを選んだ手動実行時には、成功したビルドの`docs/.vitepress/dist/`だけをPagesへ送る。PRとmain以外の手動実行からは公開しない。既存の`check`ワークフローとGitフックは変更しない。
+文書を新規追加・改名した場合、公開文書一覧への登録前に公開可否を確認する。登録済みの文書を変更する場合も、追加した本文・ログ・引用・埋め込み・画像を確認する。端末固有のパスや識別子、認証・復旧手順、監査・実機記録が含まれる場合は、Pagesへの配信と全文検索の対象にしてよいか判断する。別ブランチの取り込み時は、追加文書に加えて、すでに公開対象の文書へ入る差分も確認する。公開を承認した文書だけを一覧へ登録する。
+
+[公開用ワークフロー](../.github/workflows/docs-pages.yml)は、対象の文書・依存定義・ワークフローが変更されたPRでテストとビルドを行う。mainへの反映時、またはmainを選んだ手動実行時には、成功したビルドの`docs/.vitepress/dist-pages/`だけをPagesへ送る。PRとmain以外の手動実行からは公開しない。既存の`check`ワークフローとGitフックは変更しない。
 
 CIはNode 24と`package.json`指定のpnpmを使い、lockfileに沿って依存を導入する。Actionsはcommit SHAへ固定する。ビルドジョブの権限は`contents: read`とし、公開ジョブだけに`pages: write`・`id-token: write`を与える。独自PATや認証情報の追加は不要。
 
@@ -158,7 +160,7 @@ mise run docs:build:pages
 mise run docs:preview:pages
 ```
 
-リポジトリ名や公開先のパスを変更する場合は、miseタスクとワークフローのbaseも見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。Pagesでの実ビルド・デプロイと公開先の表示は、ワークフロー追加時点では未実施。公開前に、引き継ぎ・検証記録もインターネット上へ公開する内容でよいか確認する。
+リポジトリ名や公開先のパスを変更する場合は、[VitePress設定](.vitepress/config.mjs)のPages用baseを見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。PR #43ではPages用のCIビルドが成功した。公開文書一覧の導入後に行ったローカル検証と、GitHub Actionsでの確認範囲は[文書サイトの検証](testing/checks.md#文書サイトの検証)を参照する。Pagesへのデプロイと公開先の表示は未確認。
 
 ## ソースの配置
 
