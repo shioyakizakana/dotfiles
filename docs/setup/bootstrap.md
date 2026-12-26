@@ -150,7 +150,7 @@ chezmoi init shioyakizakana
 
 Gitの3項目は`promptStringOnce`で入力し、chezmoiのローカル設定の`[data]`へ保存する。保存済みの文字列は再初期化でも再利用し、通常のテンプレート生成では入力を求めない。空欄・空白のみ・制御文字を含む値は受け付けない。メールアドレスや署名鍵IDをVaultから取得する処理はなく、Git設定の生成にProton Passへのログインは不要である。GPG秘密鍵の導入・署名できる状態の準備は別途行う。
 
-グローバルPAT、provider、認証ラッパーとchezmoiの`[protonPass]`連携設定は維持する。今後のサービスAPIキー等の取得に備える運用であり、Git設定の切り離しを理由にPATの失効・削除や認証方式の変更は行わない。
+Git設定の移行後も、グローバルPAT・provider・認証ラッパーとchezmoiの `[protonPass]` 設定は引き続き利用できる。
 
 入力した環境名は`nativeUbuntu`、`wslUbuntu`、`qemuUbuntu`、`prootUbuntu`、`termux`のフラグへ変換する。保存される`linuxEnv`は環境名ではなく、Linux系環境かどうかを表す真偽値。再初期化では既存の環境フラグとproviderを引き継ぐ。
 
@@ -166,7 +166,7 @@ chezmoi execute-template '{{ .protonPassProvider }}'
 
 ### 2.4 既存環境のGit設定を移行する
 
-Git用の3項目がない既存環境では、テンプレート生成は説明付きで停止し、Vault参照には戻らない。切り替え前に既存のchezmoiローカル設定をリポジトリ外へバックアップし、現在使用しているGit設定値を利用者が確認する。以下は実環境で行う操作であり、Codexの検証では実行していない。
+既存環境では、新しいテンプレートを適用する前にchezmoiのローカル設定へGit用の3項目を追加する。いずれかの項目が未設定の場合、テンプレートの生成時に不足している項目が表示される。まずローカル設定をリポジトリ外へバックアップし、現在のGit設定値を確認する。
 
 ```shell
 git config --global --get user.name
@@ -182,8 +182,6 @@ gitUserName = "Example User"
 gitUserEmail = "user@example.invalid"
 gitSigningKey = "YOUR_GPG_KEY_ID_OR_FINGERPRINT"
 ```
-
-初期入力を使う場合は、ローカル設定をバックアップしたうえで`chezmoi init --apply=false`を実行する方法もある。既存テンプレートが出力しない独自設定は再生成で失われ得るため、独自設定がある環境では上記の追記を使う。
 
 設定後はGit設定だけの差分を確認し、問題がなければ適用する。導入・認証スクリプトとexternalsの更新を対象にしない。
 
