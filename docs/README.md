@@ -103,20 +103,62 @@ flowchart TD
 
 VitePress 1.6.4をリポジトリの開発依存として固定し、`pnpm-lock.yaml`で依存関係を管理する。mise管理のNodeとpnpmを使用し、グローバルへのVitePress追加やchezmoiの適用は不要。必要な版はルートの`package.json`を参照する。
 
-リポジトリのルートから実行する。
+日常の操作は、リポジトリの[miseタスク](../mise.toml)にまとめる。初回は定義を確認して信頼し、必要な依存を明示的に導入する。
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm docs:test
-pnpm docs:dev --host 127.0.0.1
-# サーバーを終了してからビルドとプレビューを行う。
-pnpm docs:build
-pnpm docs:preview --host 127.0.0.1
+mise trust mise.toml
+mise run docs:install
+mise run docs:dev
+# Ctrl+Cで終了してからビルドとプレビューを行う。
+mise run docs:build
+mise run docs:preview
 ```
 
-[ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`をトップページへ変換し、`docs/`外の相対リンクはサイト生成時だけGitHubのmainブランチへのリンクに変換する。Markdown内の相対リンクは維持する。PRの変更がmainへ入るまでは、そのリンク先に変更内容が表示されない場合がある。
+| タスク | 内容 |
+| --- | --- |
+| `mise run docs:install` | lockfileに従って依存を導入 |
+| `mise run docs:dev` | 127.0.0.1で開発サーバーを起動 |
+| `mise run docs:test` | リンク変換テスト |
+| `mise run docs:build` | 通常のローカル用ビルド |
+| `mise run docs:preview` | 通常のローカル用プレビュー |
+| `mise run docs:build:pages` | `/dotfiles/`をbaseとしたPages用ビルド |
+| `mise run docs:preview:pages` | Pages用プレビュー |
+| `mise run docs:check` | テスト成功後にPages用ビルドを実行 |
 
-Proot Ubuntuで依存の導入・リンク変換テスト・サイトのビルドを確認した。出力先は`docs/.vitepress/dist/`で、キャッシュとともにGit管理から除外する。ブラウザでの表示とTermuxネイティブでのビルドは未確認。Mermaid描画用プラグインと公開用CIは追加していないため、サイトではMermaidのコードを表示する。公開時には配置先に応じた`base`の設定が必要。
+タスクはリポジトリのルートから実行されるため、リポジトリ内のサブディレクトリからも呼び出せる。依存導入は`docs:install`だけが担当し、他のタスクから自動では実行しない。プレビューは再ビルドしない。通常用とPages用は出力先を共有するため、開くプレビューと同じ種類のビルドを先に実行する。
+
+mise定義は`docs:*`タスクだけを追加し、グローバルのツール・環境変数や既存タスクの定義は変更しない。既存のpnpm scriptsを呼び出す構成で、pnpmからの直接実行も維持する。Makefile・Gitフック・GitHub Actionsのpnpm呼び出しは変更しない。[miseのタスク仕様](https://mise.jdx.dev/tasks/toml-tasks.html)を参照する。
+
+[ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`をトップページへ変換し、`docs/`外の相対リンクとJSON等のソースファイルへのリンクは、サイト生成時だけGitHubのmainブランチへのリンクに変換する。`docs/README.md`へのリンクはトップページへ変換する。Markdown内の相対リンクは維持する。PRの変更がmainへ入るまでは、そのリンク先に変更内容が表示されない場合がある。
+
+Proot Ubuntuで依存の導入・リンク変換テスト・サイトのビルドを確認した。出力先は`docs/.vitepress/dist/`で、キャッシュとともにGit管理から除外する。利用者はProot Ubuntuの通常のローカル開発環境で、ブラウザからの文書移動・サイドバー・目次・文書間リンク・GitHubへのリンクと、日本語・コードブロックの表示を確認済み。Termuxネイティブでのビルドは未確認。Mermaidの図・全文検索・カテゴリ一覧の仕様は次節を参照する。
+
+### 図・検索・文書一覧
+
+ヘッダーの「文書を検索」から、全40文書の見出しと本文を検索する。`Ctrl+K`（macOSは`Cmd+K`）でも開ける。VitePress標準のローカル検索を使い、検索語を外部の検索サービスへ送信しない。日本語は文字単位と隣り合う2文字へ分割し、英語は単語単位で検索する。全角・半角は正規化し、複数の検索語はすべて含む文書を対象にする。Nodeとブラウザの辞書差で一致しなくなることを避けるため、辞書に依存しない分割を使う。
+
+左カラムには、文書のフォルダ構成に沿ったカテゴリと階層別リンクを表示する。カテゴリは初期状態で折りたたみ、閲覧中のカテゴリの表示は標準テーマの動作に従う。起動・ビルド時に、最初のH1見出しを表示名としてMarkdownを自動登録する。起動中に文書を追加・改名した場合は開発サーバーを再起動する。ドットで始まるフォルダとシンボリックリンクは一覧へ含めない。
+
+`mermaid`コードフェンスは、固定したMermaid 13.0.0でブラウザ上のSVGへ描画する。表示用ライブラリは必要なページで遅延読み込みし、厳格モードを使う。明暗どちらのテーマでも図の背景は白とする。読み込み中・JavaScript無効時はソースを表示し、描画に失敗した場合はメッセージとソースを残す。Mermaid CLIやグローバルmiseの導入は、サイト上の描画には不要。
+
+### GitHub Pagesへの公開
+
+公開対象は`docs/`配下の全Markdown。ナビゲーションへの登録有無でビルド対象を絞らず、setup・testing・reviews・引き継ぎ等を含める。現在の対象は40文書で、ルートのREADME・AGENTS・スキル文書はGitHubへのリンクとして扱う。
+
+[公開用ワークフロー](../.github/workflows/docs-pages.yml)は、対象の文書・依存定義・ワークフローが変更されたPRでテストとビルドを行う。mainへの反映時、またはmainを選んだ手動実行時には、成功したビルドの`docs/.vitepress/dist/`だけをPagesへ送る。PRとmain以外の手動実行からは公開しない。既存の`check`ワークフローとGitフックは変更しない。
+
+CIはNode 24と`package.json`指定のpnpmを使い、lockfileに沿って依存を導入する。Actionsはcommit SHAへ固定する。ビルドジョブの権限は`contents: read`とし、公開ジョブだけに`pages: write`・`id-token: write`を与える。独自PATや認証情報の追加は不要。
+
+初回は、利用者がリポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** に設定する。`github-pages` environmentの公開元はmainを許可する。ワークフローの`configure-pages`は`enablement: false`とし、未設定のPagesを自動で有効化しない。設定を確認してからワークフローをmainへ反映する。手動で再公開する場合は、**Actions → documentation Pages → Run workflow** でmainを選ぶ。[GitHub Pagesの公式手順](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)を参照する。
+
+標準の公開先は`https://shioyakizakana.github.io/dotfiles/`を想定し、Pages用ビルドだけ`/dotfiles/`をbaseへ指定する。通常のローカル開発のbaseは`/`を維持する。公開先でのパスを事前に確認する場合は、次を実行して表示されたURLの`/dotfiles/`を開く。
+
+```sh
+mise run docs:build:pages
+mise run docs:preview:pages
+```
+
+リポジトリ名や公開先のパスを変更する場合は、miseタスクとワークフローのbaseも見直す。[VitePressのbase設定](https://vitepress.dev/guide/deploy#setting-a-public-base-path)を参照する。Pagesでの実ビルド・デプロイと公開先の表示は、ワークフロー追加時点では未実施。公開前に、引き継ぎ・検証記録もインターネット上へ公開する内容でよいか確認する。
 
 ## ソースの配置
 

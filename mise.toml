@@ -1,0 +1,35 @@
+# リポジトリ内の文書作業だけを定義し、ツール指定とグローバル設定は継承する。
+[tasks."docs:install"]
+description = "文書サイトの依存をlockfileに従って導入する"
+run = "pnpm install --frozen-lockfile"
+
+[tasks."docs:dev"]
+description = "文書サイトの開発サーバーを起動する"
+run = "pnpm docs:dev --host 127.0.0.1"
+
+[tasks."docs:test"]
+description = "文書サイトのリンク変換をテストする"
+run = "pnpm docs:test"
+
+[tasks."docs:build"]
+description = "文書サイトをローカル用にビルドする"
+run = "pnpm docs:build"
+
+[tasks."docs:preview"]
+description = "ローカル用ビルドをプレビューする"
+run = "pnpm docs:preview --host 127.0.0.1"
+
+[tasks."docs:build:pages"]
+description = "文書サイトをGitHub Pages用にビルドする"
+run = "pnpm docs:build --base /dotfiles/"
+
+[tasks."docs:preview:pages"]
+description = "GitHub Pages用ビルドをプレビューする"
+run = "pnpm docs:preview --base /dotfiles/ --host 127.0.0.1"
+
+[tasks."docs:check"]
+description = "文書テストとGitHub Pages用ビルドを順に実行する"
+run = [
+  { task = "docs:test" },
+  { task = "docs:build:pages" },
+]
