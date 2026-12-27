@@ -82,6 +82,14 @@ done
 ''')
         self.environment["FIXTURE_BASH"] = BASH
         self.environment["FIXTURE_CHMOD"] = CHMOD
+        self.stub("npm", r'''
+[[ "$#" == 8 && "$1 $2 $3" == "install --global --prefix" && "$4" == "$HOME/.local" &&
+   "${*:5}" == "--ignore-scripts --no-audit --no-fund editprompt@2.1.0" ]] || exit 89
+printf 'npm editprompt\n' >> "$TRACE"
+mkdir -p "$4/bin"
+printf '#!%s\nexit 0\n' "$FIXTURE_BASH" > "$4/bin/editprompt"
+"$FIXTURE_CHMOD" 755 "$4/bin/editprompt"
+''')
         self.stub("bats", 'printf "Bats 1.13.0\\n"\n')
 
     def stub(self, name, code):
@@ -106,14 +114,16 @@ read_os_release() { ID="${FIXTURE_OS:-}"; PRETTY_NAME="${FIXTURE_OS:-Termux}"; }
         self.assertEqual({path.name for path in self.state.iterdir()}, PACKAGES)
         calls = self.trace.read_text().splitlines()
         self.assertEqual(calls.count("pkg update -y"), 1)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         requested = calls[1].split()[3:]
         self.assertEqual(len(requested), len(set(requested)))
-        self.assertTrue(all(call.startswith("pkg ") for call in calls))
+        self.assertTrue(calls[1].startswith("pkg install -y "))
+        self.assertEqual(calls[2], "npm editprompt")
         self.assertIn("[OK] pass-cli", result.stdout)
         self.assertIn("[OK] pkg:codex", result.stdout)
         self.assertIn("[SKIP] Homebrew", result.stdout)
-        self.assertFalse((self.home / ".local").exists())
+        self.assertIn("[OK] editprompt", result.stdout)
+        self.assertTrue((self.home / ".local/bin/editprompt").is_file())
 
     def test_repeated_termux_install_does_not_update_or_reinstall_packages(self):
         result = self.run_script()
@@ -122,6 +132,14 @@ read_os_release() { ID="${FIXTURE_OS:-}"; PRETTY_NAME="${FIXTURE_OS:-Termux}"; }
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text(), "")
+
+    def test_termux_editprompt_install_must_produce_an_executable(self):
+        for code in ("exit 1", "exit 0"):
+            with self.subTest(code=code):
+                self.stub("npm", code)
+                result = self.run_script()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("editprompt", result.stderr)
 
     def test_termux_installs_only_missing_packages(self):
         for name in ("git", "age", "python"):
@@ -138,6 +156,7 @@ read_os_release() { ID="${FIXTURE_OS:-}"; PRETTY_NAME="${FIXTURE_OS:-Termux}"; }
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("[OK] pass-cli", result.stdout)
         self.assertIn("[--] pkg:proton-pass-cli", result.stdout)
+        self.assertIn("[--] editprompt", result.stdout)
         self.assertIn("[--] pkg:codex", result.stdout)
         self.assertIn("[SKIP] Homebrew", result.stdout)
         self.assertIn("[OK] bats", result.stdout)
@@ -292,6 +311,7 @@ EOF
         calls = self.trace.read_text()
         self.assertIn("update\n", calls)
         self.assertIn("install -y ca-certificates curl git age build-essential procps file\n", calls)
+        self.assertNotIn("npm editprompt", calls)
         self.assertNotIn("pkg ", calls)
         self.assertNotIn("forbidden:", calls)
         self.assertIn("proot環境ではHomebrewの導入をスキップ", result.stderr)

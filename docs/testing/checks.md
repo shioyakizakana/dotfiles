@@ -20,6 +20,12 @@
 
 `make check-commit`と`make check-push`はGit hook用。ステージ済みソースの対象と、文書限定の判定条件は[Git hooksの説明](git-hooks.md)を参照する。pre-pushは静的検証を重ねず、動作テストを担当する。通常の全体確認とCIでは引き続き`make check`を使う。hookを省略したコミットや別環境で作ったコミットの静的検証は、手動の`make lint`またはCIで確認する。
 
+## Proot UbuntuでのCodex検証
+
+Proot UbuntuでCodexから検証コマンドを実行するときは、Codexのサンドボックスを使わず、承認された操作だけを実行する。この環境ではサンドボックスの起動時に `bwrap: open /proc/self failed` が出ることを確認した。
+
+対象を絞ったテストや静的検証を優先する。テストが設定や状態を書き込む場合は、一時ディレクトリとダミーデータを使う。疑似端末を使う検証中にTermuxが操作不能になった場合は、同じ検証を繰り返さず、確認できなかった項目と理由を記録する。
+
 ## 文書サイトの検証
 
 VitePressの依存を準備した環境では、`mise run docs:check`で文書サイトのテストと公開確認済みMarkdownのPages用ビルドを順に確認する。個別には`mise run docs:test`・`mise run docs:build:pages`を使う。これらは既存の`make check`とは別の検証で、CIでは同じpnpm scriptsを[公開用ワークフロー](../../.github/workflows/docs-pages.yml)から実行する。PRでは公開せず、mainで成功したビルドだけをデプロイする。起動・公開設定と確認範囲は[文書サイトの手順](../README.md#github-pagesへの公開)を参照する。

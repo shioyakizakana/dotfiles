@@ -199,6 +199,8 @@ APT/dpkg方式のTermuxを対象とする。Pacman方式、rootでのpkg操作�
 
 導入済みかどうかはローカルのdpkg情報で判断する。不足がある場合だけpkgで一覧を更新し、不足分を導入する。一覧更新はスクリプト内では1回にまとめ、pkg upgradeは実行しない。導入失敗や導入後のパッケージ確認失敗は異常終了とし、Linux向けバイナリの取得へは切り替えない。依存解決による既存パッケージの更新まで禁止するものではない。
 
+Termux本体では、pkgの導入後に `editprompt` がPATHにあるかを確認する。見つからない場合は、Termuxで動作確認済みの2.1.0をnpmで `~/.local` に導入する。確認だけなら `bash bootstrap/bootstrap-tools.sh --check` を使う。tmuxのAlt+qでNeovimが開き、既存の編集ペインがあればそこへ戻る。`--always-copy` でAndroidのクリップボードも使うには、Termux:APIと `termux-clipboard-set` が必要になる。Proot Ubuntuでは従来どおりmiseで導入する。
+
 ### 実機での確認手順
 
 利用者はTermux端末上で、次の順に確認する。以下は実機での操作手順であり、自動テストでは実行しない。
