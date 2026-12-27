@@ -73,6 +73,19 @@ flowchart TD
 
 検証の正本には、確認日、対象コミットまたは検証したソースの状態、環境と検証方法、範囲・結果・未実施理由を記録する。対象コミットが不明なら未記録と明記する。検証時に手元の変更が含まれていた場合も記録する。実機操作、通常端末での自動テスト、隔離・モック検証、CIを区別し、必要に応じてPRや結果記録の該当箇所を参照する。
 
+<a id="handoff-migration"></a>
+
+### 旧引き継ぎからの参照先
+
+| インデックス化前の記録 | 現在の参照先 |
+| --- | --- |
+| [全体版のsecurityブランチ・検証](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L11-L44) | [取り込み経緯](development/main-merge-guide.md#main-merge-results)、[Termux共通テスト](testing/termux-checklist.md#termux-common-tests-2026-12-27)、[Git設定移行](setup/bootstrap.md) |
+| [全体版のProton Drive](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L46-L91) | [Proton Drive運用規約](proton-drive/README.md)、[USB復元試験](testing/termux-usb-recovery.md) |
+| [全体版の文書再編・依存確認](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L93-L125) | [テストの記録](reviews/test-suite-audit.md#検証結果)、[文書サイトの検証](testing/checks.md#文書サイトの検証)、[依存手順](setup/dependencies.md)、[Yazi検証](testing/yazi-public-plugins.md) |
+| [全体版の鍵キャッシュ・結合テスト・設計案](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L127-L248)、[初版のPAT案](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L396-L441) | [Proton Passの現行状態](setup/proton-pass.md#現在の状態)、[設計・検証履歴](reviews/proton-pass-history.md)、[DF監査](reviews/dotfiles-audit.md) |
+| [Termux版の再開位置・実機結果](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L3-L91)、[初期構築時の障害と確認手順](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L93-L241) | [Termux実機チェックリスト](testing/termux-checklist.md)、[TideFTPのTermux手順](setup/tideftp-termux.md)、[USB復元試験](testing/termux-usb-recovery.md)、[初期構築](setup/bootstrap.md)、[Proton Pass履歴](reviews/proton-pass-history.md) |
+| [全体版の初期構築と実装履歴](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L249-L395)、[Termux版の初版](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L137-L241) | [初期構築](setup/bootstrap.md)、[Neovim履歴](reviews/neovim-history.md)、[Termux実機チェックリスト](testing/termux-checklist.md)。当時のブランチ・操作依頼・変更一覧は左列の過去版と関連PRを参照 |
+
 ## 文書一覧
 
 ### 現行仕様と操作

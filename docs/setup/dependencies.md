@@ -337,7 +337,7 @@ DENO_SQLITE_PATH="$PREFIX/lib/libsqlite3.so" zsh
 chezmoi apply --include=files --refresh-externals=never "$HOME/.zshrc"
 ```
 
-新しいZshを起動して確認する。隔離テストでは、子プロセスへのパス引き継ぎ、明示指定の保持、Ubuntu・prootへの影響、ライブラリ不在時の動作を確認した。その後、利用者が設定適用後にzenoのソケット不具合が再発していないことを報告した。[Termux引き継ぎの到達点](../CODEX_TERMUX_HANDOFF.md#現在の到達点2026-11-28)を参照する。実SQLiteの読み込みを単独で再検証した結果とは区別する。
+新しいZshを起動して確認する。隔離テストでは、子プロセスへのパス引き継ぎ、明示指定の保持、Ubuntu・prootへの影響、ライブラリ不在時の動作を確認した。設定適用後の利用者報告は[zenoの実機記録](../testing/termux-checklist.md#zenoのsqlite読み込み)を参照する。
 
 ## 通常適用で導入するもの
 
