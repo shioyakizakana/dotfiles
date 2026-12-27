@@ -96,8 +96,12 @@ bind-key -N "ペインを再起動" q confirm-before -p "respawn-pane? (y/others
 # -n prefixキーを押さなくて良い
 bind-key -n M-p previous-window
 bind-key -n M-n next-window
-bind-key -n M-k { switch-client -p; refresh-client -S }
-bind-key -n M-j { switch-client -n; refresh-client -S }
+
+# Alt+j/kをNeovimへ渡せるよう、再読み込み時もprefixなしの旧割り当てを解除する。
+unbind-key -qn M-k
+unbind-key -qn M-j
+bind-key M-k { switch-client -p; refresh-client -S }
+bind-key M-j { switch-client -n; refresh-client -S }
 
 # ウィンドウの入れ替え
 bind-key -n M-h swap-window -t -1 \; previous-window
@@ -138,10 +142,12 @@ bind-key -n Down send-keys Down
 # AI エージェント 
 # -----------------------------------------------------------
 # Alt+qでプロンプトエディタを開く
+# 起動失敗時は、エラーと終了コードを確認できるよう編集ペインを残す。
 bind -n M-q run-shell '\
   editprompt resume --target-pane #{pane_id} || \
-  tmux split-window -v -l 10 -c "#{pane_current_path}" \
-    "editprompt open --editor nvim --always-copy --target-pane #{pane_id}"'
+  tmux split-window -t #{pane_id} -v -l 10 -c #{q:pane_current_path} \
+    "tmux set-option -p -t \"\$TMUX_PANE\" remain-on-exit failed; \
+    exec editprompt open --editor nvim --always-copy --target-pane #{pane_id}"'
 
 # ===========================================================
 # ステータスライン表示
