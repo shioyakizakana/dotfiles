@@ -44,6 +44,8 @@
 
 ## 検証結果
 
+2026-12-04の文書再編では、unittest 482件とBats 18件が成功し、skipは0件だった。既定の `make check` はshfmt 3.15.0の整形差で停止し、3.14.1を優先した `make lint` は成功した。翌日、Secret Service確認の構文を修正し、両方のshfmtで整形差がなく、偽busctlの終了コード0・1・42・127で修正前後の終了状態とメッセージが一致することを確認した。既定の `make check` も成功した。[修正と再確認の記録](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L93-L101)
+
 見直し後のLinux作業環境で`make check`が成功した。静的検証・unittest 427件・Bats 18件が通過し、skipは0件。全体の所要時間は約3分33秒だった。フックの分担変更に対応する回帰テストを追加しており、調査開始時の423件とは区別する。
 
 ステージ済み内容と作業ツリーが異なる場合、別index、空白・改行・日本語を含むパス、送信範囲の選択と失敗の伝播を隔離環境で確認した。これらのテストは、一時リポジトリだけでhookを導入し、実リポジトリのcommit・pushを呼ばない。

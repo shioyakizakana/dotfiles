@@ -434,6 +434,12 @@ git pull --ff-only origin main
 
 調査開始時点のsecurityブランチの`home/dot_gitconfig.tmpl`には`alias.stash`等の旧定義が残る一方、今回確認した有効な設定に`alias.stash`はなかった。管理ソースと適用済み設定の相違はあり得るが、今回のエラーとの因果関係は未特定である。GitHub側の保護設定は今回取得しておらず、既存文書の説明と現在の実設定を同一視しない。
 
+<a id="main-merge-results"></a>
+
+### PR #43・#44取り込み時の後続記録
+
+PR #43を含むmainの取り込みで `stash failed` が再発した。PR #43・#44を取り込んだコミットはそれぞれ `685e79d` と `92fb1ae` で、別Worktreeで結果を確認した後、元の作業ツリーへfast-forwardした。障害の原因は未特定。[当時の経緯と検証結果](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L17-L24)
+
 ## 9. 実施チェックリスト
 
 - [ ] 独立タスクの PR が main にマージ済み

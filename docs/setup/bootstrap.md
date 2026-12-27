@@ -190,7 +190,9 @@ chezmoi --refresh-externals=never diff --exclude=scripts "$HOME/.gitconfig"
 chezmoi --refresh-externals=never apply --exclude=scripts "$HOME/.gitconfig"
 ```
 
-生成値の一致と、必要なら実際のGPG署名を確認する。グローバルPATやageファイルを削除する操作は不要。Git設定の値を戻す場合は、移行前に確認した3値を`[data]`へ設定し直して同じ対象へ適用する。
+生成値の一致と、必要なら実際のGPG署名を確認する。PR #44の反映後に利用者が通常適用の成功を報告した。実際のGPG署名は未確認。[当時の適用報告](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L22)
+
+グローバルPATやageファイルを削除する操作は不要。Git設定の値を戻す場合は、移行前に確認した3値を`[data]`へ設定し直して同じ対象へ適用する。
 
 ## 3. Proton Pass CLIの初期構築
 

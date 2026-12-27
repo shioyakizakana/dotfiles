@@ -18,7 +18,7 @@
 | TermuxのUSBストレージ | [手動構成と操作](setup/termux-usb-storage.md)、[実機結果](testing/termux-usb-storage.md) | SAF・SFTP・rclone。自動展開と独立復旧は別に確認 |
 | hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
 | Git運用・長期ブランチへのmain取り込み | [運用規約の案内](development/git-workflow.md)、[取り込み手順案](development/main-merge-guide.md) | PR・フック・共通検証の詳細は既存の正本を参照 |
-| セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux](CODEX_TERMUX_HANDOFF.md)の冒頭 | そこで指定する正本だけを追加で読む |
+| セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md) | [再開と更新の手順](#handoff-workflow) |
 | 過去の判断・未解決事項 | [DF監査](reviews/dotfiles-audit.md)、対象の履歴・NV表 | 原因未特定を推測で完了扱いにしない |
 
 ```mermaid
@@ -60,6 +60,31 @@ flowchart TD
 | 開発資産の配置 | [共通運用](development-directory/common.md)と各OS文書 | 他文書は参照 |
 | 作業規約／作業別の手順 | 適用AGENTS.md／対応Skill | 詳細な技術仕様を規約へ複製しない |
 | 再開位置と次作業 | 各HANDOFFの冒頭 | 仕様・結果の詳細は対象正本へ参照 |
+
+<a id="handoff-workflow"></a>
+
+## 引き継ぎの再開と更新
+
+全体版は環境をまたぐ作業を案内し、Termux版はネイティブTermux固有の実機作業を案内する。両方ともGitで管理する。
+
+1. 適用されるAGENTS.mdを読み、対象の作業コピーでブランチ・HEAD・未コミット変更と実行環境を確認する。操作の可否は現在の依頼と規約で判断する。
+2. 選んだ引き継ぎの冒頭から、今回の作業に関係する正本とSkillを読む。前回の結果は、対象の変更・実行環境・検証範囲が一致する場合に再利用する。
+3. セッション終了時は、変更した項目を更新する。仕様や検証結果は対象の正本へ記録し、引き継ぎには現在の状態、保留理由、次の一手と参照先を残す。完了した項目は進行中・保留の一覧から外す。
+
+検証の正本には、確認日、対象コミットまたは検証したソースの状態、環境と検証方法、範囲・結果・未実施理由を記録する。対象コミットが不明なら未記録と明記する。検証時に手元の変更が含まれていた場合も記録する。実機操作、通常端末での自動テスト、隔離・モック検証、CIを区別し、必要に応じてPRや結果記録の該当箇所を参照する。
+
+<a id="handoff-migration"></a>
+
+### 旧引き継ぎからの参照先
+
+| インデックス化前の記録 | 現在の参照先 |
+| --- | --- |
+| [全体版のsecurityブランチ・検証](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L11-L44) | [取り込み経緯](development/main-merge-guide.md#main-merge-results)、[Termux共通テスト](testing/termux-checklist.md#termux-common-tests-2026-12-27)、[Git設定移行](setup/bootstrap.md) |
+| [全体版のProton Drive](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L46-L91) | [Proton Drive運用規約](proton-drive/README.md)、[USB復元試験](testing/termux-usb-recovery.md) |
+| [全体版の文書再編・依存確認](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L93-L125) | [テストの記録](reviews/test-suite-audit.md#検証結果)、[文書サイトの検証](testing/checks.md#文書サイトの検証)、[依存手順](setup/dependencies.md)、[Yazi検証](testing/yazi-public-plugins.md) |
+| [全体版の鍵キャッシュ・結合テスト・設計案](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L127-L248)、[初版のPAT案](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L396-L441) | [Proton Passの現行状態](setup/proton-pass.md#現在の状態)、[設計・検証履歴](reviews/proton-pass-history.md)、[DF監査](reviews/dotfiles-audit.md) |
+| [Termux版の再開位置・実機結果](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L3-L91)、[初期構築時の障害と確認手順](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L93-L241) | [Termux実機チェックリスト](testing/termux-checklist.md)、[TideFTPのTermux手順](setup/tideftp-termux.md)、[USB復元試験](testing/termux-usb-recovery.md)、[初期構築](setup/bootstrap.md)、[Proton Pass履歴](reviews/proton-pass-history.md) |
+| [全体版の初期構築と実装履歴](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L249-L395)、[Termux版の初版](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L137-L241) | [初期構築](setup/bootstrap.md)、[Neovim履歴](reviews/neovim-history.md)、[Termux実機チェックリスト](testing/termux-checklist.md)。当時のブランチ・操作依頼・変更一覧は左列の過去版と関連PRを参照 |
 
 ## 文書一覧
 
@@ -110,7 +135,7 @@ flowchart TD
 | [dotfiles-audit](reviews/dotfiles-audit.md) | DFの状態・受け入れ条件・根拠 |
 | [test-suite-audit](reviews/test-suite-audit.md) | テスト・hooks見直しの理由と記録 |
 | [proton-pass-history](reviews/proton-pass-history.md)／[neovim-history](reviews/neovim-history.md) | 当時の設計・実装・確認記録 |
-| [CODEX_HANDOFF](CODEX_HANDOFF.md)／[CODEX_TERMUX_HANDOFF](CODEX_TERMUX_HANDOFF.md) | 次セッションの再開情報と過去記録 |
+| [全体引き継ぎ](CODEX_HANDOFF.md)／[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md) | 環境をまたぐ作業とネイティブTermuxの再開先 |
 
 ## VitePressで文書を読む
 
@@ -148,7 +173,7 @@ Proot Ubuntuで依存の導入、サイトのテスト、通常ビルドとPages
 
 ### 図・検索・文書一覧
 
-ヘッダーの「文書を検索」から、閲覧中のサイトに含まれる文書の見出しと本文を検索する。`Ctrl+K`（macOSは`Cmd+K`）でも開ける。VitePress標準のローカル検索を使い、検索語を外部の検索サービスへ送信しない。日本語は文字単位と隣り合う2文字へ分割し、英語は単語単位で検索する。全角・半角は正規化し、複数の検索語はすべて含む文書を対象にする。Nodeとブラウザの辞書差で一致しなくなることを避けるため、辞書に依存しない分割を使う。
+ヘッダーの「文書を検索」から、閲覧中のサイトに含まれる文書の見出しと本文を検索する。`Ctrl+K`（macOSは`Cmd+K`）でも開ける。VitePress標準のローカル検索を使い、検索語を外部の検索サービスへ送信しない。日本語は文字単位と隣り合う2文字へ分割し、英語は単語単位で検索する。全角・半角は正規化し、複数の検索語はすべて含む文書を対象にする。Nodeとブラウザの辞書差で一致しなくなることを避けるため、辞書に依存しない分割を使う。検索を開くと索引を読み込む。[初回検索の計測と見直し条件](testing/checks.md#docs-search-latency)を参照する。
 
 左カラムには、文書のフォルダ構成に沿ったカテゴリと階層別リンクを表示する。カテゴリは初期状態で折りたたみ、閲覧中のカテゴリの表示は標準テーマの動作に従う。起動・ビルド時に、最初のH1見出しを表示名としてMarkdownを自動登録する。起動中に文書を追加・改名した場合は開発サーバーを再起動する。ドットで始まるフォルダとシンボリックリンクは一覧へ含めない。
 
@@ -264,3 +289,9 @@ Codex CLIではこのリポジトリ内から`/skills`や`$スキル名`で選�
 - 文書や節を移すときは相対リンク・見出し・明示アンカーと、コード・テスト内の案内も確認する。重要な旧アンカーには移管先への案内を残す。
 - データ構造・データフローを図で示すと分かりやすい場合はMermaidを使い、図と本文の条件・対象範囲を合わせる。
 - 文章は既存の[確認手順](setup/dependencies.md#外部スキルと文章チェック)で確認する。共通テストはMarkdownのリンクやMermaid描画を網羅しないため、別途リンクと表示を確認する。
+
+### 今後の課題：文書が増えたときの分け方
+
+文書を探すのに見出しを何度もたどるようになったら、Diátaxisを参考に、初めて学ぶ人の案内、目的別の操作手順、設定値や環境差の参照、設計理由の解説を分ける。既存の文書体系を使い、読者が別々に参照し、更新の時期も異なる節から見直す。行数は見直しの目安にする。
+
+最初の候補は[Proton Passの構築・確認手順](setup/proton-pass.md)。初期構築、日常操作、移行・復旧、脅威モデルへの案内を冒頭に置く案から検討する。節を移す場合は既存のパスと主要なアンカーから移管先へたどれるようにし、安全上の前提への参照を手順に残す。

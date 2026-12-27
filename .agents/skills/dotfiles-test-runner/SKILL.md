@@ -13,4 +13,4 @@ description: dotfilesの修正後やテスト実行の依頼で、変更に対�
 4. 実行コマンド、成功・失敗・skip・未実施、その理由を報告する。
 
 依存不足を自動インストールで解消せず、承認の有無を確認する。既知の失敗も結果から除外しない。
-テンプレートの評価方法はchezmoi-template-validationを参照する。同じ変更について実行済みの検証結果があれば再利用し、再実行の要否を判断する。
+テンプレートの評価方法はchezmoi-template-validationを参照する。検証結果の再利用と引き継ぎは[文書案内](../../../docs/README.md#handoff-workflow)に従う。

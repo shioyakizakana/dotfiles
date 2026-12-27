@@ -62,6 +62,10 @@ pre-pushで`make test`が実行済みなら、`make lint`で残る静的検証�
 | Yazi | 起動、移動、終了、導入済みプラグインのキー操作 | 未導入プラグインの操作は未確認と記録し、成功扱いしない |
 | プレビュー | 秘密情報を含まないサンプル画像・PDFなどの表示 | chafa・resvgなどの不足と、端末の描画対応を分ける。miseへのchafa追加は自動で行わない |
 
+### zenoのSQLite読み込み
+
+利用者は設定適用後にzenoのソケット不具合が再発していないと報告した。展開済みの共通PATH設定はソースと一致し、隔離環境でBash・ZshのPATH回帰テスト5件が成功した。実SQLiteの読み込みを単独で再検証した記録はない。対象コミットは未記録。[当時の報告](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_TERMUX_HANDOFF.md?plain=1#L40)
+
 ### zeno・fzfのスニペット展開と補完
 
 利用者から、Proot UbuntuとTermuxネイティブの両環境でzenoによるスニペット展開が正常に動作したと報告を受けた。`.zshrc`末尾にfzfの二重ロード防止とキーバインド診断を追加した後、環境へ適用し、fzfによるzenoのファジー補完も両環境で正常に動作したと報告を受けた。
@@ -159,6 +163,14 @@ Termux標準の一時ディレクトリと同じ長さの隔離環境で、Codex
 | Bash・Zsh（失敗2件） | Ubuntu用の模擬パスもTermuxの一時領域にあり、実機のfzfが優先された。作業ディレクトリを固定し、模擬HOMEとコマンドの場所を相対パスで指定した |
 
 製品コードとテストの期待値は変更していない。修正後は対象5テストが通り、Termux本体の`make check`でも静的検証、unittest 568件、Bats 18件がすべて成功した。skipは0件。
+
+<a id="termux-common-tests-2026-12-27"></a>
+
+## バックアップとProton Driveの修正後の共通テスト（2026-12-27）
+
+ネイティブTermuxの `make check` で、バックアップのパス検証とProton Driveの末尾空白の扱いを修正した後に、静的検証・unittest 570件・Bats 18件が成功した。skipは0件。実行対象コミットは未記録。[当時の報告](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L15)
+
+前日の[USBダミー復元](termux-usb-recovery.md)には、修正前の `b5d10e1` が使われた。修正後の結果は共通テストの記録であり、USB経由の復元を再試験した記録はない。
 
 ## 結果の記録欄
 
