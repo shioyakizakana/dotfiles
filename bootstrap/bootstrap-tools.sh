@@ -208,6 +208,9 @@ check_tools() {
     python3
   )
 
+  if [[ "$IS_TERMUX" == true ]]; then
+    tools+=(editprompt)
+  fi
   log "ツールのインストール状況"
 
   for name in "${tools[@]}"; do
@@ -297,6 +300,11 @@ install_termux_packages() {
 install_base_tools() {
   if [[ "$IS_TERMUX" == true ]]; then
     install_termux_packages "${TERMUX_PACKAGES[@]}"
+    if ! has_tool editprompt; then
+      "$PREFIX/bin/npm" install --global --prefix "$HOME/.local" --ignore-scripts --no-audit --no-fund editprompt@2.1.0 ||
+        die "editpromptの導入に失敗しました"
+      [[ -x "$BIN_DIR/editprompt" && -f "$BIN_DIR/editprompt" ]] || die "editpromptの実行ファイルを確認できません"
+    fi
     return
   fi
   local -a packages=(
