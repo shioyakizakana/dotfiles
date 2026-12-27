@@ -87,7 +87,7 @@ flowchart LR
 
 [文書案内と情報の正本](docs/README.md)から、作業に必要な資料を選ぶ。現行仕様はsetup、検証範囲・結果はtestingと対象記録、監査・過去の判断はreviewsへ分けて読む。
 
-セッションの再開は[全体引き継ぎ](docs/CODEX_HANDOFF.md)または[Termux引き継ぎ](docs/CODEX_TERMUX_HANDOFF.md)を使う。そこにある過去の承認は、新しい操作への承認を意味しない。
+セッションの再開は[全体引き継ぎ](docs/CODEX_HANDOFF.md)または[Termux引き継ぎ](docs/CODEX_TERMUX_HANDOFF.md)を使う。作業コピーの確認と終了時の更新は[引き継ぎの手順](docs/README.md#handoff-workflow)を参照する。
 
 <a id="31-必要なコマンド"></a>
 

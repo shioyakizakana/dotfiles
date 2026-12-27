@@ -18,7 +18,7 @@
 | TermuxのUSBストレージ | [手動構成と操作](setup/termux-usb-storage.md)、[実機結果](testing/termux-usb-storage.md) | SAF・SFTP・rclone。自動展開と独立復旧は別に確認 |
 | hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
 | Git運用・長期ブランチへのmain取り込み | [運用規約の案内](development/git-workflow.md)、[取り込み手順案](development/main-merge-guide.md) | PR・フック・共通検証の詳細は既存の正本を参照 |
-| セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux](CODEX_TERMUX_HANDOFF.md)の冒頭 | そこで指定する正本だけを追加で読む |
+| セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md) | [再開と更新の手順](#handoff-workflow) |
 | 過去の判断・未解決事項 | [DF監査](reviews/dotfiles-audit.md)、対象の履歴・NV表 | 原因未特定を推測で完了扱いにしない |
 
 ```mermaid
@@ -135,7 +135,7 @@ flowchart TD
 | [dotfiles-audit](reviews/dotfiles-audit.md) | DFの状態・受け入れ条件・根拠 |
 | [test-suite-audit](reviews/test-suite-audit.md) | テスト・hooks見直しの理由と記録 |
 | [proton-pass-history](reviews/proton-pass-history.md)／[neovim-history](reviews/neovim-history.md) | 当時の設計・実装・確認記録 |
-| [CODEX_HANDOFF](CODEX_HANDOFF.md)／[CODEX_TERMUX_HANDOFF](CODEX_TERMUX_HANDOFF.md) | 次セッションの再開情報と過去記録 |
+| [全体引き継ぎ](CODEX_HANDOFF.md)／[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md) | 環境をまたぐ作業とネイティブTermuxの再開先 |
 
 ## VitePressで文書を読む
 
