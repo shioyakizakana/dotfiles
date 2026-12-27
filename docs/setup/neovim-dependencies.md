@@ -95,6 +95,22 @@ Rust設定は`rustc`と`cargo`も呼ぶ（`after/lsp/rust_analyzer.lua:22-23,84-
 
 UbuntuのAPT定義にはbuild-essential・cmake・makeがあるが、全プラグインのビルド成功を保証しない。tree-sitter CLIはmise、RustコンパイラーはmiseのRustが担当する。パーサー・補完のネイティブモジュールについては、採用revisionの要件を確認して必要なC/C++コンパイラー等を確定する。
 
+<a id="barbar-neovim-013"></a>
+
+### Neovim 0.13でのbarbar.nvimの更新
+
+Neovim 0.13で削除された `BufModifiedSet` をbarbar.nvim v1.9.1が登録すると、`Invalid 'event': 'BufModifiedSet'` が発生する。[設定](../../home/dot_config/nvim/lua/plugins/ui/barbar.lua)では `BufRead`・`BufNewFile` でプラグインを読み込むため、ファイルを指定せずに起動しただけでは問題が表面化しない。
+
+[上流の修正PR #668](https://github.com/romgrk/barbar.nvim/pull/668)では、`BufModifiedSet` が使えない場合に `OptionSet` で `modified` の変化を監視する。修正を含む `master` を追従するため、`version = "^1.0.0"` を外した。以後は正式リリース前の変更も更新対象になる。
+
+既存環境でv1.9.1を使っている場合は、設定とプラグイン本体の両方を更新する。
+
+1. `chezmoi apply --include=files --refresh-externals=never "$HOME/.config/nvim/lua/plugins/ui/barbar.lua"` で設定だけを反映する。
+2. Neovimを起動し直し、`:Lazy update barbar.nvim` を実行する。更新後に環境ごとの `lazy-lock.json` でbarbar.nvimのコミットを確認する。
+3. 既存のテキストファイルを指定してNeovimを起動し、エラーが出ないことを確認する。編集時に未保存マークが表示され、保存時に消えることも確認する。
+
+[Termuxの実機記録](../testing/termux-checklist.md#neovimの起動確認)に更新前後の版と確認範囲を記載した。
+
 ### nvim-scrollbar v2への移行
 
 `ui/nvim-scrollbar.lua` はv2の設定書式を使う。v2はすでに `main` へ統合されているため、別のブランチ指定は追加しない。必要なNeovimは0.11以上。[公式の移行案内](https://github.com/petertriho/nvim-scrollbar/issues/121)と[設定の対応表](https://github.com/petertriho/nvim-scrollbar/blob/main/docs/migration.md)を参照する。
