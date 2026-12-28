@@ -1,0 +1,11 @@
+{{- /*
+chezmoi deletion rules
+
+- 削除対象はホームディレクトリからの相対パスで指定する。
+- 原則としてワイルドカードは使用しない。
+- 削除理由と追加日を記載する。
+- 削除対象を再導入する場合は対応する定義を除去する。
+*/ -}}
+
+{{/* 2026-12-28: commit-templateをcommit-messageにリネーム */}}
+.config/git/commit-template.txt
