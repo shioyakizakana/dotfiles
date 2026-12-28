@@ -1,11 +1,6 @@
 {{- /*
-chezmoi deletion rules
-
-- 削除対象はホームディレクトリからの相対パスで指定する。
-- 原則としてワイルドカードは使用しない。
-- 削除理由と追加日を記載する。
-- 削除対象を再導入する場合は対応する定義を除去する。
+管理ファイルの廃止・移行は home/AGENTS.md の同名節を参照する。
 */ -}}
 
-{{/* 2026-12-28: commit-templateをcommit-messageにリネーム */}}
+{{/* 2026-12-28 全環境: コミットテンプレートを commit-message.txt に改名したため旧ファイルを削除する。 */}}
 .config/git/commit-template.txt

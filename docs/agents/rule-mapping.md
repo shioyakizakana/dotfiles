@@ -4,7 +4,7 @@
 
 ## 配置
 
-- プロジェクト規則はルート、home、bootstrap、testsのAGENTS.mdに置く。
+- プロジェクト規則はルート、home、bootstrap、testsのAGENTS.mdに置く。管理ファイルの廃止・移行と `home/.chezmoiremove` の運用は[展開ソースの規約](../../home/AGENTS.md#managed-file-migration)を参照する。
 - 作業手順は既存3スキルとdotfiles-script-maintenance、共通のcoding-workflowに置く。
 - グローバル規約のソースはhome/dot_config/ai-agents/AGENTS.mdとし、リンクは維持する。
 - 構成図と責務の説明はREADME.mdのディレクトリ構成、環境差はdocs/testing/environment-matrix.mdを参照する。
