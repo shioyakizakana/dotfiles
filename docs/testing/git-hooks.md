@@ -89,7 +89,7 @@ termux-fix-shebang "$(git rev-parse --git-path hooks/pre-push)"
 
 共通設定の`lefthook: lefthook`はPATH上の実行ファイルを指定する。見つからなければ失敗させ、生成hookの別パッケージマネージャーによる探索・導入へは進ませない。[実行ファイルの指定](https://lefthook.dev/configuration/lefthook/)
 
-GitをGUIや非ログインシェルから起動する場合も、lefthookと検証ツールがPATHに必要になる。shimの自動導入などへ依存せず、既存ツールを見つけられる環境を用意する。端末固有の設定は`lefthook-local.yml`へ分離できる。このファイルは`.gitignore`で除外し、実際のホームパスや端末固有設定は共有しない。独自の実行ファイルを指定した場合はhookを再生成して確認する。[ローカル設定](https://lefthook.dev/usage/features/local/)
+GitをGUIや非ログインシェルから起動する場合も、lefthookと検証ツールがPATHに必要になる。shimの自動導入などへ依存せず、既存ツールを見つけられる環境を用意する。端末固有の設定は`lefthook-local.yml`へ分離できる。作業コピー直下の`lefthook-local`と`.lefthook-local`のYAML・TOML・JSON・JSONCは`.gitignore`で除外し、実際のホームパスや端末固有設定は共有しない。独自の実行ファイルを指定した場合はhookを再生成して確認する。[ローカル設定](https://lefthook.dev/usage/features/local/)
 
 ## 動作確認と限界
 

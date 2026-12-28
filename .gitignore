@@ -1,29 +1,14 @@
-# all ignore
-# /*
-# /.**
-
-## not ignore
-!/.config/
-!/.config/**
-
-### bash
-!/.config/bash/.bashrc
-
-
-### zsh
-!/.config/zsh/.zshrc
-
-
-### tmux
-!/.config/tmux/tmux.conf
-
-### etc
-!/README.md
-!/.gitignore
-
 # 端末固有のlefthook設定は共有しない。
 /lefthook-local.yml
-
+/lefthook-local.yaml
+/lefthook-local.toml
+/lefthook-local.json
+/lefthook-local.jsonc
+/.lefthook-local.yml
+/.lefthook-local.yaml
+/.lefthook-local.toml
+/.lefthook-local.json
+/.lefthook-local.jsonc
 
 # Neovimのlockfileは環境ごとに保持し、必要時にGit管理外へ保存する。
 /home/dot_config/nvim/lazy-lock.json
