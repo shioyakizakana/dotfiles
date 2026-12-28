@@ -109,7 +109,29 @@ Codexは[barbar.nvimの更新手順](../setup/neovim-dependencies.md#barbar-neov
 - 利用者は更新後にテキストファイルを指定して起動し、エラーの解消を確認した。
 - Codexは実設定のヘッドレス起動で、ファイル指定なし、既存ファイル指定、新規ファイル指定の3通りを確認した。一時ファイルの編集・保存に伴う未保存マークの表示・解除、バッファの切り替えと削除も成功した。
 
-proot Ubuntuでの動作は未確認。
+この時点ではProot Ubuntuでの動作は未確認だった。その後の結果は次節に記載する。
+
+<a id="termux-proot-editprompt"></a>
+
+#### Proot Ubuntuでのbarbar.nvim再発とeditpromptの起動環境（2026-12-28）
+
+調査時の作業ブランチは `fix/neovim-barbar-editprompt-snippets`、基点は `ae4a7c7`。ネイティブTermux側とProot Ubuntu側の展開先を調べた。
+
+| 症状 | 確認した原因と対応 |
+| --- | --- |
+| Proot Ubuntuでファイルを指定すると `BufModifiedSet` のエラーが出る | PR #46の設定は展開済みだったが、barbar.nvim本体とlockfileは旧版の `53b5a2f` を指していた。ネイティブTermux側の本体は修正版の `337ecfa` だった |
+| editpromptでCodexスニペットが出ない | 編集ペインはネイティブTermux側のNeovimで開いていた。開き直してもMarkdownとして判定され、JSONも読めたが、Termux側の作業ツリーはPR #49より前の `16e7dea` で、展開済みJSONには `cxissue` がなかった |
+| Proot UbuntuのシェルからAlt+qを押すとTermux側のNeovimが開く | 利用者はTermuxで起動したtmuxのペイン内からProot Ubuntuに入っていた。外側のtmuxが編集ペインを作るため、作業シェルと編集ペインの環境が分かれていた。[起動手順](../setup/neovim-dependencies.md#editprompt-proot-tmux)に従い、`tmux_proot` が開くProot専用のtmuxへAlt+qを転送するようにした |
+
+**利用者による実機確認**
+
+ネイティブTermuxのdotfilesを更新して `chezmoi apply` を実行し、両環境でNeovimのプラグインを更新した。利用者は両環境でbarbar.nvimのエラー解消とNeovimの正常起動を確認し、editpromptではCodex用スニペットがすべて展開対象になったと報告した。更新後のプラグインのコミットは未記録。
+
+**Codexによる隔離検証**
+
+Neovim 0.13で、旧版のbarbar.nvimによるエラーと、修正版での解消を確認した。editprompt 2.1.0では、現行JSONのCodex用9件の登録、`cxissue` の補完候補への表示と展開を確認した。
+
+`tmux_proot` の変更を含む作業ツリーでは、別々のソケットを使う二重tmuxとダミーの編集コマンドで、Alt+qの到達先がTermux側、Proot側、デタッチ後はTermux側になることを確認した。Bash・Zshでは起動失敗時の転送解除と、Termux側の `nvim` を検出した場合の停止を確認した。共通シェル34件、環境別制御35件、文書設定24件が成功した。新しい転送設定を適用したAndroid実機での動作とクリップボード連携は未確認。
 
 ### プロジェクト別Proton Passの確認
 

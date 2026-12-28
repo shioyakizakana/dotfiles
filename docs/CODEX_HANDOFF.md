@@ -2,13 +2,13 @@
 
 ## 再開前の確認
 
-この引き継ぎの基点はPR #48を取り込んだ `main` の `e6b5172`。再開時は適用AGENTS.mdを読み、作業コピーのブランチ・HEAD・未コミット変更と実行環境を確認する。操作は現在の依頼と規約に従う。[再開と更新の手順](README.md#handoff-workflow)
+この引き継ぎの基点はPR #49を取り込んだ `main` の `ae4a7c7`。再開時は適用AGENTS.mdを読み、作業コピーのブランチ・HEAD・未コミット変更と実行環境を確認する。操作は現在の依頼と規約に従う。[再開と更新の手順](README.md#handoff-workflow)
 
 ネイティブTermux固有の作業は[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md)から始める。
 
 ## 作業中のブランチ
 
-`chore/standardize-development-workflow` では、[Git・Issueの運用見直し](development/git-workflow.md)を進めている。再開時は未コミット差分を確認し、[Git設定の限定適用](setup/bootstrap.md#git-config-migration)と[pre-pushの一時領域](testing/git-hooks.md#pre-push-tmpdir)の案内を使う。[Issueテンプレートの切り替えとラベル登録](testing/pull-requests.md#issue-templates-and-labels)はGitHub側の確認待ち。グローバルGit設定の配置変更は保留。
+`fix/neovim-barbar-editprompt-snippets` では、Termuxのtmux内でProot Ubuntu側のeditpromptを開く設定を実装し、隔離環境でAlt+qの転送を確認済み。次は[起動手順](setup/neovim-dependencies.md#editprompt-proot-tmux)に沿って、Android実機での転送・デタッチとクリップボード連携を確認する。[調査と検証の記録](testing/termux-checklist.md#termux-proot-editprompt)
 
 <a id="保留と後続作業"></a>
 
@@ -22,7 +22,7 @@
 | Proton Drive | [転送中断・復旧の残件](proton-drive/backup-policy.md)、[容量集計](proton-drive/retention-policy.md#読み取り専用の容量集計)、[構成と実機確認](proton-drive/directory-policy.md) |
 | TideFTP・Yazi | [TideFTPの環境別確認](setup/tideftp.md#確認済みの範囲)、[Yaziの確認順序](setup/yazi-dependencies.md#次の作業と確認順序) |
 | Neovim | [NV表](setup/neovim-dependencies.md#修正候補と推奨順序)から、初回取得・復旧・sqls・未確認環境を確認する |
-| Git運用・Git設定 | [main取り込み時の障害記録](development/main-merge-guide.md#main-merge-results)、[既存環境のGit設定移行](setup/bootstrap.md) |
+| Git運用・Git設定 | PR #49の変更はmainへ反映済み。[Issueテンプレートの切り替えとラベル登録](testing/pull-requests.md#issue-templates-and-labels)はGitHub側の確認待ち。グローバルGit設定の配置変更は保留。[Git設定の限定適用](setup/bootstrap.md#git-config-migration)、[pre-pushの一時領域](testing/git-hooks.md#pre-push-tmpdir)、[main取り込み時の障害記録](development/main-merge-guide.md#main-merge-results) |
 | その他の監査項目 | [DF管理表](reviews/dotfiles-audit.md#b-改善項目の一覧)から対象の記録へ進む |
 
 <a id="別環境で再開する手順"></a>

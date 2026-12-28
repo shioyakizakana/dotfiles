@@ -103,13 +103,60 @@ Neovim 0.13で削除された `BufModifiedSet` をbarbar.nvim v1.9.1が登録す
 
 [上流の修正PR #668](https://github.com/romgrk/barbar.nvim/pull/668)では、`BufModifiedSet` が使えない場合に `OptionSet` で `modified` の変化を監視する。修正を含む `master` を追従するため、`version = "^1.0.0"` を外した。以後は正式リリース前の変更も更新対象になる。
 
-既存環境でv1.9.1を使っている場合は、設定とプラグイン本体の両方を更新する。
+同じエラーが出たときは、展開先の `barbar.lua` に旧 `version = "^1.0.0"` が残っていないかと、barbar.nvim本体のコミットを別々に確認する。Neovimの `:lua print(vim.fn.stdpath("data"))` が示すディレクトリの `lazy/barbar.nvim` で `git rev-parse --short HEAD` を実行し、環境別の `lazy-lock.json` にも同じ版が記録されているか確認する。設定を反映済みでも、本体がv1.9.1（`53b5a2f`）なら同じエラーが出る。
 
-1. `chezmoi apply --include=files --refresh-externals=never "$HOME/.config/nvim/lua/plugins/ui/barbar.lua"` で設定だけを反映する。
-2. Neovimを起動し直し、`:Lazy update barbar.nvim` を実行する。更新後に環境ごとの `lazy-lock.json` でbarbar.nvimのコミットを確認する。
+1. 展開先に旧設定が残っている場合は、`chezmoi apply --include=files --refresh-externals=never "$HOME/.config/nvim/lua/plugins/ui/barbar.lua"` で設定を反映する。
+2. 本体が旧版の場合は、Neovimをファイル指定なしで起動して `:Lazy update barbar.nvim` を実行する。更新後に本体と `lazy-lock.json` が互換修正（`a4bef5b`）を含むコミットを指すことを確認する。以前のlockfileを使って `:Lazy restore` を実行すると、本体もその版に戻る。
 3. 既存のテキストファイルを指定してNeovimを起動し、エラーが出ないことを確認する。編集時に未保存マークが表示され、保存時に消えることも確認する。
 
 [Termuxの実機記録](../testing/termux-checklist.md#neovimの起動確認)に更新前後の版と確認範囲を記載した。
+
+<a id="editprompt-snippets"></a>
+
+### editpromptでCodexスニペットが表示されないとき
+
+`:setlocal filetype?` が `markdown` でも `:LuaSnipListAvailable` に `cxissue` が出ない場合は、そのペインで `:lua print(vim.fn.stdpath("config"))` が示す設定ディレクトリの `snippets/markdown.json` を確認する。ネイティブTermuxとProot Ubuntuでは、chezmoiのソースとNeovimの展開先がそれぞれ異なる場合がある。
+
+1. editpromptを起動した環境で、`chezmoi source-path` が示すGitの作業ツリーにPR #49のスニペット変更（`db49db2`）が入っているか確認する。
+2. 展開先が `$HOME/.config/nvim` の場合は、`chezmoi cat --refresh-externals=never "$HOME/.config/nvim/snippets/markdown.json"` の出力に `cxissue` が含まれることを確認し、次のコマンドでスニペットを反映する。
+
+   ```shell
+   chezmoi apply --include=files --refresh-externals=never "$HOME/.config/nvim/snippets/markdown.json"
+   ```
+
+3. tmuxのAlt+qは起動済みの編集ペインに戻る。編集中の内容の扱いを確認してからNeovimを終了し、Alt+qで開き直して `cxissue` の候補表示と展開を確認する。
+
+<a id="editprompt-proot-tmux"></a>
+
+#### TermuxのtmuxからProot Ubuntuでeditpromptを使う
+
+Alt+qで編集ペインを作るのは、キーを受け取ったtmuxサーバーである。Termuxのtmuxペイン内でProot Ubuntuに入った直後は、Alt+qでTermux側のNeovimが起動する。
+
+1. Termux側で `chezmoi apply --include=files --refresh-externals=never "$HOME/.config/tmux/tmux.conf"` を実行する。開いているtmuxでは `Ctrl+s`、`r` の順に押して設定を読み直す。
+2. Proot Ubuntu側では、次の2ファイルを反映する。`nvim`、`tmux`、`editprompt` はProot Ubuntu側で使えるようにしておく。
+
+   ```shell
+   chezmoi apply --include=files --refresh-externals=never \
+     "$HOME/.config/shell/env.sh" "$HOME/.config/tmux/tmux.conf"
+   ```
+
+3. Proot Ubuntuの対話シェルを開き直し、`tmux_proot` を実行する。外側のtmuxは、このペインのAlt+qだけをProot側のtmuxへ渡す。編集ペインで `:lua print(vim.v.progpath, vim.fn.stdpath("config"))` を実行し、両方がProot Ubuntu側を指すことを確認する。
+4. Proot側のtmuxからデタッチすると転送が終わる。内側のprefixを送るには、`Ctrl+s` を2回押してから `d` を押す。
+
+##### 利用時の注意点
+
+- Proot Ubuntuだけで作業する日は、Termuxの通常シェルからProot Ubuntuへ入り、その中でtmuxを起動すれば、キー操作が一段で済む。Termux側のペインも使う日は `tmux_proot` でProot側のセッションを開く。
+- 二重tmuxでは外側が先にキーを受け取る。上の転送は `tmux_proot` の起動中に使うペインのAlt+qだけに適用する。ほかの操作は、どちらのtmuxに届くかを確かめてから行う。
+- セッションを残す場合はデタッチする。`kill-server` は対象サーバーの全セッションを終了するため、実行前に `tmux display-message -p '#{socket_path}'` で接続先を確かめる。
+- コピーや貼り付けに問題がある場合は、操作したtmuxとeditpromptの起動環境を確認する。Androidとの連携に必要なツールは[Termuxでの導入手順](dependencies.md#導入対象と不足分の判定)を参照する。
+
+##### Codexが再調査するときの確認順序
+
+1. どの環境でtmuxを起動し、どのペインでProot Ubuntuに入ったかを確認する。対象ペインでtmuxのソケットと `command -v tmux nvim editprompt` を確認し、実際に開いた編集ペインでも上のNeovimコマンドで起動先を確かめる。
+2. スニペットの欠落は、対象環境のchezmoiソース、展開済みJSONにあるトリガー、LuaSnipの登録結果の順に比較する。barbar.nvimのエラーは、展開済み設定、本体のコミット、`lazy-lock.json` を別々に確認する。
+3. 再現には隔離ソケットとダミーの編集コマンドを使う。実機では入力途中のプロンプトの送信や編集ペインの終了が利用者の作業に影響するため、実行前に対象と許可を確認する。
+
+[調査結果と検証範囲](../testing/termux-checklist.md#termux-proot-editprompt)を参照する。
 
 ### nvim-scrollbar v2への移行
 
