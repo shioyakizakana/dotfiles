@@ -16,6 +16,7 @@
 ## 確認済みの範囲を調べる
 
 - [実機チェックリスト](testing/termux-checklist.md)に基礎構築、hook、共通テスト、zeno・fzf、Neovimの記録がある。[12月27日の共通テスト](testing/termux-checklist.md#termux-common-tests-2026-12-27)とUSBダミー復元は別の記録。
+- [editpromptの実機記録](testing/termux-checklist.md#termux-proot-editprompt)にTermuxとProot UbuntuのAlt+q転送、クリップボード連携、デタッチ後の復帰時のプロンプト転送の確認結果がある。
 - Yaziの4操作は[YaziのTermux実機記録](testing/yazi-public-plugins.md)、USBの構成・操作は[USBストレージ手順](setup/termux-usb-storage.md)を参照する。
 
 <a id="現在の到達点2026-11-22"></a>

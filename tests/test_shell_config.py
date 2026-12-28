@@ -281,6 +281,50 @@ class ShellConfigTests(unittest.TestCase):
                 self.assertFalse(any(line.startswith("mise ") for line in trace), trace)
                 self.assertEqual(result.stdout.splitlines()[-1].split(":").count(str(self.local_bin)), 1)
 
+    def test_proot_tmux_uses_its_own_server_and_clears_outer_pane_on_failure(self):
+        self.write_startup_files(proot=True)
+        self.stub("readlink", """
+if [ "$3" = ../commands/nvim ] && [ "${TEST_TERMUX_NVIM:-}" = 1 ]; then
+  printf '%s\\n' /data/data/com.termux/files/usr/bin/nvim
+else
+  printf '%s\\n' "$3"
+fi
+""")
+        self.stub("env", """
+[ "$1 $2 $3 $4" = "-u TMUX -u TMUX_PANE" ] || exit 90
+shift 4
+unset TMUX TMUX_PANE
+exec "$@"
+""")
+        self.stub("tmux", """
+case "$1" in
+  set-option) printf '%s|%s\\n' "$TMUX" "$*" >> "$TRACE" ;;
+  -L)
+    [ -z "${TMUX:-}${TMUX_PANE:-}" ] || exit 91
+    printf '%s\\n' "$*" >> "$TRACE"
+    exit 23
+    ;;
+esac
+""")
+        for name in ("nvim", "editprompt"):
+            self.stub(name, "exit 92\n")
+        command = 'cd "$HOME" && PATH=../commands:$PATH && tmux_proot'
+        for shell in ("bash", "zsh"):
+            with self.subTest(shell=shell):
+                self.trace.write_text("")
+                result = self.run_shell(shell, command, TMUX="/outer,123,0", TMUX_PANE="%2")
+                self.assertEqual(result.returncode, 23, result.stderr)
+                self.assertEqual(self.trace.read_text().splitlines()[-3:], [
+                    "/outer,123,0|set-option -p -t %2 @dotfiles-proot-tmux on",
+                    f"-L dotfiles-proot -f {self.home}/.config/tmux/tmux.conf new-session -A -s main",
+                    "/outer,123,0|set-option -puq -t %2 @dotfiles-proot-tmux",
+                ])
+                self.trace.write_text("")
+                result = self.run_shell(shell, command, TEST_TERMUX_NVIM="1", TMUX="/outer,123,0", TMUX_PANE="%2")
+                self.assertEqual(result.returncode, 127)
+                self.assertIn("Proot Ubuntu側の nvim", result.stderr)
+                self.assertNotIn("@dotfiles-proot-tmux", self.trace.read_text())
+
     def test_non_proot_and_termux_keep_mise_path_priority(self):
         local_mise = self.local_bin / "mise"
         local_mise.write_text(f'#!{BASH}\nprintf "forbidden:local-mise\\n" >> "$TRACE"\nexit 91\n')

@@ -12,6 +12,9 @@ Python 3.11以上、Bash、chezmoiを利用できる検証環境で、リポジ�
 # 環境選択、初期設定データ、tmuxのシェル選択
 python3 -B -m unittest discover -s tests -p test_environment_policy.py -v
 
+# Proot Ubuntu専用tmuxの起動と外側ペインの設定解除
+python3 -B -m unittest discover -s tests -p test_shell_config.py -k proot_tmux -v
+
 # root・sudo・APT失敗とproot専用のキーリング依存
 python3 -B -m unittest discover -s tests -p test_install_apt.py -v
 
@@ -113,6 +116,7 @@ Termux本体とproot Ubuntuの確認順序・合否基準・結果欄は[実機�
 - 各ツールのAndroid／ARM64対応と、Ubuntu向けバイナリとの互換性。
 - prootでのUID・権限の見え方のうち、上記のProton Pass確認に含まれない条件。実際のAPTやHomebrewの制約。
 - 起動済みtmuxへの設定反映と、実際のzshによるペイン起動。
+- TermuxのtmuxからProot Ubuntu側へAlt+qを渡す操作と、Androidのクリップボード連携。[実機と隔離環境の確認範囲](termux-checklist.md#termux-proot-editprompt)
 
 ## 通常適用と更新の分離
 

@@ -143,11 +143,15 @@ bind-key -n Down send-keys Down
 # -----------------------------------------------------------
 # Alt+qでプロンプトエディタを開く
 # 起動失敗時は、エラーと終了コードを確認できるよう編集ペインを残す。
-bind -n M-q run-shell '\
-  editprompt resume --target-pane #{pane_id} || \
-  tmux split-window -t #{pane_id} -v -l 10 -c #{q:pane_current_path} \
-    "tmux set-option -p -t \"\$TMUX_PANE\" remain-on-exit failed; \
-    exec editprompt open --editor nvim --always-copy --target-pane #{pane_id}"'
+bind -n M-q if-shell -F '#{==:#{@dotfiles-proot-tmux},on}' {
+  send-keys M-q
+} {
+  run-shell '\
+    editprompt resume --target-pane #{pane_id} || \
+    tmux split-window -t #{pane_id} -v -l 10 -c #{q:pane_current_path} \
+      "tmux set-option -p -t \"\$TMUX_PANE\" remain-on-exit failed; \
+      exec editprompt open --editor nvim --always-copy --target-pane #{pane_id}"'
+}
 
 # ===========================================================
 # ステータスライン表示
