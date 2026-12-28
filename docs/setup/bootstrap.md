@@ -164,6 +164,8 @@ chezmoi execute-template '{{ .protonPassProvider }}'
 
 設定内容を修正する場合は、chezmoiのローカル設定ファイルを編集する。(デフォルトは`~/.config/chezmoi/chezmoi.toml`)
 
+<a id="git-config-migration"></a>
+
 ### 2.4 既存環境のGit設定を移行する
 
 既存環境では、新しいテンプレートを適用する前にchezmoiのローカル設定へGit用の3項目を追加する。いずれかの項目が未設定の場合、テンプレートの生成時に不足している項目が表示される。まずローカル設定をリポジトリ外へバックアップし、現在のGit設定値を確認する。
@@ -183,12 +185,23 @@ gitUserEmail = "user@example.invalid"
 gitSigningKey = "YOUR_GPG_KEY_ID_OR_FINGERPRINT"
 ```
 
-設定後はGit設定だけの差分を確認し、問題がなければ適用する。導入・認証スクリプトとexternalsの更新を対象にしない。
+Git設定だけを移行する場合も、`~/.gitconfig` と、そこから参照する `~/.config/git/commit-message.txt` の両方の差分を確認する。既存のGit用データがそろっていれば再入力は不要。現在の設定との差分には個人情報が含まれ得るため、手元で確認する。
 
 ```shell
-chezmoi --refresh-externals=never diff --exclude=scripts "$HOME/.gitconfig"
-chezmoi --refresh-externals=never apply --exclude=scripts "$HOME/.gitconfig"
+chezmoi --refresh-externals=never diff --exclude=scripts \
+  "$HOME/.config/git/commit-message.txt" "$HOME/.gitconfig"
 ```
+
+差分を確認し、限定適用の承認を得てから、テンプレートを先に配置する。テンプレートの配置に成功した場合だけ `~/.gitconfig` を適用する。
+
+```shell
+chezmoi --refresh-externals=never apply --exclude=scripts \
+  "$HOME/.config/git/commit-message.txt" &&
+chezmoi --refresh-externals=never apply --exclude=scripts \
+  "$HOME/.gitconfig"
+```
+
+この操作の対象は上記2ファイル。旧 `~/.config/git/commit-template.txt` の削除は[廃止・移行の規約](../../home/AGENTS.md#managed-file-migration)に従って別途確認する。適用後は `git config --global --path --get commit.template` が新しいテンプレートを指し、そのファイルが存在することを確認する。
 
 生成値の一致と、必要なら実際のGPG署名を確認する。PR #44の反映後に利用者が通常適用の成功を報告した。実際のGPG署名は未確認。[当時の適用報告](https://github.com/shioyakizakana/dotfiles/blob/09101ae586bfc7aa5be8c46807ec94cf47458670/docs/CODEX_HANDOFF.md?plain=1#L22)
 
