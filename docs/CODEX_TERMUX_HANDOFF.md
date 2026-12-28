@@ -12,11 +12,11 @@
 | Proton Pass・鍵キャッシュ | [現行状態](setup/proton-pass.md#現在の状態)で修正後のTermux実機・異常系の確認範囲を調べる |
 | TideFTP | [Termuxの保存・再起動手順](setup/tideftp-termux.md#保存と再起動の確認)と、[正式版・共通化後の確認範囲](setup/tideftp-termux.md#原因と確認範囲)を確認する |
 | Neovimの初回用ツール導入 | [一括導入の記録](setup/dependencies.md#neovim用ツールの一括導入)を参照する。未導入の検証環境を用意できるまで保留 |
-| TermuxのtmuxからProot Ubuntuでeditpromptを開く | [全体引き継ぎの作業ブランチ](CODEX_HANDOFF.md#作業中のブランチ)を確認し、Termux側の設定を読み直したうえで、[起動手順](setup/neovim-dependencies.md#editprompt-proot-tmux)を実機で確認する |
 
 ## 確認済みの範囲を調べる
 
 - [実機チェックリスト](testing/termux-checklist.md)に基礎構築、hook、共通テスト、zeno・fzf、Neovimの記録がある。[12月27日の共通テスト](testing/termux-checklist.md#termux-common-tests-2026-12-27)とUSBダミー復元は別の記録。
+- [editpromptの実機記録](testing/termux-checklist.md#termux-proot-editprompt)にTermuxとProot UbuntuのAlt+q転送、クリップボード連携、デタッチ後の復帰時のプロンプト転送の確認結果がある。
 - Yaziの4操作は[YaziのTermux実機記録](testing/yazi-public-plugins.md)、USBの構成・操作は[USBストレージ手順](setup/termux-usb-storage.md)を参照する。
 
 <a id="現在の到達点2026-11-22"></a>

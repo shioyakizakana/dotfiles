@@ -127,11 +127,13 @@ Codexは[barbar.nvimの更新手順](../setup/neovim-dependencies.md#barbar-neov
 
 ネイティブTermuxのdotfilesを更新して `chezmoi apply` を実行し、両環境でNeovimのプラグインを更新した。利用者は両環境でbarbar.nvimのエラー解消とNeovimの正常起動を確認し、editpromptではCodex用スニペットがすべて展開対象になったと報告した。更新後のプラグインのコミットは未記録。
 
+利用者は、`tmux_proot` の変更を適用して設定を読み直した後、ネイティブTermuxとProot Ubuntuの両方でAlt+qの転送とクリップボード連携を確認した。両環境でデタッチ後に復帰し、editpromptの入力内容がCodexのプロンプトへ届くことも確認した。実機で確認したHEADは未記録。
+
 **Codexによる隔離検証**
 
 Neovim 0.13で、旧版のbarbar.nvimによるエラーと、修正版での解消を確認した。editprompt 2.1.0では、現行JSONのCodex用9件の登録、`cxissue` の補完候補への表示と展開を確認した。
 
-`tmux_proot` の変更を含む作業ツリーでは、別々のソケットを使う二重tmuxとダミーの編集コマンドで、Alt+qの到達先がTermux側、Proot側、デタッチ後はTermux側になることを確認した。Bash・Zshでは起動失敗時の転送解除と、Termux側の `nvim` を検出した場合の停止を確認した。共通シェル34件、環境別制御35件、文書設定24件が成功した。新しい転送設定を適用したAndroid実機での動作とクリップボード連携は未確認。
+`tmux_proot` の変更を含む作業ツリーでは、別々のソケットを使う二重tmuxとダミーの編集コマンドで、Alt+qの到達先がTermux側、Proot側、デタッチ後はTermux側になることを確認した。Bash・Zshでは起動失敗時の転送解除と、Termux側の `nvim` を検出した場合の停止を確認した。共通シェル34件、環境別制御35件、文書設定24件が成功した。その後のpre-pushでは、Git管理外の一時領域でunittest 572件とBats 18件が成功した（`f044d2b`）。
 
 ### プロジェクト別Proton Passの確認
 

@@ -8,7 +8,7 @@
 
 ## 作業中のブランチ
 
-`fix/neovim-barbar-editprompt-snippets` では、Termuxのtmux内でProot Ubuntu側のeditpromptを開く設定を実装し、隔離環境でAlt+qの転送を確認済み。次は[起動手順](setup/neovim-dependencies.md#editprompt-proot-tmux)に沿って、Android実機での転送・デタッチとクリップボード連携を確認する。[調査と検証の記録](testing/termux-checklist.md#termux-proot-editprompt)
+`fix/neovim-barbar-editprompt-snippets` は、[Termux・Proot Ubuntuの実機確認](testing/termux-checklist.md#termux-proot-editprompt)まで完了。次はPRのレビューとCIの結果を確認する。[起動手順](setup/neovim-dependencies.md#editprompt-proot-tmux)
 
 <a id="保留と後続作業"></a>
 
