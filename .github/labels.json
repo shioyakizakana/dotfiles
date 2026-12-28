@@ -1,0 +1,71 @@
+{
+  "shared": [
+    {
+      "name": "bug",
+      "color": "d73a4a",
+      "description": "期待どおりに動作しない不具合"
+    },
+    {
+      "name": "enhancement",
+      "color": "a2eeef",
+      "description": "新機能の追加や既存機能の改善"
+    },
+    {
+      "name": "maintenance",
+      "color": "ededed",
+      "description": "保守、技術調査、運用の見直し"
+    }
+  ],
+  "dotfiles": [
+    {
+      "name": "area:chezmoi",
+      "color": "1d76db",
+      "description": "管理ソース、テンプレート、展開対象と適用"
+    },
+    {
+      "name": "area:bootstrap",
+      "color": "1d76db",
+      "description": "初期構築、依存ツールの導入と更新"
+    },
+    {
+      "name": "area:git",
+      "color": "1d76db",
+      "description": "Git設定、フック、CI、ブランチ・PR運用"
+    },
+    {
+      "name": "area:neovim",
+      "color": "1d76db",
+      "description": "Neovim、プラグイン、補完とスニペット"
+    },
+    {
+      "name": "area:shell",
+      "color": "1d76db",
+      "description": "Bash・Zshの設定、共通環境とシェル関数"
+    },
+    {
+      "name": "area:auth",
+      "color": "1d76db",
+      "description": "Proton Pass、鍵キャッシュと認証情報の運用"
+    },
+    {
+      "name": "area:docs",
+      "color": "1d76db",
+      "description": "文書、引き継ぎ、文書サイト"
+    },
+    {
+      "name": "env:termux",
+      "color": "5319e7",
+      "description": "ネイティブTermuxに固有の対応または確認"
+    },
+    {
+      "name": "env:proot",
+      "color": "5319e7",
+      "description": "Proot Ubuntuに固有の対応または確認"
+    },
+    {
+      "name": "env:wsl2",
+      "color": "5319e7",
+      "description": "WSL2に固有の対応または確認"
+    }
+  ]
+}
