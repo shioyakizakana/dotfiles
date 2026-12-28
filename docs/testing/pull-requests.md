@@ -35,6 +35,8 @@ git switch -c docs/example-change
 
 ## Issueテンプレートとラベル
 
+作成前の重複確認、Issueに沿った実装、PR本文のクローズキーワードの条件は、共通スキルの[GitとIssueの作業手順](../../home/dot_agents/skills/coding-workflow/references/git-and-issues.md)を参照する。
+
 不具合・機能追加・保守調査のテンプレートは[共通テンプレート](../../.github/ISSUE_TEMPLATE/)へまとめる。複数リポジトリで使う場合は、GitHubアカウントまたはOrganizationの共通 `.github` リポジトリに同じ構成を置く。空のIssueを許可する設定も共通にする。dotfiles側のテンプレートは、GitHub上で共通版を利用できることを確認してから切り替える。
 
 [ラベル定義](../../.github/labels.json)の `shared` は共通テンプレートが指定するラベルで、共有先の各リポジトリに登録する。 `dotfiles` は担当領域の `area:` と対象環境の `env:` で、必要なIssueに付ける。複数環境にまたがる場合や専用ラベルのない環境は、Issue本文に対象と検証範囲を記す。ラベルのGitHubへの登録はテンプレートの公開とは別に行う。

@@ -16,6 +16,10 @@
 
 引き継ぎの再編に合わせ、ルートAGENTS.mdとdotfiles-test-runnerから[引き継ぎの手順](../README.md#handoff-workflow)を案内する。再開時の確認、結果の再利用、終了時の更新は文書案内に記載する。
 
+## GitとIssueの手順
+
+コミットメッセージ、GitHub関連ファイルの命名、Issueの作成・実装・報告は[coding-workflowの共通手順](../../home/dot_agents/skills/coding-workflow/references/git-and-issues.md)にまとめた。共通AGENTS.mdから該当スキルへ、dotfilesの[変更手順](../testing/pull-requests.md#issue-templates-and-labels)から共通手順とリポジトリ固有のテンプレート・ラベルへ進む。
+
 ## 指示の対応
 
 Pは旧プロジェクト規約、Gは旧共通規約を表す。移動先のスキルは、下記の配置表に従って読む。
@@ -190,7 +194,7 @@ Pは旧プロジェクト規約、Gは旧共通規約を表す。移動先のス
 | G041 | 7. コード・コメント・コミット | テストでは期待する振る舞い（What）を明示する。 | coding-workflow・coding-workflow/references/implementation.md |
 | G042 | 7. コード・コメント・コミット | コメントはコードを読めば分かる処理の逐語説明ではなく、判断理由、制約、採用しなかった方法とその理由（Why / Why not）を必要に応じて残す。 | coding-workflow・coding-workflow/references/implementation.md |
 | G043 | 7. コード・コメント・コミット | コメントやドキュメントは原則日本語とし、識別子や仕様上の固有名詞は維持する。ただしプロジェクト固有の規約があれば従う。 | coding-workflow・coding-workflow/references/implementation.md |
-| G044 | 7. コード・コメント・コミット | コミットが依頼・許可された場合、コミットメッセージには変更の目的と理由（Why）を簡潔に記す。 | coding-workflow・coding-workflow/references/implementation.md |
+| G044 | 7. コード・コメント・コミット | コミットが依頼・許可された場合、コミットメッセージには変更の目的と理由（Why）を簡潔に記す。 | coding-workflow/references/git-and-issues.md |
 | G045 | 8. 学習・ルール改善 | ユーザーからの修正や指摘は、その場の回答・実装へ反映する。 | 共通規約 |
 | G046 | 8. 学習・ルール改善 | 同じ種類の誤りを防ぐための再利用可能な教訓が得られた場合、適切なルール追加・変更を提案する。 | 共通規約 |
 | G047 | 8. 学習・ルール改善 | グローバル規約には全プロジェクト共通の原則だけを置き、言語やリポジトリ固有の教訓は各プロジェクトのAGENTS.mdや関連ドキュメントに置く。 | 共通規約 |

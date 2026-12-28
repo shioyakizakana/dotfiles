@@ -13,6 +13,7 @@ chezmoi 管理の設定を安全に変更し、複数環境での再現性と長
 | 情報 | 正本 |
 | --- | --- |
 | PR作成・レビュー・マージ・後片付け | [変更手順](../testing/pull-requests.md) |
+| Issueテンプレート・ラベル | [Issueテンプレートとラベル](../testing/pull-requests.md#issue-templates-and-labels) |
 | Gitフック・文書限定のpush判定 | [Git hooks](../testing/git-hooks.md) |
 | 共通検証・CIの対象とskip | [共通検証](../testing/checks.md) |
 | PR本文の構成 | [PRテンプレート](../../.github/pull_request_template.md) |
@@ -56,7 +57,7 @@ git fetch origin
 git switch --no-track -c fix/shell-aliases origin/main
 ```
 
-既存ブランチと名前が衝突する場合は別名を選ぶ。変更対象を明示してステージングし、コミット前に `git diff --cached` と `git diff --cached --check` を確認する。コミットメッセージは Conventional Commits を推奨する（例: `fix(shell): correct shell aliases`）。既存の署名・フック設定を維持する。
+既存ブランチと名前が衝突する場合は別名を選ぶ。変更対象を明示してステージングし、コミット前に `git diff --cached` と `git diff --cached --check` を確認する。コミットメッセージは Conventional Commits を推奨する（例 `fix(shell): シェルの別名の展開を修正`）。既存の署名・フック設定を維持する。
 
 ## 4. 割り込みタスク
 
