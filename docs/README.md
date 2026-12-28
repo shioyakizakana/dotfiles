@@ -16,7 +16,7 @@
 | Neovim・LSP・保存復旧 | [Neovimの現行構成](setup/neovim-dependencies.md)から対象の個別手順 | NV表と対象言語の検証記録 |
 | Yazi／TideFTP | [Yazi](setup/yazi-dependencies.md)／[TideFTP](setup/tideftp.md) | 各文書の環境別手順・結果 |
 | TermuxのUSBストレージ | [手動構成と操作](setup/termux-usb-storage.md)、[実機結果](testing/termux-usb-storage.md) | SAF・SFTP・rclone。自動展開と独立復旧は別に確認 |
-| hooks・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [検証仕様](testing/checks.md) |
+| Git hooks・Issue・PR | [Git hooks](testing/git-hooks.md)、[変更手順](testing/pull-requests.md) | [一時領域](testing/git-hooks.md#pre-push-tmpdir)、[検証仕様](testing/checks.md) |
 | Git運用・長期ブランチへのmain取り込み | [運用規約の案内](development/git-workflow.md)、[取り込み手順案](development/main-merge-guide.md) | PR・フック・共通検証の詳細は既存の正本を参照 |
 | セッション再開 | [全体引き継ぎ](CODEX_HANDOFF.md)または[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md) | [再開と更新の手順](#handoff-workflow) |
 | 過去の判断・未解決事項 | [DF監査](reviews/dotfiles-audit.md)、対象の履歴・NV表 | 原因未特定を推測で完了扱いにしない |
