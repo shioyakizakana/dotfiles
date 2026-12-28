@@ -1,0 +1,6 @@
+{{- /*
+管理ファイルの廃止・移行は home/AGENTS.md の同名節を参照する。
+*/ -}}
+
+{{/* 2026-12-28 全環境: コミットテンプレートを commit-message.txt に改名したため旧ファイルを削除する。 */}}
+.config/git/commit-template.txt

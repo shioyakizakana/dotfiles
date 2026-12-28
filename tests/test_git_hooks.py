@@ -79,8 +79,12 @@ class GitHookTests(unittest.TestCase):
     def test_config_is_valid_and_local_override_is_ignored_by_git(self):
         result = self.run_command([LEFTHOOK, "validate"])
         self.assertEqual(result.returncode, 0)
-        result = self.run_command([GIT, "check-ignore", "lefthook-local.yml"])
-        self.assertEqual(result.returncode, 0, result.stderr)
+        overrides = [f"{prefix}lefthook-local.{extension}"
+                     for prefix in ("", ".") for extension in ("yml", "yaml", "toml", "json", "jsonc")]
+        visible_paths = ["lefthook.yml", "lefthook-local.md", "docs/lefthook-local.yaml"]
+        result = self.run_command([GIT, "check-ignore", "--stdin"],
+                                  data="\n".join(overrides + visible_paths) + "\n")
+        self.assertEqual(result.stdout.splitlines(), overrides)
 
     def test_precommit_accepts_clean_staged_content_without_changing_files(self):
         self.stage("clean\n")

@@ -2,9 +2,13 @@
 
 ## 再開前の確認
 
-記録の基点は2026-12-27の `main`（`09101ae`）。PR #45の取り込み後、PR #46・#47まで反映済み。再開時は適用AGENTS.mdを読み、作業コピーのブランチ・HEAD・未コミット変更と実行環境を確認する。操作は現在の依頼と規約に従う。[再開と更新の手順](README.md#handoff-workflow)
+この引き継ぎの基点はPR #48を取り込んだ `main` の `e6b5172`。再開時は適用AGENTS.mdを読み、作業コピーのブランチ・HEAD・未コミット変更と実行環境を確認する。操作は現在の依頼と規約に従う。[再開と更新の手順](README.md#handoff-workflow)
 
 ネイティブTermux固有の作業は[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md)から始める。
+
+## 作業中のブランチ
+
+`chore/standardize-development-workflow` では、[Git・Issueの運用見直し](development/git-workflow.md)を進めている。再開時は未コミット差分を確認し、[Git設定の限定適用](setup/bootstrap.md#git-config-migration)と[pre-pushの一時領域](testing/git-hooks.md#pre-push-tmpdir)の案内を使う。[Issueテンプレートの切り替えとラベル登録](testing/pull-requests.md#issue-templates-and-labels)はGitHub側の確認待ち。グローバルGit設定の配置変更は保留。
 
 <a id="保留と後続作業"></a>
 

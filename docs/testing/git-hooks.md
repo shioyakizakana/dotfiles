@@ -36,6 +36,21 @@ Gitが標準入力へ渡す全refを調べ、送信範囲の全コミットに�
 
 標準入力の伝達にはlefthookの[`use_stdin: true`](https://lefthook.dev/configuration/use_stdin/)を指定し、受信するジョブは1つにまとめる。候補ファイルのない場合にも判定処理を起動するため、script形式で`.lefthook/pre-push/check.sh`から`make check-push`を実行する。入力なしの手動実行も全テストを実行する。文書限定でも、空白エラーは失敗として伝える。GitHub Actionsは変更内容にかかわらず`make check`を実行する。
 
+<a id="pre-push-tmpdir"></a>
+
+## pre-pushが一時領域の条件で失敗したとき
+
+全体テストを実行するpre-pushでは、一部のテストが `TMPDIR` にダミーのホームや保存先を作る。「リポジトリ内に保存できません」「保存先の親が他者から書き込み可能です」などで失敗した場合は、一時領域とその親の状態を確認する。たとえば `$HOME/tmp` 自体がGit管理下にあると、ダミーの保存先もリポジトリ内と判定される。
+
+再試行には、Git管理外で、親の権限が保存先の検証条件を満たす短いパスを使う。親に `.git` や `.chezmoiroot` がある場所は避ける。Proot Ubuntuでホーム直下が条件を満たし、同じpushを `git push` で再試行できる場合は、次のようにそのコマンドだけに `TMPDIR` を指定する。
+
+```sh
+push_tmp=$(mktemp -d "$HOME/.pp.XXXXXX") &&
+  TMPDIR="$push_tmp" git push
+```
+
+先に送信せずテストだけを確認する場合は、同じ一時領域で `TMPDIR="$push_tmp" make test` を実行する。作成した一時領域は、検証後に空であることを確認して `rmdir "$push_tmp"` で片付ける。
+
 ## 共通の導入手順
 
 最初に、利用する環境でlefthook 2.2.2と[make checkの依存](checks.md)を準備する。Ubuntu・WSL・proot Ubuntuでは、既存のmiseを使うなら`mise install lefthook@2.2.2`で準備できる。これは利用者が選択して実行する導入操作であり、hookからは呼ばない。
@@ -89,7 +104,7 @@ termux-fix-shebang "$(git rev-parse --git-path hooks/pre-push)"
 
 共通設定の`lefthook: lefthook`はPATH上の実行ファイルを指定する。見つからなければ失敗させ、生成hookの別パッケージマネージャーによる探索・導入へは進ませない。[実行ファイルの指定](https://lefthook.dev/configuration/lefthook/)
 
-GitをGUIや非ログインシェルから起動する場合も、lefthookと検証ツールがPATHに必要になる。shimの自動導入などへ依存せず、既存ツールを見つけられる環境を用意する。端末固有の設定は`lefthook-local.yml`へ分離できる。このファイルは`.gitignore`で除外し、実際のホームパスや端末固有設定は共有しない。独自の実行ファイルを指定した場合はhookを再生成して確認する。[ローカル設定](https://lefthook.dev/usage/features/local/)
+GitをGUIや非ログインシェルから起動する場合も、lefthookと検証ツールがPATHに必要になる。shimの自動導入などへ依存せず、既存ツールを見つけられる環境を用意する。端末固有の設定は`lefthook-local.yml`へ分離できる。作業コピー直下の`lefthook-local`と`.lefthook-local`のYAML・TOML・JSON・JSONCは`.gitignore`で除外し、実際のホームパスや端末固有設定は共有しない。独自の実行ファイルを指定した場合はhookを再生成して確認する。[ローカル設定](https://lefthook.dev/usage/features/local/)
 
 ## 動作確認と限界
 

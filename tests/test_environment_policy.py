@@ -562,14 +562,20 @@ class EnvironmentPolicyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         config = self.base / "gitconfig"
         config.write_text(result.stdout)
-        for key, data_key in (("user.name", "gitUserName"), ("user.email", "gitUserEmail"),
-                              ("user.signingkey", "gitSigningKey")):
+        expected_settings = {
+            "user.name": values["gitUserName"],
+            "user.email": values["gitUserEmail"],
+            "user.signingkey": values["gitSigningKey"],
+            "commit.template": "~/.config/git/commit-message.txt",
+        }
+        self.assertTrue((ROOT / "home/dot_config/git/commit-message.txt").is_file())
+        for key, expected in expected_settings.items():
             read = subprocess.run(
                 [shutil.which("git"), "config", "--file", str(config), "--get", key],
                 env=self.environment, capture_output=True, text=True, timeout=10,
             )
             self.assertEqual(read.returncode, 0, read.stderr)
-            self.assertEqual(read.stdout.rstrip("\n"), values[data_key])
+            self.assertEqual(read.stdout.rstrip("\n"), expected)
 
     def test_git_config_rejects_missing_or_invalid_local_values(self):
         cases = [({}, "gitUserName")]
