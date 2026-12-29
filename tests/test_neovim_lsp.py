@@ -111,13 +111,23 @@ assert(started)
     def test_legacy_disabled_flag_keeps_external_tools_and_completion(self):
         self.run_lua(PROVIDER_HARNESS, "disabled")
 
-    def test_go_formatter_uses_goimports_and_keeps_lsp_fallback(self):
+    def test_save_formatting_keeps_goimports_and_allows_more_time_for_astro(self):
         self.run_lua(r'''
-vim = {api = {nvim_create_user_command = function() end}, g = {}, b = {[1] = {}}}
+vim = {
+  api = {nvim_create_user_command = function() end},
+  g = {},
+  b = {[1] = {}, [2] = {}},
+  bo = {[1] = {filetype = "go"}, [2] = {filetype = "astro"}},
+}
 local spec = assert(loadfile(arg[1] .. "/lua/plugins/lsp/conform.lua"))()
 local opts = spec.opts()
 assert(opts.formatters_by_ft.go[1] == "goimports")
-assert(opts.format_on_save(1).lsp_format == "fallback")
+local go = opts.format_on_save(1)
+assert(go.lsp_format == "fallback" and go.timeout_ms == 1500)
+local astro = opts.format_on_save(2)
+assert(astro.lsp_format == "fallback" and astro.timeout_ms == 4000)
+vim.b[2].disable_autoformat = true
+assert(opts.format_on_save(2) == nil)
 ''')
 
     def test_vue_plugin_resolves_real_binary_with_spaces(self):

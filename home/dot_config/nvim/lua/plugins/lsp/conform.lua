@@ -50,7 +50,9 @@ return {
           return
         end
         -- conformで定義したformatterが存在しない場合はLSPのフォーマッターを使用
-        return { timeout_ms = 1500, lsp_format = "fallback" }
+        -- 起動直後のAstro LSPは初回整形に時間がかかる。
+        local timeout_ms = vim.bo[bufnr].filetype == "astro" and 4000 or 1500
+        return { timeout_ms = timeout_ms, lsp_format = "fallback" }
       end,
     }
   end,

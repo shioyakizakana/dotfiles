@@ -75,7 +75,12 @@ end
 
     def test_python_save_applies_fixes_and_imports_before_formatting(self):
         self.run_lua(r'''
-vim = {api = {nvim_create_user_command = function() end}, g = {}, b = {[1] = {}}}
+vim = {
+  api = {nvim_create_user_command = function() end},
+  g = {},
+  b = {[1] = {}},
+  bo = {[1] = {filetype = "python"}},
+}
 local config = assert(loadfile(arg[1] .. "/lua/plugins/lsp/conform.lua"))().opts()
 local python = config.formatters_by_ft.python
 assert(python[1] == "ruff_fix" and python[2] == "ruff_organize_imports" and python[3] == "ruff_format")

@@ -67,6 +67,10 @@ Rust設定は`rustc`と`cargo`も呼ぶ（`after/lsp/rust_analyzer.lua:22-23,84-
 
 2026-12-28にProot Ubuntu（ARM64）で、`e04d346` にAstroの登録を加えた作業ツリーを隔離検証した。Neovim 0.13.0、nvim-lspconfig `d74c816c`、Astro Language Server 2.17.5、Node.js 24.21.0、TypeScript 6.0.3を使用した。一時プロジェクトでAstroとOxlintの接続、プロジェクト内のTypeScriptの選択、補完候補 `toUpperCase`、型診断 `TS2322` を確認した。同日にProot Ubuntuの `~/.config/nvim/lua/plugins/lsp/server-register.lua` だけをchezmoiで適用した。適用元との差分がないことと、展開済みの登録ファイルから隔離環境でAstro LSPが接続することを確認した。その後、利用者は通常のNeovim設定で、Astroプロジェクトの `.astro` ファイルを開き、`:LspInfo` に `astro` が表示されることを確認した。
 
+保存時整形ではConformがAstro LSPを呼び出す。プロジェクトに `prettier` と `prettier-plugin-astro` が必要。依存を導入したらNeovimを開き直し、保存時の整形を確認する。
+
+同じProot Ubuntuで、Astro LSPの接続直後に一時ファイルを保存すると、従来の1.5秒では整形がタイムアウトした。Astroファイルの待機時間を4秒に変更した作業ツリーを隔離環境で検証し、初回の保存で約2.4秒で整形され、再保存で差分が増えないことを確認した。他のファイルタイプの待機時間は1.5秒。Proot Ubuntuでは `conform.lua` だけをchezmoiで限定適用し、適用後のファイルが作業ツリーと一致することを確認した。2026-12-29に、利用者は適用後の通常のNeovimでAstroファイルを保存し、整形されることを確認した。他環境での接続と保存時整形は未確認。
+
 ## 整形・検索・デバッグにも別の依存がある
 
 | 機能 | 外部依存と導入担当 | 根拠・未確認事項 |
