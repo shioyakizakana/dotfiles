@@ -18,6 +18,7 @@ class NeovimDependencyTests(unittest.TestCase):
     def test_tools_provide_enabled_servers_and_go_formatter(self):
         tools = load_mise_config()["tools"]
         required = (
+            "npm:@astrojs/language-server",
             "npm:@vtsls/language-server", "npm:@vue/language-server",
             "npm:svelte-language-server", "npm:oxlint",
             "go:golang.org/x/tools/cmd/goimports",
@@ -110,13 +111,23 @@ assert(started)
     def test_legacy_disabled_flag_keeps_external_tools_and_completion(self):
         self.run_lua(PROVIDER_HARNESS, "disabled")
 
-    def test_go_formatter_uses_goimports_and_keeps_lsp_fallback(self):
+    def test_save_formatting_keeps_goimports_and_allows_more_time_for_astro(self):
         self.run_lua(r'''
-vim = {api = {nvim_create_user_command = function() end}, g = {}, b = {[1] = {}}}
+vim = {
+  api = {nvim_create_user_command = function() end},
+  g = {},
+  b = {[1] = {}, [2] = {}},
+  bo = {[1] = {filetype = "go"}, [2] = {filetype = "astro"}},
+}
 local spec = assert(loadfile(arg[1] .. "/lua/plugins/lsp/conform.lua"))()
 local opts = spec.opts()
 assert(opts.formatters_by_ft.go[1] == "goimports")
-assert(opts.format_on_save(1).lsp_format == "fallback")
+local go = opts.format_on_save(1)
+assert(go.lsp_format == "fallback" and go.timeout_ms == 1500)
+local astro = opts.format_on_save(2)
+assert(astro.lsp_format == "fallback" and astro.timeout_ms == 4000)
+vim.b[2].disable_autoformat = true
+assert(opts.format_on_save(2) == nil)
 ''')
 
     def test_vue_plugin_resolves_real_binary_with_spaces(self):
@@ -216,7 +227,7 @@ for _, command in ipairs(lsp.cmd) do commands[command] = true end
 assert(commands.LspInfo)
 assert(#lsp.cmd == 1)
 lsp.config()
-local expected = {"bashls", "biome", "cssls", "denols", "emmet_language_server",
+local expected = {"astro", "bashls", "biome", "cssls", "denols", "emmet_language_server",
   "golangci_lint_ls", "gopls", "html", "jsonls", "lua_ls", "nimls", "oxlint",
   "marksman", "basedpyright", "ruff", "rust_analyzer", "sqls", "svelte", "tailwindcss",
   "taplo", "vtsls", "vue_ls", "yamlls"}

@@ -1,4 +1,5 @@
 local lsp_list = {
+  "astro",
   "bashls",
   "biome",
   "cssls",
