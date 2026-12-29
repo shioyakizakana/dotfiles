@@ -4,7 +4,7 @@ Masonからmiseへの段階的な移行に伴い、管理ソースにある依�
 
 冒頭の依存一覧とNVタスク表は現行構成を示す。移行・実装の経緯は[対応履歴](../reviews/neovim-history.md)へ分離した。当時の未完了や版固定案を現在の残件として扱わない。
 
-現在の管理ソースはMasonに依存せず、LSPの実行ファイルをmise・補助導入・プロジェクト依存で用意する。23サーバーの登録を維持し、Mason依存宣言・setup・移行用切替を除去した。利用者の各確認用プロジェクトで、適用後の通常起動とMason未読み込みを確認済み。過去の切替検証は履歴として保持する。
+現在の管理ソースはMasonに依存せず、LSPの実行ファイルをmise・補助導入・プロジェクト依存で用意する。Astroを含む24サーバーを登録する。Mason移行時は依存宣言・setup・移行用切替を除去し、利用者が各確認用プロジェクトで適用後の通常起動とMason未読み込みを確認した。過去の切替検証は履歴として保持する。
 
 1. 既存のMasonデータと展開済み設定は直接変更しない。
 2. TypeScript・Vue・Svelte・Oxlint・Go整形を含む導入担当と、環境別の未確認事項を記録する。
@@ -21,19 +21,20 @@ Masonからmiseへの段階的な移行に伴い、管理ソースにある依�
 | lazy.nvim | `lua/config/lazy.lua:1-41`で不足時にGit clone、`stable`ブランチ | 他プラグインの導入はlazy.nvim。miseへ移さない |
 | プラグイン更新確認 | 同ファイル末尾の`checker = { enable = true }` | オフライン検証では実行しない |
 | LSPの設定 | `lua/plugins/lsp/index.lua`と`after/lsp/*.lua`、nvim-lspconfig | 実行ファイルの導入とNeovimへの登録を区別する |
-| LSPの有効化 | `lua/plugins/lsp/server-register.lua`の23件を`vim.lsp.enable` | リストの全件について提供元・実行パスを確認する |
+| LSPの有効化 | `lua/plugins/lsp/server-register.lua`の24件を`vim.lsp.enable` | リストの全件について提供元・実行パスを確認する |
 | Mason | 依存宣言・setup・移行用切替を除去済み | 既存のプラグイン・ツールデータは削除しない |
 | LSPのプラグイン依存 | nvim-lspconfigとblink.cmpを維持。Mason連携と、その依存配下だったnone-ls.nvimの宣言を除去 | Conform・lazydevを維持。旧_index.luaはNV-06で削除済み |
 | Go・npm等のツール | miseのTOML、`home/.chezmoiscripts/run_after_install-mise.sh:100-139` | Ubuntu対象でmise installと不足分の補助導入を行う |
 
 `lua/config/lazy.lua`は`plugins.lsp.index`を明示的にimportし、LSP設定からConform・lazydevを読み込む。Mason関連とnone-ls.nvimの依存宣言は除去済み。旧 `lsp/_index.lua`・`lsp/none-ls.lua`・`lsp/format.lua` はNV-06で削除した。
 
-## LSPの23件を導入定義と対応させる
+## LSPの24件を導入定義と対応させる
 
 「mise定義あり」は管理ソース上の対応を示し、実バイナリの導入・互換性を保証しない。`cmd`を独自定義していないサーバーは、nvim-lspconfig側の定義が必要であり、以下の実行名候補は実機で確認する。
 
 | 有効なLSP | 実行名・指定 | 導入担当・現状 | 設定の根拠 |
 | --- | --- | --- | --- |
+| astro | nvim-lspconfigの`astro-ls --stdio` | mise `npm:@astrojs/language-server`。プロジェクト内のTypeScriptを使う | `server-register.lua:2` |
 | bashls | `bash-language-server start` | mise `npm:bash-language-server` | `after/lsp/bashls.lua:3` |
 | biome | プロジェクト内の`node_modules/.bin/biome lsp-proxy`を優先し、なければPATHの`biome` | mise `biome`またはプロジェクト側。Biome設定がなければ起動しない | `after/lsp/biome.lua` |
 | cssls / html / jsonls | `vscode-css-language-server` / `vscode-html-language-server` / `vscode-json-language-server`、各`--stdio` | mise `npm:vscode-langservers-extracted` | 各`after/lsp/{cssls,html,jsonls}.lua:3` |
@@ -43,22 +44,28 @@ Masonからmiseへの段階的な移行に伴い、管理ソースにある依�
 | gopls | 独自cmdなし | mise `go:golang.org/x/tools/gopls` | `after/lsp/gopls.lua:1-9` |
 | lua_ls | `lua-language-server` | mise `lua-language-server` | `after/lsp/lua_ls.lua:16` |
 | nimls | `nimlsp` | miseのNimを前提に、補助処理の`nimble install -y nimlsp` | `after/lsp/nimls.lua:3`、導入スクリプト82-93行 |
-| oxlint | nvim-lspconfigの`oxlint --lsp` | mise `npm:oxlint`。導入・診断の確認範囲は[追加LSPの検証記録](../testing/neovim-extra-lsp-validation.md)を参照 | `server-register.lua:13` |
+| oxlint | nvim-lspconfigの`oxlint --lsp` | mise `npm:oxlint`。導入・診断の確認範囲は[追加LSPの検証記録](../testing/neovim-extra-lsp-validation.md)を参照 | `server-register.lua:14` |
 | marksman | `marksman server` | mise `marksman` | `after/lsp/marksman.lua:3` |
 | basedpyright | `basedpyright-langserver --stdio` | mise `npm:basedpyright` | `after/lsp/basedpyright.lua`。型解析・補完・定義ジャンプを担当 |
 | ruff | `ruff server` | mise `ruff` | `after/lsp/ruff.lua:3` |
 | rust_analyzer | `rust-analyzer` | miseのRustを前提に、補助処理のrustup component追加 | `after/lsp/rust_analyzer.lua:63`、導入スクリプト136行 |
 | sqls | 独自cmdなし | mise `go:github.com/sqls-server/sqls` | `after/lsp/sqls.lua:1` |
-| svelte | nvim-lspconfigの`svelteserver --stdio` | mise `npm:svelte-language-server`。0.18.6をnpm経由で実導入済み、隔離LSPの初期化・整形・正常終了を確認 | `server-register.lua:20` |
-| tailwindcss | 独自cmd・同名の追加設定ファイルなし | mise `npm:@tailwindcss/language-server` | `server-register.lua:21` |
+| svelte | nvim-lspconfigの`svelteserver --stdio` | mise `npm:svelte-language-server`。0.18.6をnpm経由で実導入済み、隔離LSPの初期化・整形・正常終了を確認 | `server-register.lua:21` |
+| tailwindcss | 独自cmd・同名の追加設定ファイルなし | mise `npm:@tailwindcss/language-server` | `server-register.lua:22` |
 | taplo | `taplo lsp stdio` | mise `taplo` | `after/lsp/taplo.lua:3` |
-| vtsls | `vtsls --stdio` | mise `npm:@vtsls/language-server`を追加。Vue用プラグインの配置を解決する設定も追加 | `server-register.lua:23`、`after/lsp/vtsls.lua` |
-| vue_ls | nvim-lspconfigの`vue-language-server --stdio` | mise `npm:@vue/language-server`。vue_ls・vtslsの接続は[実機確認記録](../testing/neovim-lsp-verification.md)と下記のNV-06で確認 | `server-register.lua:24` |
+| vtsls | `vtsls --stdio` | mise `npm:@vtsls/language-server`を追加。Vue用プラグインの配置を解決する設定も追加 | `server-register.lua:24`、`after/lsp/vtsls.lua` |
+| vue_ls | nvim-lspconfigの`vue-language-server --stdio` | mise `npm:@vue/language-server`。vue_ls・vtslsの接続は[実機確認記録](../testing/neovim-lsp-verification.md)と下記のNV-06で確認 | `server-register.lua:25` |
 | yamlls | `yaml-language-server --stdio` | mise `npm:yaml-language-server` | `after/lsp/yamlls.lua:3` |
 
-`after/lsp/ts_ls.lua:4`は`typescript-language-server`を指定するが、有効化リストは`vtsls`で、`ts_ls`を含まない。NV-02ではvtslsを継続し、ts_lsを同時有効化しない。`eslint.lua`も有効化リストにない。miseの`pipx:ty`・`npm:@astrojs/language-server`には、このリストでの同名LSP有効化がない。他用途の可能性があるため削除しない。
+`after/lsp/ts_ls.lua:4`は`typescript-language-server`を指定するが、有効化リストは`vtsls`で、`ts_ls`を含まない。NV-02ではvtslsを継続し、ts_lsを同時有効化しない。`eslint.lua`も有効化リストにない。miseの`pipx:ty`には、このリストでの同名LSP有効化がない。他用途の可能性があるため削除しない。
 
 Rust設定は`rustc`と`cargo`も呼ぶ（`after/lsp/rust_analyzer.lua:22-23,84-94`）。rust-analyzerの存在だけでRustプロジェクト全体を検証済みとはしない。
+
+### Astro LSPの確認
+
+設定適用後に、TypeScriptを導入済みのAstroプロジェクトで `.astro` ファイルを開き、`:LspInfo` で `astro` の接続とプロジェクトルートを確認する。
+
+2026-12-28にProot Ubuntu（ARM64）で、`e04d346` にAstroの登録を加えた作業ツリーを隔離検証した。Neovim 0.13.0、nvim-lspconfig `d74c816c`、Astro Language Server 2.17.5、Node.js 24.21.0、TypeScript 6.0.3を使用した。一時プロジェクトでAstroとOxlintの接続、プロジェクト内のTypeScriptの選択、補完候補 `toUpperCase`、型診断 `TS2322` を確認した。同日にProot Ubuntuの `~/.config/nvim/lua/plugins/lsp/server-register.lua` だけをchezmoiで適用した。適用元との差分がないことと、展開済みの登録ファイルから隔離環境でAstro LSPが接続することを確認した。その後、利用者は通常のNeovim設定で、Astroプロジェクトの `.astro` ファイルを開き、`:LspInfo` に `astro` が表示されることを確認した。
 
 ## 整形・検索・デバッグにも別の依存がある
 

@@ -18,6 +18,7 @@ class NeovimDependencyTests(unittest.TestCase):
     def test_tools_provide_enabled_servers_and_go_formatter(self):
         tools = load_mise_config()["tools"]
         required = (
+            "npm:@astrojs/language-server",
             "npm:@vtsls/language-server", "npm:@vue/language-server",
             "npm:svelte-language-server", "npm:oxlint",
             "go:golang.org/x/tools/cmd/goimports",
@@ -216,7 +217,7 @@ for _, command in ipairs(lsp.cmd) do commands[command] = true end
 assert(commands.LspInfo)
 assert(#lsp.cmd == 1)
 lsp.config()
-local expected = {"bashls", "biome", "cssls", "denols", "emmet_language_server",
+local expected = {"astro", "bashls", "biome", "cssls", "denols", "emmet_language_server",
   "golangci_lint_ls", "gopls", "html", "jsonls", "lua_ls", "nimls", "oxlint",
   "marksman", "basedpyright", "ruff", "rust_analyzer", "sqls", "svelte", "tailwindcss",
   "taplo", "vtsls", "vue_ls", "yamlls"}
