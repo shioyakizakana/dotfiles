@@ -135,6 +135,8 @@ Neovim 0.13で、旧版のbarbar.nvimによるエラーと、修正版での解�
 
 `tmux_proot` の変更を含む作業ツリーでは、別々のソケットを使う二重tmuxとダミーの編集コマンドで、Alt+qの到達先がTermux側、Proot側、デタッチ後はTermux側になることを確認した。Bash・Zshでは起動失敗時の転送解除と、Termux側の `nvim` を検出した場合の停止を確認した。共通シェル34件、環境別制御35件、文書設定24件が成功した。その後のpre-pushでは、Git管理外の一時領域でunittest 572件とBats 18件が成功した（`f044d2b`）。
 
+2026-12-28に、Proot Ubuntu 26.04.1 LTS（ARM64）の `main` の `e04d346` で、`f044d2b` 以降の実装差分が `tmux_proot` の `case` 節の整形だけであることを確認した。隔離HOMEとダミーコマンドを使った `python3 -B -m unittest discover -s tests -p test_shell_config.py -k proot_tmux -v` は1件成功し、Bash・Zshでtmuxの起動失敗時に転送設定を解除することと、Termux側の `nvim` を検出したときに停止することを確認した。`env.sh.tmpl` は `termux=false` とし、`prootUbuntu` の有効・無効それぞれの出力でBash・Zshの構文確認、ShellCheck、shfmtが通った。全件テストと実機操作は再実施していない。
+
 ### プロジェクト別Proton Passの確認
 
 Termux本体では、Androidが管理する親ディレクトリの権限が従来の条件に合わず、プロジェクト別の初期登録と鍵キャッシュのテストが失敗していた。Termux設定と実行時のAndroid判定が一致する場合に限り、標準のアプリ領域へのパス上で、指定の場所・所有者・グループ・モードを満たす親ディレクトリを許可する。秘密ファイルと専用領域には従来の権限条件を適用する。
