@@ -37,6 +37,15 @@
 
 ### 次の作業
 
+#### Proot UbuntuでPonytailの導入を検証する
+
+[Termuxの検証記録](testing/termux-checklist.md#termux-ponytail-install)では、Gitの取得先を端末内に限定して初回導入と再実行を確認した。Prootでの実機検証とGitHubからの新規取得は未実施。
+
+1. Proot側のdotfiles作業コピーで `chore/review-research-skills` のHEADと未コミット変更を確認する。リモートとの同期が必要な場合は、その環境で通信の承認を確認する。Proot側の `mise`、`codex`、`node`、`git`、`python3`、`make` の実体を確認し、Termuxのプラグインキャッシュや信頼設定はコピーしない。
+2. [導入手順](setup/dependencies.md#codex用ponytailの導入)に沿って、Prootの作業コピーから `mise run codex:install-ponytail` を実行する。新規取得・導入には今回の検証環境で承認を得る。手動導入済みの固定版を検出した場合はその結果を記録し、初回導入を試す場合は別の隔離HOMEとCODEX_HOMEを使う。版や取得元が異なり停止した場合は既存設定を保持する。
+3. `codex plugin list --marketplace ponytail --json` で `ponytail@ponytail` の版が `5.4.0`、状態が有効であることを確認する。取得した本体のHEADがカタログのコミットと一致することを確かめ、同じmiseタスクを再実行して再取得を省くことを確認する。
+4. Proot側の新しいCodexスレッドで `/skills` に7件、`/hooks` に[対象の3件](setup/dependencies.md#codexで信頼するフック)が表示されることを確認する。新規導入時は信頼前の状態も記録し、信頼の選択は利用者に委ねる。対象HEAD、ツールの版、取得元、初回・再実行の結果を[依存手順](setup/dependencies.md#codex用ponytailの導入)に記録する。
+
 ネイティブTermuxでの `opensrc` 導入試験は、Android arm64への対応を確認できるまで保留する。[Termuxの引き継ぎ](CODEX_TERMUX_HANDOFF.md#opensrcの導入試験を検討する)
 
 <a id="保留と後続作業"></a>

@@ -28,6 +28,7 @@ PROTON_PASS_PROFILE ?= global
 .PHONY: help diff apply status require require-bootstrap wrapper bootstrap
 .PHONY: check check-commit check-push test test-unit test-smoke lint
 .PHONY: bootstrap-tools bootstrap-neovim-tools update-bats update-resvg
+.PHONY: install-ponytail
 .PHONY: proton-drive-wrapper
 .PHONY: proton-drive-directories-install
 
@@ -45,6 +46,7 @@ help:
 		'  proton-drive-wrapper : proot用Proton Driveラッパーだけを限定展開' \
 		'  proton-drive-directories-install : proot用の構成設定・作成・構造/命名/容量監査と共通処理を限定展開' \
 		'  bootstrap   : chezmoi設定に従って認証の初期セットアップを実行' \
+		'  install-ponytail : Codexに固定版Ponytailを明示導入する' \
 		'  bootstrap-tools : 環境別の基礎ツールを導入（Termuxはpkg対応開発ツールも含む）' \
 		'  bootstrap-neovim-tools : Termux向けのLSP・整形・診断ツールを導入' \
 		'  update-bats  : TermuxのBatsをリポジトリ指定版に更新' \
@@ -56,6 +58,9 @@ help:
 		'  test-unit   : 必須依存とskipを確認してunittestを実行' \
 		'  test-smoke  : Batsの配置テストを実行' \
 		'  lint        : 対象を限定した構文・静的検査を実行'
+
+install-ponytail:
+	@python3 -B "$(REPO_ROOT)/bootstrap/install-ponytail.py"
 
 proton-drive-wrapper:
 	@$(CHEZMOI) apply --include=files --refresh-externals=never "$(HOME)/.local/bin/proton-drive-ubuntu"

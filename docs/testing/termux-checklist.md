@@ -225,3 +225,11 @@ Termux標準の一時ディレクトリと同じ長さの隔離環境で、Codex
 `ghq list` は移行前後とも `github.com/allisonhere/TideFTP` を1件返した。TideFTPの作業ツリーはクリーンで、HEADは移行前と同じ `2ef198b` だった。TermuxのNeovimをヘッドレスで起動し、展開済みのキーマップを読み込んで `<leader>dev` を入力すると、作業ディレクトリが `~/00-mydev` に変わった。
 
 移行後、`~/.gitconfig` だけに `chezmoi apply` を実行した。`git config --global --get-all ghq.root` は `~/00-mydev/repo`、`~/repo` の順に返した。旧パスは新ルートへの互換リンクなので、`ghq root --all` が返した実体は1件だった。適用後も `ghq list` でTideFTPを確認できた。
+
+<a id="termux-ponytail-install"></a>
+
+## Codex用Ponytailの固定版導入（2027-01-01）
+
+ネイティブTermuxのCodex CLI 0.180.0で、HEAD `aea02ff` に導入処理の未コミット差分を加えて検証した。隔離したHOMEとCODEX_HOMEを使い、Gitの取得先を手元のリポジトリに限定した。検証用の `main` を固定コミットより先に進めても、`make install-ponytail` は指定した `c01848810e995f356b91dfcf5d1d24fa8c5dda67` を取得した。Codexの一覧には `ponytail@ponytail` が有効な状態で表示された。隔離先のCodexはPonytailのスキル7件を認識し、3種類のフックはいずれも未信頼だった。Gitの通信を禁止して再実行しても成功し、Codexの設定ファイルは初回導入後と一致した。実環境のフックの信頼設定は変更していない。[導入手順](../setup/dependencies.md#codex用ponytailの導入)
+
+Termuxのmise 2026.12.18でも、隔離先で `mise run codex:install-ponytail` による初回導入と再実行を確認した。手動導入済みの実環境では、Codexの変更操作とGitの通信を禁止してMakeターゲットを実行し、既存の5.4.0を確認して終了した。Ubuntu系での実行とGitHubからの新規取得は未検証。

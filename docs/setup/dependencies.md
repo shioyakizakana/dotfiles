@@ -469,6 +469,26 @@ uv run --offline --no-python-downloads --no-project "$HOME/.agents/skills/natura
 textlint-ja README.md
 ```
 
+### Codex用Ponytailの導入
+
+ネイティブTermuxでは、このdotfilesのルートで `make install-ponytail` を実行する。Ubuntu系（Prootを含む）では `mise run codex:install-ponytail` から同じ処理を呼び出せる。Python 3.11以上、Git、Node.js、プラグインに対応したCodex CLIが必要。Ubuntu系のCodexとNode.jsは既存のmise設定で管理する。
+
+初回は[ローカルのカタログ](../../bootstrap/ponytail/.agents/plugins/marketplace.json)を登録し、Codex CLIがGitHubからPonytail 5.4.0の固定コミットを取得する。カタログの登録後も、このdotfilesの作業コピーは同じ場所に置く。導入後はCodexの `/hooks` でコマンドを確認し、信頼するフックを選ぶ。新しいスレッドの `/skills` でPonytailのスキルを確認できる。
+
+公式マーケットプレイスから手動導入した場合も、取得元とコミットが一致し、作業ツリーがクリーンでプラグインが有効なら再取得を省く。既存の版や登録元が異なる場合、または利用者が無効にしている場合は停止する。通常のchezmoi適用や一括更新からは呼び出さない。版を変更するときはカタログのコミットとフックの変更内容を確認する。
+
+#### Codexで信頼するフック
+
+新規導入したPonytail 5.4.0では、Codexの `/hooks` で `ponytail@ponytail` の3件を個別に確認する。信頼すると、各イベントの発生時に、表のスクリプトがNode.jsで自動実行される。表示されたファイル名が[固定コミットのフック定義](https://github.com/DietrichGebert/ponytail/blob/c01848810e995f356b91dfcf5d1d24fa8c5dda67/hooks/claude-codex-hooks.json)と一致することを確かめ、利用する機能だけを信頼する。
+
+| イベント | 実行ファイル | 信頼すると行うこと |
+| --- | --- | --- |
+| `SessionStart` | `hooks/ponytail-activate.js` | 開始・再開・クリア・文脈圧縮時にモードを決め、その規則をCodexに渡す。有効なモードをプラグインのデータ領域に記録する。設定に応じて作業リポジトリを調べ、コードの案内も添える。 |
+| `UserPromptSubmit` | `hooks/ponytail-mode-tracker.js` | 送信したプロンプトを読み、レベル変更や停止の指示に応じてモードを更新する。既定レベルを指定した場合は、その設定も保存する。 |
+| `SubagentStart` | `hooks/ponytail-subagent.js` | サブエージェントの起動時に現在のモードを読み、有効なら同じ規則を渡す。 |
+
+導入コマンドはフックを自動で信頼しない。TermuxとProotで信頼状態は個別に管理し、版を更新したときはコマンドと呼び出し先を再確認する。
+
 ### 入門向けの図解
 
 [eli5](../../home/dot_agents/skills/eli5/SKILL.md)は、予備知識のない読者に概念や実装の全体像を伝えるための共通Skill。適用後は `~/.agents/skills/eli5/SKILL.md` から利用できる。パッケージの追加は不要。

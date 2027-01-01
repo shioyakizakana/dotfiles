@@ -1,4 +1,4 @@
-# リポジトリ内の文書作業だけを定義し、ツール指定とグローバル設定は継承する。
+# リポジトリ内の手動タスクを定義し、ツール指定とグローバル設定は継承する。
 [tasks."docs:install"]
 description = "文書サイトの依存をlockfileに従って導入する"
 run = "pnpm install --frozen-lockfile"
@@ -33,3 +33,7 @@ run = [
   { task = "docs:test" },
   { task = "docs:build:pages" },
 ]
+
+[tasks."codex:install-ponytail"]
+description = "Codexに固定版Ponytailを明示導入する"
+run = "make install-ponytail"

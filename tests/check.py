@@ -131,7 +131,7 @@ def run_commit():
             zsh = (path.is_relative_to("home/dot_zsh") and path.suffix == ".zsh"
                    or name in ("home/dot_zsh/completions/_proton-pass", "home/dot_zsh/completions/_tideftp-keyring",
                                "home/dot_zsh/completions/_preview-html"))
-            python = name == PREVIEW_HTML_SOURCE or (path.suffix == ".py" and path.parts[0] in ("tests", "home"))
+            python = name == PREVIEW_HTML_SOURCE or (path.suffix == ".py" and path.parts[0] in ("tests", "home", "bootstrap"))
             toml = path.parent in (Path("home/dot_config/yazi"), Path("home/dot_config/proton-drive")) and path.suffix == ".toml"
             if not (bash or zsh or python or toml):
                 continue
@@ -178,8 +178,9 @@ def run_lint():
                 run_command(["bash", "-n", str(path)])
                 run_command(["shellcheck", str(path)])
                 run_command(["shfmt", "-i", "2", "-d", str(path)])
-    for path in sorted((ROOT / "tests").glob("*.py")):
-        ast.parse(path.read_text(), filename=str(path))
+    for directory in ("tests", "bootstrap"):
+        for path in sorted((ROOT / directory).glob("*.py")):
+            ast.parse(path.read_text(), filename=str(path))
     for name in ("home/.chezmoiscripts/run_after_install-termux-font.py.tmpl",
                  "home/dot_local/bin/executable_proton-pass-backup.py.tmpl",
                  "home/.chezmoiscripts/run_after_install-termux-tideftp.py.tmpl",

@@ -165,7 +165,7 @@ mise run docs:preview
 
 タスクはリポジトリのルートから実行されるため、リポジトリ内のサブディレクトリからも呼び出せる。依存導入は`docs:install`だけが担当し、他のタスクから自動では実行しない。プレビューは再ビルドしない。通常用は `docs/.vitepress/dist/`、Pages用は `docs/.vitepress/dist-pages/` に出力する。開くプレビューと同じ種類のビルドを先に実行する。
 
-mise定義は`docs:*`タスクだけを追加し、グローバルのツール・環境変数や既存タスクの定義は変更しない。既存のpnpm scriptsを呼び出す構成で、pnpmからの直接実行も維持する。CIは同じpnpm scriptsを直接実行する。[miseのタスク仕様](https://mise.jdx.dev/tasks/toml-tasks.html)を参照する。
+文書用の `docs:*` タスクは既存のpnpm scriptsを呼び出す。Ponytailの導入には[専用のmiseタスク](setup/dependencies.md#codex用ponytailの導入)を使う。文書用のタスクはpnpmからも直接実行できる。CIは同じpnpm scriptsを直接実行する。[miseのタスク仕様](https://mise.jdx.dev/tasks/toml-tasks.html)を参照する。
 
 [ナビゲーション設定](https://github.com/shioyakizakana/dotfiles/blob/main/docs/.vitepress/config.mjs)にGit運用の2文書と既存のPR・フック・検証手順を登録した。`docs/README.md`はトップページとして生成する。ビルド時は相対リンクの参照先が存在し、ファイル名とフォルダ名が一致することを確認する。サイト内の文書へのリンクはサイト内へ、ソースファイルやフォルダへのリンクはGitHubのmain上の原文へ変換する。Markdown内の相対リンクはそのまま残す。PR内の新規ファイルへGitHubから移動できるのはmainへ取り込んだ後となる。
 

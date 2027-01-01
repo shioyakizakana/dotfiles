@@ -12,6 +12,8 @@
 
 開発ディレクトリはTermux本体でも移行済み。旧パスの互換リンク、ghqでの検索、Neovimの移動先は[実機記録](testing/termux-checklist.md#termux-dev-directories)を参照する。
 
+Ponytailの固定版導入は[Termuxで検証済み](testing/termux-checklist.md#termux-ponytail-install)。次は[Proot Ubuntuの検証手順](CODEX_HANDOFF.md#proot-ubuntuでponytailの導入を検証する)から再開する。
+
 ## 実機で確認を続ける項目
 
 | 作業 | 再開前に確認すること |
