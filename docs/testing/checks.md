@@ -28,6 +28,14 @@ Proot UbuntuでCodexから検証コマンドを実行するときは、Codexの�
 
 対象を絞ったテストや静的検証を優先する。テストが設定や状態を書き込む場合は、一時ディレクトリとダミーデータを使う。疑似端末を使う検証中にTermuxが操作不能になった場合は、同じ検証を繰り返さず、確認できなかった項目と理由を記録する。
 
+<a id="proot-check-2027-01-01"></a>
+
+2027-01-01にProot Ubuntu 26.04.1 LTS（ARM64）で、`chore/review-research-skills` の作業ツリーを検証した。HEADは `9ec9cae` で、`preview-html` の構文チェックを追加した未コミット差分を含む。
+
+初回の `TMPDIR=/tmp make check` は静的検証が通過した。unittestは575件中22件が失敗し、16件がエラーで、Batsは未実行だった。保存先を他の利用者が書き込めるディレクトリの下に置けない検証に、`/tmp` の権限が抵触した。
+
+ホーム直下のGit管理外に一時ディレクトリを作成し、`TMPDIR` に指定して `make check` を再実行した。静的検証、unittest 575件、Bats 18件が通過し、skipは0件だった。chezmoiの初期化と適用は、テストが用意したダミー設定と一時ディレクトリで確認した。
+
 ## 文書サイトの検証
 
 VitePressの依存を準備した環境では、`mise run docs:check`で文書サイトのテストと公開確認済みMarkdownのPages用ビルドを順に確認する。個別には`mise run docs:test`・`mise run docs:build:pages`を使う。これらは既存の`make check`とは別の検証で、CIでは同じpnpm scriptsを[公開用ワークフロー](../../.github/workflows/docs-pages.yml)から実行する。PRでは公開せず、mainで成功したビルドだけをデプロイする。起動・公開設定と確認範囲は[文書サイトの手順](../README.md#github-pagesへの公開)を参照する。

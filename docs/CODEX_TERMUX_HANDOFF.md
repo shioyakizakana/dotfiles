@@ -4,6 +4,12 @@
 
 適用AGENTS.mdを読み、Termux本体の作業コピーでブランチ・HEAD・未コミット変更を確認する。Termux用の実行ファイルと導入手順は[依存手順](setup/dependencies.md)を参照する。環境をまたぐ作業は[全体引き継ぎ](CODEX_HANDOFF.md)、終了時の記録は[再開と更新の手順](README.md#handoff-workflow)を使う。
 
+## 今回のセッションとの境界
+
+開発ディレクトリと図解Skillの変更、適用、全体検証はProot Ubuntuで実施した。作業ブランチ、コミットした変更と図解Skillの確認状況は[全体版の再開位置](CODEX_HANDOFF.md#research-skills-resume)を参照する。Prootの設定や依存、外部Skillの配置をTermux本体へ持ち込む前に、今回の依頼範囲とTermux側の作業コピーを確認する。
+
+図解の確認では、Proot側で動くプレビューのURLを、利用者がAndroid版Edgeへの直接入力とTermux本体の `termux-open-url` の両方で開けた。[確認結果と手順](setup/dependencies.md#androidブラウザでのプレビュー)を参照する。ネイティブTermuxに `preview-html`・Zsh補完・外部Skillを展開して動かす試験は未実施。今回の閲覧手順を再開する場合は、Proot側の配信を先に起動する。開発ディレクトリの図解HTMLも、Prootから配信してAndroid版Edgeで正常に表示された。
+
 ## 実機で確認を続ける項目
 
 | 作業 | 再開前に確認すること |

@@ -2,13 +2,41 @@
 
 ## 再開前の確認
 
-この引き継ぎの基点はPR #49を取り込んだ `main` の `ae4a7c7`。再開時は適用AGENTS.mdを読み、作業コピーのブランチ・HEAD・未コミット変更と実行環境を確認する。操作は現在の依頼と規約に従う。[再開と更新の手順](README.md#handoff-workflow)
+2027-01-01時点。作業環境はProot Ubuntu 26.04.1 LTS（ARM64）。適用される[AGENTS.md](../AGENTS.md)と[引き継ぎの更新手順](README.md#handoff-workflow)を読み、`git --no-optional-locks status --short --branch --untracked-files=all` と `git log -1 --oneline` で現在の状態を確認する。適用、外部取得、認証、削除、コミット、pushの可否は現在の依頼と規約で判断する。ネイティブTermux固有の作業は[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md)から始める。
 
-ネイティブTermux固有の作業は[Termux引き継ぎ](CODEX_TERMUX_HANDOFF.md)から始める。
+<a id="research-skills-resume"></a>
 
-## 作業中のブランチ
+## 図解・外部ソース調査の再開位置
 
-`fix/neovim-barbar-editprompt-snippets` は、[Termux・Proot Ubuntuの実機確認](testing/termux-checklist.md#termux-proot-editprompt)まで完了。次はPRのレビューとCIの結果を確認する。[起動手順](setup/neovim-dependencies.md#editprompt-proot-tmux)
+目的は、入門向けの図解、詳細な技術図解、外部実装の調査を使い分け、長期保存する根拠をMarkdownに残せるようにすること。配布元と版、保存先、試験結果は[Skill運用文書](setup/dependencies.md#外部スキルと文章チェック)を参照する。
+
+- 作業ブランチは `chore/review-research-skills`。比較基点は `main` の `9ec9cae`（PR #51の取り込み）。開発ディレクトリ、図解Skillとプレビュー、PR #50の検証記録、引き継ぎを分けてコミットした。再開時にブランチの先端と作業ツリーを確認する。新規Issue・PRの作成は未実施。
+- [PR #51](https://github.com/shioyakizakana/dotfiles/pull/51) のAstro LSP登録と整形待機時間は `main` に取り込み済み。利用者はGitHub Actionsと文書サイトのビルドの成功を確認した。[Astroの検証記録](setup/neovim-dependencies.md#astro-lspの確認)
+- PR #50も取り込み済み。Proot Ubuntuでの取り込み後の確認は[editpromptの検証記録](testing/termux-checklist.md#termux-proot-editprompt)を参照する。個人サイト側のPR #1は統合済み。今回のローカル確認では、移動後のサイト作業コピーは `main` の `2d7ad03` でクリーンだった。
+
+| 作業 | 収録内容と適用状況 |
+| --- | --- |
+| 開発ディレクトリと一時領域 | `docs/README.md`、`docs/development-directory/{common,linux,windows}.md`、`docs/.vitepress/config.test.mjs`、`home/dot_gitconfig.tmpl`、`home/dot_config/shell/env.sh.tmpl`、`home/dot_config/nvim/lua/config/keymaps.lua`、`tests/{test_environment_policy,test_shell_config,test_neovim_keymaps}.py`。Prootで `~/00-mydev` へ集約済み。旧 `~/repo` と `~/workspace` は互換リンク。ghqと `TMPDIR` は適用済み。Neovimの `<leader>dev` はソースのみ更新。承認済みの一時項目の削除は完了。残存物の削除と構成の見直しは、必要になるまで保留。 |
+| 図解Skillと閲覧 | `eli5`、固定版 `visual-explainer` のリンク、`preview-html`、Zsh補完、構文チェックと回帰テスト、運用文書を追加した。固定版の外部Skillとプレビュー・補完はProotに適用済み。`eli5` は実環境への適用待ち。 |
+| 検証と引き継ぎ | [PR #50の取り込み後の確認](testing/termux-checklist.md#termux-proot-editprompt)、[今回の全体検証](testing/checks.md#proot-check-2027-01-01)、全体版とTermux版の引き継ぎを更新した。 |
+
+### 維持する設計
+
+- `eli5` は依存なしの共通Skill、`visual-explainer` は確認したコミットの外部Skill。後者は本体を手動で配置し、chezmoiはリンクだけを管理する。通常の一括更新に組み込む案は、確認済みの版を維持するため見送った。共通AGENTS.mdの追記は保留し、手順は既存の運用文書に置く。
+- 一時HTMLは `~/tmp/work-logs/<プロジェクト名>/`。CLI用の既定値は `~/tmp/tools` で、明示された `TMPDIR` を維持する。プレビューは指定ファイルと対応する幅別PNGをループバックで配信する。MCP、動画出力、自動ブラウザ起動は試験対象外。詳細は[一時領域の規約](development-directory/linux.md#tmp-directory)と[閲覧手順](setup/dependencies.md#androidブラウザでのプレビュー)を参照する。
+
+### 検証済みの範囲と確認待ち
+
+- `preview-html` を `make lint` とコミット前のPythonの構文チェックに追加した。2027-01-01にProot Ubuntuで未コミット差分を含む `make check` が通過した。[結果と一時領域の条件](testing/checks.md#proot-check-2027-01-01)を参照する。
+- ghqと `TMPDIR` の実装段階で `TMPDIR=/tmp python3 -B -m unittest discover -s tests -p test_shell_config.py` が34件、同じ方法で `test_environment_policy.py` が36件成功。実設定から ghq の実体とBash・Zshの未設定・空・明示値も確認した。外部Skill追加後には `test_environment_policy.py` の `-k skills` と `-k visual_explainer` が各1件成功した。
+- 開発ディレクトリのリンクとキーマップの修正時に `node --test docs/.vitepress/config.test.mjs` が24件、`python3 -B -m unittest discover -s tests -p test_neovim_keymaps.py` が11件成功。隔離したPages用ビルドとNeovimでも確認した。最終差分一式のCIは未確認。
+- [プレビューの運用記録](setup/dependencies.md#androidブラウザでのプレビュー)に利用者のEdge確認がある。追加形式はCodexがループバックで配信を確認し、利用者は通常Zshからコマンドとパス補完が動作することを確認した。faviconの404とクライアント切断時の `BrokenPipeError` があってもHTML・PNGは閲覧できたため、再現する表示障害が出たときに調査する。
+- Proot Ubuntuの切り替え前の対話で `visual-explainer` の選択と呼び出し、図解HTMLの生成、Android版Edgeでの目視確認が完了した。[プレビューの運用記録](setup/dependencies.md#androidブラウザでのプレビュー)を参照する。新規セッションでの選択は未確認。`eli5` は隔離HOMEで配布先を確認済みで、実環境への適用と呼び出しは未確認。
+
+### 次の作業
+
+1. Proot UbuntuでCodexを新規起動し、`/skills` で `visual-explainer` を選べることを確認する。選べればProot Ubuntuでの導入確認は完了。結果は[Skill運用文書](setup/dependencies.md#固定版の配置と更新)に記録する。
+2. 外部ソース調査を進める場合は、[opensrc](https://github.com/vercel-labs/opensrc) のProot試験を別タスクにする。CLIの版とネイティブ実行ファイルの取得・検証を先に確認し、承認後に導入する。ネイティブTermuxへのnpm導入はAndroid用実行ファイルの対応が確認できるまで保留。キャッシュがない場合に通信する `opensrc path` は、ローカルのキャッシュ確認と区別する。
 
 <a id="保留と後続作業"></a>
 
@@ -18,7 +46,7 @@
 
 | 作業 | 再開時に読む記録 |
 | --- | --- |
-| Proton Passの認証・鍵キャッシュ | [実機の残件](setup/proton-pass.md#現在の状態)から、起動失敗・中断時の確認や原因未特定の事象を選ぶ。SOPS・mise連携は対象プロジェクトが決まってから設計する |
+| Proton Passの認証・鍵キャッシュ | [実機の残件](setup/proton-pass.md#現在の状態)から、起動失敗・中断時の確認や原因未特定の事象を選ぶ。プロジェクト別SOPS・mise連携は共通化の必要性を確認してから設計する |
 | Proton Drive | [転送中断・復旧の残件](proton-drive/backup-policy.md)、[容量集計](proton-drive/retention-policy.md#読み取り専用の容量集計)、[構成と実機確認](proton-drive/directory-policy.md) |
 | TideFTP・Yazi | [TideFTPの環境別確認](setup/tideftp.md#確認済みの範囲)、[Yaziの確認順序](setup/yazi-dependencies.md#次の作業と確認順序) |
 | Neovim | [NV表](setup/neovim-dependencies.md#修正候補と推奨順序)から、初回取得・復旧・sqls・未確認環境を確認する |
