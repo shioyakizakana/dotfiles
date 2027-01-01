@@ -486,6 +486,8 @@ textlint-ja README.md
 
 試験済みの版を `~/.local/share/agent-skills/visual-explainer/` に置き、[chezmoiのリンク](../../home/dot_agents/skills/symlink_visual-explainer.tmpl)から `~/.agents/skills/visual-explainer` として参照する。本体がない環境ではリンクの展開を省く。Proot Ubuntuでは、試験用ディレクトリの外からCodexが共有Skillを検出することを確認した。
 
+2027-01-01、Proot Ubuntu 26.04.1 LTS（ARM64、HEAD `0ce02f4`）で、引き継ぎ後の新規Codexセッションに `visual-explainer` が表示された。共有リンクは上記の配置先を指し、参照先の `SKILL.md` に記載されたバージョンは `0.16.0` だった。同じセッションの対話画面で、利用者は `/skills` から `$visual-explainer:visual-explainer` を選択し、入力欄に挿入できることを手動で確認した。
+
 初回の取得は、承認後にCodexの `skill-installer` で上記コミットの `plugins/visual-explainer` を取得する。更新時は別の場所に候補版を取得し、Skillの指示やレンダラーの差分と出力を確認する。既存の版を差し替えるのは確認と承認の後に行う。`update-agent-skills` の自動更新対象には登録しない。
 
 予備知識のない人向けの概要は `eli5`、処理の流れや設計判断を詳しく説明する図は `visual-explainer` を使う。依頼時に `~/tmp/work-logs/<プロジェクト名>/` の保存先を明示する。外部通信なしで閲覧する場合は、生成後のHTMLから外部フォントなどの参照を除き、下記のコマンドで開く。

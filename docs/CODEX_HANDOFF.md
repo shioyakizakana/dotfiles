@@ -31,12 +31,12 @@
 - ghqと `TMPDIR` の実装段階で `TMPDIR=/tmp python3 -B -m unittest discover -s tests -p test_shell_config.py` が34件、同じ方法で `test_environment_policy.py` が36件成功。実設定から ghq の実体とBash・Zshの未設定・空・明示値も確認した。外部Skill追加後には `test_environment_policy.py` の `-k skills` と `-k visual_explainer` が各1件成功した。
 - 開発ディレクトリのリンクとキーマップの修正時に `node --test docs/.vitepress/config.test.mjs` が24件、`python3 -B -m unittest discover -s tests -p test_neovim_keymaps.py` が11件成功。隔離したPages用ビルドとNeovimでも確認した。最終差分一式のCIは未確認。
 - [プレビューの運用記録](setup/dependencies.md#androidブラウザでのプレビュー)に利用者のEdge確認がある。追加形式はCodexがループバックで配信を確認し、利用者は通常Zshからコマンドとパス補完が動作することを確認した。faviconの404とクライアント切断時の `BrokenPipeError` があってもHTML・PNGは閲覧できたため、再現する表示障害が出たときに調査する。
-- Proot Ubuntuの切り替え前の対話で `visual-explainer` の選択と呼び出し、図解HTMLの生成、Android版Edgeでの目視確認が完了した。[プレビューの運用記録](setup/dependencies.md#androidブラウザでのプレビュー)を参照する。新規セッションでの選択は未確認。`eli5` は隔離HOMEで配布先を確認済みで、実環境への適用と呼び出しは未確認。
+- Proot Ubuntuで `visual-explainer` の導入確認が完了した。引き継ぎ後の新規セッションで、利用者が `/skills` から選択して挿入できた。[固定版の配置と更新](setup/dependencies.md#固定版の配置と更新)
+- `eli5` は隔離HOMEで配布先を確認済み。実環境への適用と呼び出しは未確認。
 
 ### 次の作業
 
-1. Proot UbuntuでCodexを新規起動し、`/skills` で `visual-explainer` を選べることを確認する。選べればProot Ubuntuでの導入確認は完了。結果は[Skill運用文書](setup/dependencies.md#固定版の配置と更新)に記録する。
-2. 外部ソース調査を進める場合は、[opensrc](https://github.com/vercel-labs/opensrc) のProot試験を別タスクにする。CLIの版とネイティブ実行ファイルの取得・検証を先に確認し、承認後に導入する。ネイティブTermuxへのnpm導入はAndroid用実行ファイルの対応が確認できるまで保留。キャッシュがない場合に通信する `opensrc path` は、ローカルのキャッシュ確認と区別する。
+1. 外部ソース調査を進める場合は、[opensrc](https://github.com/vercel-labs/opensrc) のProot試験を別タスクにする。CLIの版とネイティブ実行ファイルの取得・検証を先に確認し、承認後に導入する。ネイティブTermuxへのnpm導入はAndroid用実行ファイルの対応が確認できるまで保留。キャッシュがない場合に通信する `opensrc path` は、ローカルのキャッシュ確認と区別する。
 
 <a id="保留と後続作業"></a>
 
