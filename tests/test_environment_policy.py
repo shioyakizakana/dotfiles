@@ -411,6 +411,26 @@ class EnvironmentPolicyTests(unittest.TestCase):
                     for path in targets
                 ))
 
+    def test_visual_explainer_link_requires_installed_skill(self):
+        source = self.source / "dot_agents/skills/symlink_visual-explainer.tmpl"
+        source.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "home" / source.relative_to(self.source), source)
+        home = self.base / "home"
+        link = home / ".agents/skills/visual-explainer"
+        skill = home / ".local/share/agent-skills/visual-explainer"
+        before = self.run_chezmoi(["managed", "--path-style=absolute"])
+        self.assertEqual(before.returncode, 0, before.stderr)
+        self.assertNotIn(str(link), before.stdout.splitlines())
+
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("visual-explainer fixture\n")
+        after = self.run_chezmoi(["managed", "--path-style=absolute"])
+        self.assertEqual(after.returncode, 0, after.stderr)
+        self.assertIn(str(link), after.stdout.splitlines())
+        target = self.run_chezmoi(["execute-template"], text=source.read_text())
+        self.assertEqual(target.returncode, 0, target.stderr)
+        self.assertEqual(target.stdout, str(skill))
+
     def test_shared_shell_configuration_is_managed_across_environments(self):
         for source, destination in (
             ("dot_config/shell/env.sh.tmpl", "dot_config/shell/env.sh.tmpl"),

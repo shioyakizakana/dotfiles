@@ -1,0 +1,6 @@
+#compdef preview-html
+
+# 対象ファイルがない場合も、全ファイルの補完に切り替えない。
+_arguments \
+  '(-h --help)'{-h,--help}'[使い方を表示する]' \
+  '1:HTML・画像・PDFファイル:_path_files -/ -g "(#i)*.(htm|html|png|jpg|jpeg|gif|webp|svg|pdf)(-.)"'

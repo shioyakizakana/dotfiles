@@ -61,6 +61,9 @@ compdef _proton-pass proton-pass proton-pass-key-cache.py setup-proton-pass-proj
 autoload -Uz _tideftp-keyring
 compdef _tideftp-keyring tideftp-proot tideftp-termux tideftp-keyring
 
+autoload -Uz _preview-html
+compdef _preview-html preview-html
+
 
 # ------------------------------------------------------------
 # 補完候補

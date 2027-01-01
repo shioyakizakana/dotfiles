@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""HTML・画像・PDFを端末内だけで配信する。"""
+
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import shutil
+import signal
+import tempfile
+
+
+HTML_SUFFIXES = {".htm", ".html"}
+PREVIEW_SUFFIXES = HTML_SUFFIXES | {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf"}
+
+
+def stop(_signum, _frame):
+    raise KeyboardInterrupt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path, help="閲覧するHTML・画像・PDFファイル")
+    source = parser.parse_args().file
+    suffix = source.suffix.lower()
+    if suffix not in PREVIEW_SUFFIXES or not source.is_file():
+        parser.error("実在するHTML・PNG・JPEG・GIF・WebP・SVG・PDFファイルを指定してください。")
+
+    signal.signal(signal.SIGTERM, stop)
+    with tempfile.TemporaryDirectory(prefix="preview-html-") as directory:
+        preview = Path(directory)
+        main_file = "index.html" if suffix in HTML_SUFFIXES else f"preview{suffix}"
+        shutil.copyfile(source, preview / main_file)
+        images = []
+        if suffix in HTML_SUFFIXES:
+            for width in (390, 1280):
+                image = source.with_name(f"{source.stem}-{width}.png")
+                if image.is_file() and not image.is_symlink():
+                    name = f"{width}.png"
+                    shutil.copyfile(image, preview / name)
+                    images.append(name)
+
+        handler = partial(SimpleHTTPRequestHandler, directory=directory)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            url = f"http://127.0.0.1:{server.server_port}"
+            print(f"プレビュー: {url}/{main_file}", flush=True)
+            for name in images:
+                print(f"PNG:  {url}/{name}", flush=True)
+            print("終了するには Ctrl+C を押してください。", flush=True)
+            server.serve_forever()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
+    except OSError as error:
+        raise SystemExit(f"プレビューを開始できません: {error.strerror}") from None

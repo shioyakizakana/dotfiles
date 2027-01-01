@@ -467,3 +467,41 @@ uv run --offline --no-python-downloads --no-project "$HOME/.agents/skills/natura
 ```shell
 textlint-ja README.md
 ```
+
+### 入門向けの図解
+
+[eli5](../../home/dot_agents/skills/eli5/SKILL.md)は、予備知識のない読者に概念や実装の全体像を伝えるための共通Skill。適用後は `~/.agents/skills/eli5/SKILL.md` から利用できる。パッケージの追加は不要。
+
+一時HTMLの保存先はSkillの出力手順を参照する。整理するときは[一時領域の棚卸し](../development-directory/linux.md#tmp-inventory)を参照する。生成物はGit管理外に置き、長期保存する調査結果は、対象バージョン、出典、確認できた範囲を添えてMarkdownにまとめる。
+
+### 複雑な処理の図解
+
+[visual-explainer v0.16.0](https://github.com/nicobailon/visual-explainer/releases/tag/v0.16.0)（コミット `147ecdc8c5a096f1ddd6319db8be9ee7f6ee9821`）をProot Ubuntuで試験した。公式リポジトリの `plugins/visual-explainer` を試験用Git作業ディレクトリの `.agents/skills/visual-explainer/` に置いた。隔離したCodexのローカルSkill一覧で `visual-explainer:visual-explainer` を確認した。
+
+開発ディレクトリ規約を題材に、既存のNode.jsで `kit/render.mjs` を使って図2点のHTMLを生成した。描画後に外部フォントの参照を除き、通信を遮断したFirefoxで390pxと1280pxの表示を確認した。HTMLと中間ファイルは `~/tmp/work-logs/dotfiles/` 配下に置いた。
+
+試験では描画ツール内蔵のブラウザ確認を省き、既存のFirefoxで表示を確認した。利用者はAndroid版Microsoft Edgeでも閲覧を確認した。
+
+#### 固定版の配置と更新
+
+試験済みの版を `~/.local/share/agent-skills/visual-explainer/` に置き、[chezmoiのリンク](../../home/dot_agents/skills/symlink_visual-explainer.tmpl)から `~/.agents/skills/visual-explainer` として参照する。本体がない環境ではリンクの展開を省く。Proot Ubuntuでは、試験用ディレクトリの外からCodexが共有Skillを検出することを確認した。
+
+初回の取得は、承認後にCodexの `skill-installer` で上記コミットの `plugins/visual-explainer` を取得する。更新時は別の場所に候補版を取得し、Skillの指示やレンダラーの差分と出力を確認する。既存の版を差し替えるのは確認と承認の後に行う。`update-agent-skills` の自動更新対象には登録しない。
+
+予備知識のない人向けの概要は `eli5`、処理の流れや設計判断を詳しく説明する図は `visual-explainer` を使う。依頼時に `~/tmp/work-logs/<プロジェクト名>/` の保存先を明示する。外部通信なしで閲覧する場合は、生成後のHTMLから外部フォントなどの参照を除き、下記のコマンドで開く。
+
+### Androidブラウザでのプレビュー
+
+chezmoiで適用した後、Proot Ubuntuのシェルで[preview-html](../../home/dot_local/bin/executable_preview-html) に閲覧するHTML・画像・PDFを指定する。Python 3の標準ライブラリで動作する。
+
+```bash
+preview-html ~/tmp/work-logs/dotfiles/visual-explainer-v0.16.0/development-paths.html
+```
+
+Zshで `preview-html ` に続けてTabを押すと、ディレクトリをたどりながらHTML（`.html`・`.htm`）、PNG、JPEG、GIF、WebP、SVG、PDFを選べる。画像やPDFは単体でもプレビューできる。
+
+コマンドが表示したURLをAndroidのブラウザに入力するか、Termux本体の別セッションで `termux-open-url` に渡す。HTMLと同じ場所に同名の `-390.png` や `-1280.png` があれば、それぞれのURLも表示する。IPアドレスは `127.0.0.1` に限定し、空いているポートを使用する。確認を終えたらProot側で `Ctrl+C` を押す。
+
+試験のHTMLとPNGは、利用者がAndroid版Microsoft Edgeで確認した。URLの直接入力とTermux本体の `termux-open-url` の両方で閲覧できた。
+
+2026-12-30、Proot Ubuntuの作業ツリー（HEAD `9ec9cae`、未コミット変更あり）で再開した検証では、利用者がCodexの `/skills` から `visual-explainer` を選択できることを確認した。同じ対話でこのSkillを呼び出し、開発ディレクトリの図解を `~/tmp/work-logs/dotfiles/dev-directory-map.WwZkIJ/dev-directory-map.html` に生成した。CodexはHTMLに外部リソースへの参照がないことを確認した。利用者はProot側の `preview-html` が表示したURLをAndroid版Microsoft Edgeで開き、正常に表示されることを目視で確認した。

@@ -16,6 +16,7 @@ import push_scope
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PREVIEW_HTML_SOURCE = "home/dot_local/bin/executable_preview-html"
 UNIT_TOOLS = ("bash", "zsh", "chezmoi", "lua", "make", "mkdir", "cat", "chmod", "dirname", "git", "lefthook")
 OPTIONAL_SKIPS = {
     "test_yazi_config.YaziConfigTests.test_yazi_loads_keymap_in_isolated_terminal",
@@ -128,8 +129,9 @@ def run_commit():
             path = Path(name)
             bash = name in (*BASH_FILES, "home/dot_bashrc", "home/dot_bash_aliases")
             zsh = (path.is_relative_to("home/dot_zsh") and path.suffix == ".zsh"
-                   or name in ("home/dot_zsh/completions/_proton-pass", "home/dot_zsh/completions/_tideftp-keyring"))
-            python = path.suffix == ".py" and path.parts[0] in ("tests", "home")
+                   or name in ("home/dot_zsh/completions/_proton-pass", "home/dot_zsh/completions/_tideftp-keyring",
+                               "home/dot_zsh/completions/_preview-html"))
+            python = name == PREVIEW_HTML_SOURCE or (path.suffix == ".py" and path.parts[0] in ("tests", "home"))
             toml = path.parent in (Path("home/dot_config/yazi"), Path("home/dot_config/proton-drive")) and path.suffix == ".toml"
             if not (bash or zsh or python or toml):
                 continue
@@ -162,7 +164,7 @@ def run_lint():
         run_command(["bash", "-n", name])
     for path in sorted((ROOT / "home/dot_zsh").rglob("*.zsh")):
         run_command(["zsh", "-dfn", str(path.relative_to(ROOT))])
-    for name in ("_proton-pass", "_tideftp-keyring"):
+    for name in ("_proton-pass", "_tideftp-keyring", "_preview-html"):
         run_command(["zsh", "-dfn", "home/dot_zsh/completions/" + name])
     for name in BASH_FILES:
         lint_bash(name, name)
@@ -184,6 +186,7 @@ def run_lint():
                  "home/dot_local/bin/executable_install-termux-tideftp.tmpl",
                  "home/dot_local/bin/executable_tideftp-keyring.tmpl"):
         ast.parse(render_template(ROOT / name), filename=name)
+    ast.parse((ROOT / PREVIEW_HTML_SOURCE).read_bytes(), filename=PREVIEW_HTML_SOURCE)
     load_mise_config()
     ast.parse((ROOT / "home/dot_local/bin/executable_setup-proton-drive-directories.py").read_text())
     ast.parse((ROOT / "home/dot_local/bin/executable_audit-proton-drive-directories.py").read_text())

@@ -9,6 +9,11 @@ AGENTS.md
 .config/yazi/flavors/
 .config/nvim/lazy-lock.json
 
+{{ if not (stat (joinPath .chezmoi.homeDir ".local/share/agent-skills/visual-explainer/SKILL.md")) }}
+# 外部Skill本体は承認済みの版を手動で配置する。
+.agents/skills/visual-explainer
+{{ end }}
+
 # 自作以外のパッケージを除外
 .local/bin/chezmoi
 .local/bin/mise

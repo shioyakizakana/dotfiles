@@ -19,7 +19,7 @@
 | `tests/check.py`の`BASH_FILES` | Bash構文・ShellCheck・shfmt。全体検証と同じファイル別の例外を維持 |
 | `home/dot_bashrc`・`home/dot_bash_aliases` | Bash構文 |
 | `home/dot_zsh/`の`.zsh`と`completions/_proton-pass` | Zsh構文 |
-| `tests/`・`home/`配下の`.py` | Python構文 |
+| `tests/`・`home/`配下の`.py`と`home/dot_local/bin/executable_preview-html` | Python構文 |
 | `home/dot_config/yazi/`直下の`.toml` | TOML解析 |
 
 通常の文書変更はPythonとGitで確認する。Go templateを含むファイルは直接構文検証へ渡さず、展開後の静的検証は`make lint`とCIで行う。全ファイルを対象にした規約チェックやlefthook設定の検証も同じ扱いとする。pre-commitを省略した操作や別環境からのコミットもあるため、PRでは全体検証の成功を確認する。

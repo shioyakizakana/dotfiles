@@ -92,6 +92,16 @@ class QualityGateTests(unittest.TestCase):
             for argument in arguments[1:]:
                 self.assertFalse(str(argument).endswith(".tmpl"), arguments)
 
+    def test_lint_rejects_invalid_preview_html_python(self):
+        with mock.patch.object(check, "require_tools"), \
+             mock.patch.object(check, "run_command"), \
+             mock.patch.object(check, "load_mise_config"), \
+             mock.patch.object(check, "render_template", return_value=""), \
+             mock.patch.object(Path, "read_bytes", return_value=b"if :\n"):
+            with self.assertRaises(SyntaxError) as raised:
+                check.run_lint()
+        self.assertEqual(raised.exception.filename, "home/dot_local/bin/executable_preview-html")
+
     def test_staged_bash_checks_keep_file_specific_exceptions(self):
         for name in ("bootstrap/setup-proton-pass.sh", "home/dot_local/bin/executable_update-agent-skills",
                      ".lefthook/pre-commit/check.sh"):
@@ -112,6 +122,8 @@ class QualityGateTests(unittest.TestCase):
         cases = (
             ("tests/example.py", b"value = 1\n", False, None),
             ("tests/example.py", b"if :\n", True, None),
+            ("home/dot_local/bin/executable_preview-html", b"value = 1\n", False, None),
+            ("home/dot_local/bin/executable_preview-html", b"if :\n", True, None),
             ("home/dot_config/yazi/example.toml", b"value = 1\n", False, None),
             ("home/dot_config/yazi/example.toml", b"value = [\n", True, None),
             ("home/dot_zsh/path.zsh", b"typeset value=1\n", False, "zsh"),
