@@ -295,7 +295,7 @@ class EnvironmentPolicyTests(unittest.TestCase):
         common = {
             "sd", "jnv", "cargo:du-dust", "xh", "doggo", "github:tldr-pages/tlrc",
             "github:sharkdp/hyperfine", "cargo:navi", "github:abhinav/git-spice",
-            "aqua:noborus/ov", "aqua:walles/moor", "glow", "npm:@mermaid-js/mermaid-cli",
+            "aqua:noborus/ov", "aqua:walles/moor", "glow", "npm:@mermaid-js/mermaid-cli", "npm:opensrc",
         }
         restricted = {
             "btop", "duf", "github:dalance/procs", "aqua:fujiapple852/trippy",

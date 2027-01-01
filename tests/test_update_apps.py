@@ -60,7 +60,7 @@ esac
             "HOME": str(self.base), "PATH": str(self.bin),
             "TRACE": str(self.trace), "TEST_UID": "1000",
         }
-        for name in ("codex", "oxlint", "tsc", "tideftp"):
+        for name in ("codex", "oxlint", "tsc", "tideftp", "opensrc"):
             executable = self.bin / name
             executable.write_text(
                 f'#!{BASH}\n'
@@ -94,7 +94,7 @@ esac
         result = self.run_command("mise")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text().splitlines(),
-                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp"))
+                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp", "opensrc"))
 
     def test_proot_uses_existing_local_mise_with_termux_mise_first_on_path(self):
         local_mise = self.base / ".local/bin/mise"
@@ -106,7 +106,7 @@ esac
         result = self.run_command("mise", proot=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.trace.read_text().splitlines(),
-                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp"))
+                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp", "opensrc"))
 
     def test_proot_without_executable_local_mise_fails_without_termux_fallback(self):
         local_mise = self.base / ".local/bin/mise"
@@ -134,16 +134,17 @@ esac
                 result = self.run_command("mise", proot=proot, termux=termux)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("forbidden:local-mise", self.trace.read_text())
+                self.assertEqual("opensrc --version" in self.trace.read_text(), not termux)
 
     def test_mise_outdated_candidates_allow_upgrade(self):
         result = self.run_command("mise", OUTDATED_OUTPUT="node 24.0.0 24.1.0")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("node 24.0.0 24.1.0", result.stdout)
         self.assertEqual(self.trace.read_text().splitlines(),
-                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp"))
+                         self.mise_calls("outdated", "upgrade") + self.version_calls("codex", "oxlint", "tsc", "tideftp", "opensrc"))
 
     def test_version_failure_after_upgrade_keeps_other_targets_and_final_failure(self):
-        tools = ("codex", "oxlint", "tsc", "tideftp")
+        tools = ("codex", "oxlint", "tsc", "tideftp", "opensrc")
         for index, tool in enumerate(tools):
             with self.subTest(tool=tool):
                 self.trace.write_text("")

@@ -30,7 +30,7 @@ Proot版Ubuntuでは、実行可能な `~/.local/bin/mise` がある場合、Bas
 
 mise設定はchezmoiの `prootUbuntu` フラグに従い、Proot版Ubuntuの場合だけ `npm.package_manager = "npm"` と `npm.shell_out = true` を追加する。npm CLIによる導入とバージョン情報の照会を使い、ほかのUbuntu環境にはこの追加設定を出さない。Termux本体へのmise設定の展開除外も維持する。
 
-通常導入・再適用と `update_apps mise` の更新成功後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version`、`tideftp --version` を順に確認する。確認には `MISE_AUTO_INSTALL=0` を指定し、コマンド欠落や非0終了を検出した時点で停止する。導入処理は後続の補助ツール確認へ進まず、更新処理はmise対象を失敗として集計する。指定されたほかの更新対象の処理は継続し、最終終了コードは1になる。
+通常導入・再適用と `update_apps mise` の更新成功後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version`、`tideftp --version`、`opensrc --version` を順に確認する。確認には `MISE_AUTO_INSTALL=0` を指定し、コマンド欠落や非0終了を検出した時点で停止する。導入処理は後続の補助ツール確認へ進まず、更新処理はmise対象を失敗として集計する。指定されたほかの更新対象の処理は継続し、最終終了コードは1になる。
 
 設定の適用だけで、既存の不完全な依存配置を修復したことにはならない。起動確認に失敗した場合は、エラーと対象版を確認し、必要な再導入を別途判断する。認証・秘密情報の取得や、自動での削除・再導入は行わない。
 
@@ -161,7 +161,7 @@ APT・Homebrew・miseは、PATHに該当するパッケージマネージャー�
 
 miseのツール一覧は`home/dot_config/mise/config.toml.tmpl`で管理し、多くは`latest`を指定している。Proot版Ubuntuではnpm CLIで情報照会・導入する設定を追加する。全ツールのバージョンを厳密に固定した構成ではない。
 
-Ubuntu系のmiseの通常導入・再適用と更新後には、ホームのmise環境で `codex --version`、`oxlint --version`、`tsc --version`、`tideftp --version` を確認する。失敗した場合は導入・更新を成功扱いにせず、チェック中の自動インストールも行わない。[環境別の設定と起動確認](tool-version-policy.md#proot版ubuntuのnpm導入と起動確認)を参照する。
+Ubuntu系のmiseの通常導入・再適用と更新後は、[環境別の設定と起動確認](tool-version-policy.md#proot版ubuntuのnpm導入と起動確認)に従う。
 
 Proot版Ubuntuでは、Bash・Zshの起動時と `update_apps mise` で既存の `~/.local/bin/mise` を優先する。更新時にこのmiseが実行できなければ、エラーで停止する。共通シェル設定と更新スクリプトをまとめて適用し、新しいシェルで `mise --version` が `linux-arm64` を示すことを確認する。
 

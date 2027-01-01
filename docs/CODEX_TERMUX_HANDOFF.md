@@ -19,6 +19,14 @@
 | TideFTP | [Termuxの保存・再起動手順](setup/tideftp-termux.md#保存と再起動の確認)と、[正式版・共通化後の確認範囲](setup/tideftp-termux.md#原因と確認範囲)を確認する |
 | Neovimの初回用ツール導入 | [一括導入の記録](setup/dependencies.md#neovim用ツールの一括導入)を参照する。未導入の検証環境を用意できるまで保留 |
 
+### opensrcの導入試験を検討する
+
+ネイティブTermuxでは導入・起動ともに未確認。Prootで試験した `opensrc 0.7.3` の `opensrc-linux-arm64` はGNU/Linux向けで、展開先とキャッシュはTermux本体と分ける。[Prootでの確認結果](setup/dependencies.md#opensrcで外部ソースを調べる)
+
+1. Termux本体のNode.jsで `process.platform` と `process.arch` を確認する。試す版の公式リリースとnpmアーカイブを調べ、同じ環境向けの実行ファイルと、インストーラーによる選択方法を確認する。
+2. 対応配布物が確認できたら、取得・導入の承認を得て、Termux本体の一時領域で `opensrc --version` を試す。続けて別の `OPENSRC_HOME` で公開パッケージの版指定取得とキャッシュ再利用を確認する。
+3. 対応配布物がなければ導入を保留する。必要になった時点で、Termux向けパッケージの有無やAndroid向けビルドの可否を調べる。
+
 ## 確認済みの範囲を調べる
 
 - [実機チェックリスト](testing/termux-checklist.md)に基礎構築、hook、共通テスト、zeno・fzf、Neovimの記録がある。[12月27日の共通テスト](testing/termux-checklist.md#termux-common-tests-2026-12-27)とUSBダミー復元は別の記録。

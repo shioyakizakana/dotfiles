@@ -178,7 +178,7 @@ $remaining" >&2
     fi
   fi
 
-  for tool in codex oxlint tsc tideftp; do
+  for tool in codex oxlint tsc tideftp opensrc; do
     log "起動確認: $tool --version"
     MISE_AUTO_INSTALL=0 mise --cd "$HOME" exec -- "$tool" --version || return "$?"
   done

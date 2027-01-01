@@ -98,6 +98,7 @@ miseの追加CLIは既存の`latest`指定と更新保留方針に従う。Termu
 | --- | --- | --- | --- |
 | sd・dust・xh・doggo・hyperfine・navi・moor・glow | mise | mise | bootstrapのpkg導入 |
 | jnv・worktrunk・agent-deck・git-spice・ov | mise | mise | 自動導入しない |
+| opensrc | miseのnpmバックエンド | miseのnpmバックエンド（npm CLI） | Android向け配布物の確認待ち |
 | btop・duf・procs・trippy・Playwright CLI | mise | 導入対象外 | 導入対象外 |
 | TideFTP | 公式Linux配布物をmiseで導入 | 公式Linux配布物をmiseで導入 | 正式タグからネイティブビルド。[専用手順](tideftp-termux.md)を参照 |
 | tldrクライアント | tlrcをmiseで導入 | tlrcをmiseで導入 | 既存のtealdeerをpkgで維持 |
@@ -507,3 +508,17 @@ Zshで `preview-html ` に続けてTabを押すと、ディレクトリをたど
 試験のHTMLとPNGは、利用者がAndroid版Microsoft Edgeで確認した。URLの直接入力とTermux本体の `termux-open-url` の両方で閲覧できた。
 
 2026-12-30、Proot Ubuntuの作業ツリー（HEAD `9ec9cae`、未コミット変更あり）で再開した検証では、利用者がCodexの `/skills` から `visual-explainer` を選択できることを確認した。同じ対話でこのSkillを呼び出し、開発ディレクトリの図解を `~/tmp/work-logs/dotfiles/dev-directory-map.WwZkIJ/dev-directory-map.html` に生成した。CodexはHTMLに外部リソースへの参照がないことを確認した。利用者はProot側の `preview-html` が表示したURLをAndroid版Microsoft Edgeで開き、正常に表示されることを目視で確認した。
+
+### opensrcで外部ソースを調べる
+
+Ubuntu系では `npm:opensrc` をmiseで管理する。既存のnpmツールと同様、公開から3日間保留して最新版を選ぶ。Proot Ubuntuでも、既存のnpm CLI設定で導入する。通常導入・再適用と更新後には `opensrc --version` を確認する。[miseの更新方針](tool-version-policy.md#proot版ubuntuのnpm導入と起動確認)
+
+`opensrc path <パッケージ名>@<バージョン>` は、取得済みならキャッシュ内のパスを返す。キャッシュにない場合は外部から取得する。保存先は `OPENSRC_HOME` で指定し、取得済みの一覧は `opensrc list` で確認する。調査結果を残すときは、パッケージの版、上流コミット、参照したファイルをMarkdownに記録する。[opensrcのCLI手順](https://github.com/vercel-labs/opensrc/blob/main/packages/opensrc/README.md)
+
+2027-01-01、Proot Ubuntu 26.04.1 LTS（ARM64、Node.js 26.15.1、HEAD `0ce02f4`、文書と共通スキルに未コミット変更あり）で `opensrc 0.7.3` を試験した。npmアーカイブはレジストリのSHA-512、同梱の `opensrc-linux-arm64` は公式リリースのSHA-256と一致した。`npm install --offline --ignore-scripts` で一時領域に導入し、`opensrc --version` が `0.7.3` を返した。[npmの固定版](https://www.npmjs.com/package/opensrc/v/0.7.3)・[公式リリース](https://github.com/vercel-labs/opensrc/releases/tag/v0.7.3)
+
+試験では `OPENSRC_HOME` を同じ一時領域内に指定した。`opensrc path kleur@4.1.5` で取得した全25ファイルは、上流タグ `v4.1.5` が指すコミット `fa3454483899ddab550d08c18c028e6db1aab0e5` のアーカイブと一致した。ソケット作成を禁止した状態でも、同じ `path` が保存先を返し、`opensrc list` に `kleur@4.1.5` が表示された。[kleurの上流タグ](https://github.com/lukeed/kleur/tree/v4.1.5)
+
+同日、Proot Ubuntuの実環境でmise設定と `update_apps` を限定適用し、mise 2026.12.15で `npm:opensrc` だけを導入した。`MISE_AUTO_INSTALL=0` で `opensrc --version` が `0.7.3` を返し、miseの管理下にある実行ファイルが選ばれた。Proot専用のnpm CLI設定を外した隔離HOMEでも、miseの既定バックエンドで同じ版を導入して起動できた。Ubuntuのネイティブ・WSL・QEMUでの設定は隔離展開で確認した。
+
+ネイティブTermuxでの導入試験は、Android向け配布物と実行条件を確認してから行う。[Termuxの引き継ぎ](../CODEX_TERMUX_HANDOFF.md#opensrcの導入試験を検討する)

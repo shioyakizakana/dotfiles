@@ -87,7 +87,7 @@ esac
         mise.chmod(0o755)
         self.mise_fixture = self.base / "mise-fixture"
         self.mise_fixture.write_text(mise.read_text())
-        for name in ("codex", "oxlint", "tsc", "tideftp"):
+        for name in ("codex", "oxlint", "tsc", "tideftp", "opensrc"):
             command = self.bin / name
             command.write_text(
                 f'#!{BASH}\n'
@@ -302,14 +302,14 @@ esac
         result = self.run_main()
         self.assertEqual(result.returncode, 0, result.stderr)
         trace = self.trace.read_text().splitlines()
-        checks = [f"{tool} --version" for tool in ("codex", "oxlint", "tsc", "tideftp")]
+        checks = [f"{tool} --version" for tool in ("codex", "oxlint", "tsc", "tideftp", "opensrc")]
         self.assertEqual([line for line in trace if line in checks], checks)
         for line in checks:
             self.assertLess(trace.index(line), trace.index("rustup component list --installed"))
             self.assertGreater(trace.index(line), trace.index(f"mise --cd {self.base} install"))
 
     def test_tool_failure_stops_supplementary_installation(self):
-        for tool in ("codex", "oxlint", "tsc", "tideftp"):
+        for tool in ("codex", "oxlint", "tsc", "tideftp", "opensrc"):
             with self.subTest(tool=tool):
                 self.trace.write_text("")
                 result = self.run_main(FAIL_TOOL=tool)
