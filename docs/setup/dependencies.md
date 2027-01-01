@@ -98,7 +98,7 @@ miseの追加CLIは既存の`latest`指定と更新保留方針に従う。Termu
 | --- | --- | --- | --- |
 | sd・dust・xh・doggo・hyperfine・navi・moor・glow | mise | mise | bootstrapのpkg導入 |
 | jnv・worktrunk・agent-deck・git-spice・ov | mise | mise | 自動導入しない |
-| opensrc | miseのnpmバックエンド | miseのnpmバックエンド（npm CLI） | Android向け配布物の確認待ち |
+| opensrc | miseのnpmバックエンド | miseのnpmバックエンド（npm CLI） | 導入保留（公式0.7.3はAndroid arm64非対応） |
 | btop・duf・procs・trippy・Playwright CLI | mise | 導入対象外 | 導入対象外 |
 | TideFTP | 公式Linux配布物をmiseで導入 | 公式Linux配布物をmiseで導入 | 正式タグからネイティブビルド。[専用手順](tideftp-termux.md)を参照 |
 | tldrクライアント | tlrcをmiseで導入 | tlrcをmiseで導入 | 既存のtealdeerをpkgで維持 |
@@ -475,6 +475,8 @@ textlint-ja README.md
 
 一時HTMLの保存先はSkillの出力手順を参照する。整理するときは[一時領域の棚卸し](../development-directory/linux.md#tmp-inventory)を参照する。生成物はGit管理外に置き、長期保存する調査結果は、対象バージョン、出典、確認できた範囲を添えてMarkdownにまとめる。
 
+2027-01-01、ネイティブTermux（HEAD `aea02ff`）で `eli5` を呼び出し、Termux入門の図解HTMLを生成した。外部リソースへの参照がないことを確認した。利用者は `preview-html ~/tmp/work-logs/dotfiles/termux-basics-0u5qqy2u.html` が表示したURLをAndroid版Microsoft Edgeに入力し、図解を閲覧できた。
+
 ### 複雑な処理の図解
 
 [visual-explainer v0.16.0](https://github.com/nicobailon/visual-explainer/releases/tag/v0.16.0)（コミット `147ecdc8c5a096f1ddd6319db8be9ee7f6ee9821`）をProot Ubuntuで試験した。公式リポジトリの `plugins/visual-explainer` を試験用Git作業ディレクトリの `.agents/skills/visual-explainer/` に置いた。隔離したCodexのローカルSkill一覧で `visual-explainer:visual-explainer` を確認した。
@@ -488,6 +490,8 @@ textlint-ja README.md
 試験済みの版を `~/.local/share/agent-skills/visual-explainer/` に置き、[chezmoiのリンク](../../home/dot_agents/skills/symlink_visual-explainer.tmpl)から `~/.agents/skills/visual-explainer` として参照する。本体がない環境ではリンクの展開を省く。Proot Ubuntuでは、試験用ディレクトリの外からCodexが共有Skillを検出することを確認した。
 
 2027-01-01、Proot Ubuntu 26.04.1 LTS（ARM64、HEAD `0ce02f4`）で、引き継ぎ後の新規Codexセッションに `visual-explainer` が表示された。共有リンクは上記の配置先を指し、参照先の `SKILL.md` に記載されたバージョンは `0.16.0` だった。同じセッションの対話画面で、利用者は `/skills` から `$visual-explainer:visual-explainer` を選択し、入力欄に挿入できることを手動で確認した。
+
+2027-01-01、ネイティブTermux（HEAD `aea02ff`）に同じ固定版を配置した。TermuxのNode.jsで図を含むHTMLを生成し、利用者はCodexの対話画面で `/skills` から `visual-explainer` を選び、プロンプトに挿入できることを確認した。利用者はTermuxで `preview-html ~/tmp/work-logs/dotfiles/dev-paths-i6ozskn0.html` を実行した。表示されたURLをAndroid版Microsoft Edgeに入力し、開発ディレクトリの図解を閲覧できた。利用者はネイティブTermuxで `preview-html` のZsh補完が動作することも確認した。
 
 初回の取得は、承認後にCodexの `skill-installer` で上記コミットの `plugins/visual-explainer` を取得する。更新時は別の場所に候補版を取得し、Skillの指示やレンダラーの差分と出力を確認する。既存の版を差し替えるのは確認と承認の後に行う。`update-agent-skills` の自動更新対象には登録しない。
 
@@ -521,4 +525,6 @@ Ubuntu系では `npm:opensrc` をmiseで管理する。既存のnpmツールと�
 
 同日、Proot Ubuntuの実環境でmise設定と `update_apps` を限定適用し、mise 2026.12.15で `npm:opensrc` だけを導入した。`MISE_AUTO_INSTALL=0` で `opensrc --version` が `0.7.3` を返し、miseの管理下にある実行ファイルが選ばれた。Proot専用のnpm CLI設定を外した隔離HOMEでも、miseの既定バックエンドで同じ版を導入して起動できた。Ubuntuのネイティブ・WSL・QEMUでの設定は隔離展開で確認した。
 
-ネイティブTermuxでの導入試験は、Android向け配布物と実行条件を確認してから行う。[Termuxの引き継ぎ](../CODEX_TERMUX_HANDOFF.md#opensrcの導入試験を検討する)
+2027-01-01、ネイティブTermux（HEAD `aea02ff`）のNode.js v24.24.0で、OSは `android`、CPUは `arm64` と確認した。公式リリースとnpmアーカイブのどちらにも、インストーラーが探す `opensrc-android-arm64` はなかった。npm版の起動スクリプトも `android` をサポートしていない。[公式リリース v0.7.3](https://github.com/vercel-labs/opensrc/releases/tag/v0.7.3)・[npm版 0.7.3](https://www.npmjs.com/package/opensrc/v/0.7.3)
+
+Android arm64への対応を確認できるまで、ネイティブTermuxへの導入は保留する。今回の調査は配布物とスクリプトの確認までで、導入・起動試験は未実施。Termux専用パッケージの有無とソースからのビルド可否は未確認。

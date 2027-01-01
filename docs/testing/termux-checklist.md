@@ -215,3 +215,13 @@ Termux標準の一時ディレクトリと同じ長さの隔離環境で、Codex
 | resvgの導入・更新 | 隔離HOMEで、旧版を模した実行ファイルからTermuxでビルドした0.50.0への切り替えとSVGからPNGへの変換に成功。同じ版では再ビルドせず、依存を取得できない場合は旧実行ファイルが残ることを確認 |
 | Neovimスナップショット | 展開済みコマンドと実際のlockfileを使い、一時保存先に保存して一覧に表示されることを確認 |
 | プロジェクト別Proton Pass | 利用者がTermux本体で検証用PATを登録。グローバルでログイン後、`info` をグローバル、検証用プロファイル、グローバルの順に実行し、前後のグローバルの認証先が一致することを確認。検証用プロファイルの `vault list` には許可した保管庫1件だけが表示された |
+
+<a id="termux-dev-directories"></a>
+
+## 開発ディレクトリの移行（2027-01-01）
+
+ネイティブTermux（HEAD `aea02ff`、引き継ぎと依存手順に未コミット変更あり）で、既存の `~/repo` と `~/workspace` を `~/00-mydev/` 配下へ移した。旧パスには互換リンクを置き、移行前と同じディレクトリを参照できることを確認した。`workspace/sandbox` のTideFTP検証用ディレクトリも引き継いだ。
+
+`ghq list` は移行前後とも `github.com/allisonhere/TideFTP` を1件返した。TideFTPの作業ツリーはクリーンで、HEADは移行前と同じ `2ef198b` だった。TermuxのNeovimをヘッドレスで起動し、展開済みのキーマップを読み込んで `<leader>dev` を入力すると、作業ディレクトリが `~/00-mydev` に変わった。
+
+移行後、`~/.gitconfig` だけに `chezmoi apply` を実行した。`git config --global --get-all ghq.root` は `~/00-mydev/repo`、`~/repo` の順に返した。旧パスは新ルートへの互換リンクなので、`ghq root --all` が返した実体は1件だった。適用後も `ghq list` でTideFTPを確認できた。

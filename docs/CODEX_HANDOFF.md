@@ -17,7 +17,7 @@
 | 作業 | 収録内容と適用状況 |
 | --- | --- |
 | 開発ディレクトリと一時領域 | `docs/README.md`、`docs/development-directory/{common,linux,windows}.md`、`docs/.vitepress/config.test.mjs`、`home/dot_gitconfig.tmpl`、`home/dot_config/shell/env.sh.tmpl`、`home/dot_config/nvim/lua/config/keymaps.lua`、`tests/{test_environment_policy,test_shell_config,test_neovim_keymaps}.py`。Prootで `~/00-mydev` へ集約済み。旧 `~/repo` と `~/workspace` は互換リンク。ghqと `TMPDIR` は適用済み。Neovimの `<leader>dev` はソースのみ更新。承認済みの一時項目の削除は完了。残存物の削除と構成の見直しは、必要になるまで保留。 |
-| 図解Skillと閲覧 | `eli5`、固定版 `visual-explainer` のリンク、`preview-html`、Zsh補完、構文チェックと回帰テスト、運用文書を追加した。固定版の外部Skillとプレビュー・補完はProotに適用済み。`eli5` は実環境への適用待ち。 |
+| 図解Skillと閲覧 | `eli5`、固定版 `visual-explainer` のリンク、`preview-html`、Zsh補完、構文チェックと回帰テスト、運用文書を追加した。固定版の外部Skillとプレビュー・補完はProotに適用済み。`eli5` はProot実環境への適用待ち。 |
 | 検証と引き継ぎ | [PR #50の取り込み後の確認](testing/termux-checklist.md#termux-proot-editprompt)、[今回の全体検証](testing/checks.md#proot-check-2027-01-01)、全体版とTermux版の引き継ぎを更新した。 |
 
 ### 維持する設計
@@ -33,11 +33,11 @@
 - [プレビューの運用記録](setup/dependencies.md#androidブラウザでのプレビュー)に利用者のEdge確認がある。追加形式はCodexがループバックで配信を確認し、利用者は通常Zshからコマンドとパス補完が動作することを確認した。faviconの404とクライアント切断時の `BrokenPipeError` があってもHTML・PNGは閲覧できたため、再現する表示障害が出たときに調査する。
 - Proot Ubuntuで `visual-explainer` の導入確認が完了した。引き継ぎ後の新規セッションで、利用者が `/skills` から選択して挿入できた。[固定版の配置と更新](setup/dependencies.md#固定版の配置と更新)
 - Proot Ubuntuに `opensrc 0.7.3` をmiseで常設し、起動を確認した。一時領域では固定版ソースの取得と通信なしでのキャッシュ再利用も確認した。[opensrcの試験結果](setup/dependencies.md#opensrcで外部ソースを調べる)
-- `eli5` は隔離HOMEで配布先を確認済み。実環境への適用と呼び出しは未確認。
+- `eli5` は隔離HOMEで配布先を確認済み。Proot実環境への適用と呼び出しは未確認。ネイティブTermuxではHTML生成とAndroid版Edgeでの閲覧を確認した。[入門向けの図解](setup/dependencies.md#入門向けの図解)
 
 ### 次の作業
 
-ネイティブTermuxでの `opensrc` 導入試験は、Android向け配布物と実行条件の確認から再開する。[Termuxの引き継ぎ](CODEX_TERMUX_HANDOFF.md#opensrcの導入試験を検討する)
+ネイティブTermuxでの `opensrc` 導入試験は、Android arm64への対応を確認できるまで保留する。[Termuxの引き継ぎ](CODEX_TERMUX_HANDOFF.md#opensrcの導入試験を検討する)
 
 <a id="保留と後続作業"></a>
 

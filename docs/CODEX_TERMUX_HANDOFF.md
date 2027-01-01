@@ -8,7 +8,9 @@
 
 開発ディレクトリと図解Skillの変更、適用、全体検証はProot Ubuntuで実施した。作業ブランチ、コミットした変更と図解Skillの確認状況は[全体版の再開位置](CODEX_HANDOFF.md#research-skills-resume)を参照する。Prootの設定や依存、外部Skillの配置をTermux本体へ持ち込む前に、今回の依頼範囲とTermux側の作業コピーを確認する。
 
-図解の確認では、Proot側で動くプレビューのURLを、利用者がAndroid版Edgeへの直接入力とTermux本体の `termux-open-url` の両方で開けた。[確認結果と手順](setup/dependencies.md#androidブラウザでのプレビュー)を参照する。ネイティブTermuxに `preview-html`・Zsh補完・外部Skillを展開して動かす試験は未実施。今回の閲覧手順を再開する場合は、Proot側の配信を先に起動する。開発ディレクトリの図解HTMLも、Prootから配信してAndroid版Edgeで正常に表示された。
+図解の確認では、Proot側で動くプレビューのURLを、利用者がAndroid版Edgeへの直接入力とTermux本体の `termux-open-url` の両方で開けた。[確認結果と手順](setup/dependencies.md#androidブラウザでのプレビュー)を参照する。ネイティブTermuxでも `visual-explainer` の導入、HTML生成、対話画面での選択と挿入を確認した。[固定版の実機確認](setup/dependencies.md#固定版の配置と更新)を参照する。利用者はTermux本体の `preview-html` で開発ディレクトリの図解を配信し、表示されたURLをAndroid版Microsoft Edgeに入力して閲覧できた。同じ環境で `preview-html` のZsh補完も確認済み。
+
+開発ディレクトリはTermux本体でも移行済み。旧パスの互換リンク、ghqでの検索、Neovimの移動先は[実機記録](testing/termux-checklist.md#termux-dev-directories)を参照する。
 
 ## 実機で確認を続ける項目
 
@@ -19,13 +21,11 @@
 | TideFTP | [Termuxの保存・再起動手順](setup/tideftp-termux.md#保存と再起動の確認)と、[正式版・共通化後の確認範囲](setup/tideftp-termux.md#原因と確認範囲)を確認する |
 | Neovimの初回用ツール導入 | [一括導入の記録](setup/dependencies.md#neovim用ツールの一括導入)を参照する。未導入の検証環境を用意できるまで保留 |
 
-### opensrcの導入試験を検討する
+<a id="opensrcの導入試験を検討する"></a>
 
-ネイティブTermuxでは導入・起動ともに未確認。Prootで試験した `opensrc 0.7.3` の `opensrc-linux-arm64` はGNU/Linux向けで、展開先とキャッシュはTermux本体と分ける。[Prootでの確認結果](setup/dependencies.md#opensrcで外部ソースを調べる)
+### opensrcの導入は保留
 
-1. Termux本体のNode.jsで `process.platform` と `process.arch` を確認する。試す版の公式リリースとnpmアーカイブを調べ、同じ環境向けの実行ファイルと、インストーラーによる選択方法を確認する。
-2. 対応配布物が確認できたら、取得・導入の承認を得て、Termux本体の一時領域で `opensrc --version` を試す。続けて別の `OPENSRC_HOME` で公開パッケージの版指定取得とキャッシュ再利用を確認する。
-3. 対応配布物がなければ導入を保留する。必要になった時点で、Termux向けパッケージの有無やAndroid向けビルドの可否を調べる。
+公式版0.7.3にはAndroid arm64向けの配布物がない。ネイティブTermuxでの導入試験は、対応を確認できた時点で再検討する。その際は取得・導入の承認を得て、Termux側の一時領域で起動を試す。Prootの実行ファイルとキャッシュは共用しない。[配布物の調査結果](setup/dependencies.md#opensrcで外部ソースを調べる)
 
 ## 確認済みの範囲を調べる
 
