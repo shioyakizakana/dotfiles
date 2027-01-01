@@ -276,9 +276,9 @@ Codex CLIではこのリポジトリ内から`/skills`や`$スキル名`で選�
 
 開発資産の分類・命名・Git管理・整理は[OS共通規約](development-directory/common.md)を参照する。具体的な配置と操作例は[Linux規約](development-directory/linux.md)・[Windows規約](development-directory/windows.md)にまとめている。WSLはLinux規約、Termuxは適用できる範囲でLinux規約を準用する。
 
-3文書は`docs/`でGit管理する運用資料であり、記載した初期化やghq設定のコマンドは手動実行用の例とする。このdotfilesの管理ソースは`~/.local/share/chezmoi`を維持し、`~/repo`への移動対象から除く。ghqの管理ルートは`~/repo`とする。
+3文書は`docs/`でGit管理する運用資料であり、記載した初期化やghq設定のコマンドは手動実行用の例とする。開発資産は`~/00-mydev`に集約する。このdotfilesの管理ソースは`~/.local/share/chezmoi`に置く。ghqの配置と移行中の参照先は各OSの規約を参照する。
 
-共通シェル設定では、`TMPDIR`が未設定または空の場合だけ`~/tmp`を既定値として補う。詳細は[Linux規約の一時ディレクトリ](development-directory/linux.md#6-一時ディレクトリ)を参照する。
+共通シェル設定では、`TMPDIR`が未設定または空の場合だけ`~/tmp/tools`を既定値として補う。詳細は[Linux規約の一時ディレクトリ](development-directory/linux.md#tmp-directory)を参照する。
 
 
 ## 文書を更新するとき

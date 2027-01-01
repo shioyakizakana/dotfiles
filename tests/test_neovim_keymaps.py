@@ -38,7 +38,11 @@ for _, map in ipairs(maps) do
   local id = map.mode .. ":" .. lhs
   assert(not seen[id], "同じモードのキーが競合する: " .. id)
   seen[id] = true
+  if map.mode == "n" and lhs == " dev" then
+    assert(map.rhs == "<cmd>cd ~/00-mydev<CR>", "ホーム配下の開発ディレクトリへ移動する")
+  end
 end
+assert(seen["n: dev"], "開発ディレクトリのキーが存在する")
 ''')
 
     def test_picker_bindings_keep_both_variants_accessible(self):

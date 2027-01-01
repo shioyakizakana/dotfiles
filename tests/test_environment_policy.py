@@ -577,6 +577,35 @@ class EnvironmentPolicyTests(unittest.TestCase):
             self.assertEqual(read.returncode, 0, read.stderr)
             self.assertEqual(read.stdout.rstrip("\n"), expected)
 
+    def test_ghq_prefers_new_root_and_preserves_existing_legacy_root(self):
+        home = self.base / "home"
+        old = home / "repo"
+        new = home / "00-mydev/repo"
+        template = (ROOT / "home/dot_gitconfig.tmpl").read_text()
+        config = self.base / "gitconfig"
+        for case, expected in (
+            ("fresh", ["~/00-mydev/repo"]),
+            ("legacy", ["~/repo"]),
+            ("both", ["~/00-mydev/repo", "~/repo"]),
+            ("new", ["~/00-mydev/repo"]),
+        ):
+            with self.subTest(case=case):
+                if case == "legacy":
+                    old.mkdir(parents=True)
+                if case == "both":
+                    new.mkdir(parents=True)
+                if case == "new":
+                    old.rmdir()
+                result = self.run_chezmoi(["execute-template"], GIT_DATA, text=template)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                config.write_text(result.stdout)
+                roots = subprocess.run(
+                    [shutil.which("git"), "config", "--file", str(config), "--get-all", "ghq.root"],
+                    env=self.environment, capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(roots.returncode, 0, roots.stderr)
+                self.assertEqual(roots.stdout.splitlines(), expected)
+
     def test_git_config_rejects_missing_or_invalid_local_values(self):
         cases = [({}, "gitUserName")]
         for key in GIT_DATA:

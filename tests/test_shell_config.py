@@ -216,9 +216,10 @@ class ShellConfigTests(unittest.TestCase):
                 result = self.run_shell(shell, 'printf "%s\\n" "$TMPDIR" "$GOPATH" "$PNPM_HOME" "$FZF_INSTALL" "$EDITOR" "$LANG" "$LANGUAGE" "$PATH"')
                 self.assertEqual(result.returncode, 0, result.stderr)
                 lines = result.stdout.splitlines()
-                self.assertEqual(lines[:7], [str(self.home / "tmp"), str(self.home / "go"),
+                self.assertEqual(lines[:7], [str(self.home / "tmp/tools"), str(self.home / "go"),
                     str(self.home / ".local/share/pnpm"), str(self.home / ".zsh/plugin/plugins/fzf"),
                     "vim", "ja_JP.UTF-8", "ja_JP:ja"])
+                self.assertTrue((self.home / "tmp/tools").is_dir())
                 paths = lines[7].split(":")
                 expected = [str(path) for path in directories]
                 self.assertEqual(paths[0], str(self.bin))

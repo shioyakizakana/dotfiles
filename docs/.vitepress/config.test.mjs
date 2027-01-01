@@ -117,6 +117,21 @@ test('Pagesのbaseを内部リンクだけに適用する', async () => {
   const pages = await createMarkdownRenderer(docsRoot, config.markdown, '/dotfiles/');
   assert.match(pages.render('[トップ](../README.md#情報の正本管理表)', env('../testing/checks.md')), /href="\/dotfiles\/#情報の正本管理表"/);
   assert.match(pages.render('[規約](../AGENTS.md)', env('../README.md')), /href="https:\/\/github\.com\/shioyakizakana\/dotfiles\/blob\/main\/AGENTS\.md"/);
+
+  for (const [source, target, anchor] of [
+    ['README.md', 'linux', 'tmp-directory'],
+    ['development-directory/common.md', 'linux', 'xdg-base-directories'],
+    ['development-directory/linux.md', 'common', 'development-data'],
+    ['development-directory/windows.md', 'linux', 'git-ghq'],
+    ['development-directory/windows.md', 'common', 'repository-layout'],
+  ]) {
+    const sourceContext = env(`../${source}`);
+    const targetContext = env(`../development-directory/${target}.md`);
+    const sourceHtml = pages.render(readFileSync(sourceContext.path, 'utf8'), sourceContext);
+    const targetHtml = pages.render(readFileSync(targetContext.path, 'utf8'), targetContext);
+    assert.ok(sourceHtml.includes(`/${target}.html#${anchor}"`), source);
+    assert.ok(targetHtml.includes(`id="${anchor}"`), targetContext.path);
+  }
 });
 
 test('Pagesは確認済み文書だけを公開し、除外した文書のリンクをGitHubへ向ける', async () => {

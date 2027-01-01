@@ -10,13 +10,14 @@
 
 ```text
 %USERPROFILE%\
-├── repo\
-├── workspace\
-│   ├── scratch\
-│   ├── sandbox\
-│   └── experiments\
-├── archive\
-├── data\
+├── 00-mydev\
+│   ├── repo\
+│   ├── workspace\
+│   │   ├── scratch\
+│   │   ├── sandbox\
+│   │   └── experiments\
+│   ├── archive\
+│   └── data\
 └── tmp\
 ```
 
@@ -28,12 +29,12 @@ Windows PowerShell 5.1およびPowerShell 7で利用できる構文を基本と�
 $ErrorActionPreference = 'Stop'
 
 $directories = @(
-    'repo'
-    'workspace\scratch'
-    'workspace\sandbox'
-    'workspace\experiments'
-    'archive'
-    'data'
+    '00-mydev\repo'
+    '00-mydev\workspace\scratch'
+    '00-mydev\workspace\sandbox'
+    '00-mydev\workspace\experiments'
+    '00-mydev\archive'
+    '00-mydev\data'
     'tmp'
 )
 
@@ -45,20 +46,18 @@ foreach ($relativePath in $directories) {
 
 ## 4. Git・ghq
 
-ghqを利用する場合は、既存設定を確認した上でルートを設定する。ディレクトリ作成とは別の処理として管理する。
+ghqを利用する場合は、ディレクトリの準備とGit設定の更新を別に行う。chezmoi管理のGit設定は[Linux規約に記載したルートの選択](linux.md#git-ghq)と同じ方式で、新ルートを優先しながら既存の旧ルートも参照する。
 
 ```powershell
 git config --global --get-all ghq.root
-# 設定例（既存のルート設定が複数ある場合は個別に整理する）
-git config --global ghq.root (Join-Path $HOME 'repo')
-ghq root
+ghq root --all
 ```
 
 ## 5. AppDataとの関係
 
 `%APPDATA%`、`%LOCALAPPDATA%` 等はアプリケーション用領域であり、開発ツリーとは分離する。PowerShellでは `$env:APPDATA`、`$env:LOCALAPPDATA` で参照する。
 
-設定のソースをGit管理する場合は[共通規約のrepo方針と例外](common.md#4-repo)に従い、実際の適用先とは区別する。アプリケーションが自動生成した設定、キャッシュ、状態データを無条件に開発ツリーへ移動しない。
+設定のソースをGit管理する場合は[共通規約のrepo方針と例外](common.md#repository-layout)に従い、実際の適用先とは区別する。アプリケーションが自動生成した設定、キャッシュ、状態データを無条件に開発ツリーへ移動しない。
 
 ## 6. 一時ディレクトリ
 

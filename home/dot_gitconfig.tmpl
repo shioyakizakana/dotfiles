@@ -48,4 +48,13 @@
   hunk-header-style = "omit"
 
 [ghq]
+{{- $legacyRepo := stat (joinPath .chezmoi.homeDir "repo") }}
+{{- $devRepo := stat (joinPath .chezmoi.homeDir "00-mydev" "repo") }}
+{{- if and $legacyRepo $legacyRepo.isDir }}
+{{- if and $devRepo $devRepo.isDir }}
+  root = ~/00-mydev/repo
+{{- end }}
   root = ~/repo
+{{- else }}
+  root = ~/00-mydev/repo
+{{- end }}

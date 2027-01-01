@@ -27,6 +27,6 @@ vim.keymap.set("v", "=", "=gv", { desc = "[edit]インデントを整えて選�
 vim.keymap.set("n", "<leader>cc", ":cd " .. luadir .. "/config<CR>", { desc = "[directory]基本設定ディレクトリへ移動" })
 -- プラグイン設定用lua保存ディレクトリへのショートカットキーマップ
 vim.keymap.set("n", "<leader>pl", ":cd " .. luadir .. "/plugins<CR>", { desc = "[directory]プラグイン設定ディレクトリへ移動" })
--- 開発用デイレクトリへのショートカットキーマップ
-vim.keymap.set("n", "<leader>dev", ":cd " .. "/home/shioyaki/_dev<CR>", {desc = "[directory]開発ディレクトリへ移動"})
+-- 開発用ディレクトリへのショートカットキーマップ
+vim.keymap.set("n", "<leader>dev", "<cmd>cd ~/00-mydev<CR>", { desc = "[directory]開発ディレクトリへ移動"})
 
